@@ -27,6 +27,7 @@ export default defineConfig({
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
             { text: '国际化 (i18n)', link: '/guide/i18n' },
+            { text: '私有源发布指南', link: '/guide/private-registry' },
             { text: '迭代路线图 (Roadmap)', link: '/guide/roadmap' },
           ],
         },
@@ -48,10 +49,20 @@ export default defineConfig({
           ],
         },
         {
-          text: '数据录入与查询',
+          text: '页面框架与筛选',
           items: [
+            { text: 'ProPageLayout / SplitLayout 页面框架', link: '/components/pro-page-layout' },
             { text: 'ProSearch 查询栏', link: '/components/pro-search' },
+            { text: 'ProFilterViews 筛选视图', link: '/components/pro-filter-views' },
+          ],
+        },
+        {
+          text: '数据录入与流程',
+          items: [
             { text: 'ProForm 配置化表单', link: '/components/pro-form' },
+            { text: 'ProSelect 远程分页选择器', link: '/components/pro-select' },
+            { text: 'ProStepForm / TabForm 流程表单', link: '/components/pro-step-form' },
+            { text: 'ProImport 批量导入向导', link: '/components/pro-import' },
           ],
         },
         {

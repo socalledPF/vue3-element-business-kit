@@ -102,4 +102,53 @@ export interface VebkLocale {
     removeConfirm: string
     preview: string
   }
+  proSelect: {
+    loadMore: string
+    noMore: string
+    loading: string
+  }
+  proPageLayout: {
+    back: string
+  }
+  proSplitLayout: {
+    collapse: string
+    expand: string
+  }
+  proFilterViews: {
+    all: string
+    saveView: string
+    viewName: string
+    viewNamePlaceholder: string
+    saveSuccess: string
+    deleteView: string
+    emptyFilterTip: string
+  }
+  proStepForm: {
+    prev: string
+    next: string
+    submit: string
+  }
+  proImport: {
+    stepUpload: string
+    stepPreview: string
+    stepResult: string
+    downloadTemplate: string
+    uploadTip: string
+    selectFile: string
+    summaryText: string
+    onlyErrors: string
+    rowIndex: string
+    status: string
+    valid: string
+    invalid: string
+    reupload: string
+    confirmImport: string
+    importSuccessTitle: string
+    importSuccessSub: string
+    importAnother: string
+    emptyFile: string
+    parseError: string
+    requiredField: string
+    invalidNumber: string
+  }
 }

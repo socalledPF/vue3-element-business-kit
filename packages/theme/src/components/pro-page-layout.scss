@@ -1,0 +1,130 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-page-layout) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--vebk-spacing-md);
+  width: 100%;
+  margin: 0 auto;
+
+  @include e(header) {
+    box-sizing: border-box;
+    width: 100%;
+
+    &.is-card {
+      padding: var(--vebk-spacing-lg) var(--vebk-spacing-xl);
+      background-color: var(--vebk-bg-color);
+      border: 1px solid var(--vebk-border-color);
+      border-radius: var(--vebk-radius-base);
+      box-shadow: var(--vebk-shadow-sm);
+    }
+  }
+
+  @include e(breadcrumb) {
+    margin-bottom: 10px;
+  }
+
+  @include e(breadcrumb-link) {
+    cursor: pointer;
+
+    &:hover {
+      color: var(--vebk-color-primary);
+    }
+  }
+
+  @include e(head-main) {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--vebk-spacing-md);
+  }
+
+  @include e(title-area) {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  @include e(back-btn) {
+    margin-top: 2px;
+    padding: 4px;
+  }
+
+  @include e(title-stack) {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  @include e(title-row) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @include e(title) {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--vebk-text-primary);
+  }
+
+  @include e(subtitle) {
+    margin: 0;
+    font-size: 13px;
+    color: var(--vebk-text-secondary);
+  }
+
+  @include e(extra) {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  @include e(tabs) {
+    margin-top: 12px;
+    margin-bottom: -16px;
+
+    .el-tabs__header {
+      margin-bottom: 0;
+    }
+  }
+
+  @include e(tab-label) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @include e(body) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @include e(footer) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px var(--vebk-spacing-xl);
+    background-color: var(--vebk-bg-color);
+    border: 1px solid var(--vebk-border-color);
+    border-radius: var(--vebk-radius-base);
+    box-shadow: var(--vebk-shadow-sm);
+
+    &.is-sticky {
+      position: sticky;
+      bottom: 0;
+      z-index: 15;
+    }
+  }
+}

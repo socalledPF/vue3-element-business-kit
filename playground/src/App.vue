@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElButton, ElCard, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch, ElTabPane, ElTabs, ElTag } from 'element-plus'
-import { Delete, Edit, Plus, View } from '@element-plus/icons-vue'
+import { Delete, Edit, Plus, Upload, View } from '@element-plus/icons-vue'
 import elEn from 'element-plus/es/locale/lang/en'
 import elZhCn from 'element-plus/es/locale/lang/zh-cn'
-import type { ProDescriptionItem, ProFormSchema, ProTableColumn } from '@vebk/ui'
+import type {
+  ProDescriptionItem,
+  ProFilterView,
+  ProFormSchema,
+  ProImportColumn,
+  ProStepFormStep,
+  ProTabFormTab,
+  ProTableColumn,
+} from '@vebk/ui'
 import {
   en,
   ProActionBar,
@@ -13,6 +21,12 @@ import {
   ProDictTag,
   ProDrawer,
   ProForm,
+  ProImport,
+  ProPageLayout,
+  ProSelect,
+  ProSplitLayout,
+  ProStepForm,
+  ProTabForm,
   ProTable,
   ProUpload,
   useProDialog,
@@ -61,6 +75,110 @@ const { open: openDialog } = useProDialog()
 
 const detailDrawerVisible = ref(false)
 const activeUser = ref<UserRecord | null>(null)
+const importDialogVisible = ref(false)
+
+const presetTableViews: ProFilterView[] = [
+  { id: 'active-rd', name: '在职研发', params: { status: 'active', department: 'rd' } },
+  { id: 'probation-all', name: '试用期成员', params: { status: 'probation' } },
+]
+
+const importColumns: ProImportColumn[] = [
+  { prop: 'name', label: '员工姓名', required: true, example: '陆明远' },
+  { prop: 'department', label: '部门编码', required: true, example: 'rd' },
+  { prop: 'phone', label: '手机号', type: 'phone', required: true, example: '13811112222' },
+  { prop: 'salary', label: '月薪', type: 'number', required: true, example: 22000 },
+]
+
+async function handleBatchImport(rows: Record<string, any>[]) {
+  for (const row of rows) {
+    await mockSaveUser(row)
+  }
+  ElMessage.success(`成功批量导入 ${rows.length} 名员工`)
+  await tableRef.value?.refresh()
+}
+
+// ======================== Tab 4: v0.3 Layout + ProSelect + Step/TabForm ========================
+const selectedDeptNode = ref('all')
+const remoteUserId = ref<number | undefined>(1001)
+const virtualItemId = ref<number | undefined>(undefined)
+
+const deptTreeNodes = [
+  { key: 'all', label: '全部组织 (20)' },
+  { key: 'rd', label: '研发中心 (5)' },
+  { key: 'product', label: '产品设计部 (5)' },
+  { key: 'ops', label: '商业运营部 (5)' },
+  { key: 'finance', label: '财务法务部 (5)' },
+]
+
+const virtualOptions = Array.from({ length: 2000 }, (_, i) => ({
+  label: `企业SKU-${String(i + 1).padStart(4, '0')}`,
+  value: i + 1,
+}))
+
+async function mockRemoteUserOptions({
+  keyword,
+  page,
+  pageSize,
+}: {
+  keyword: string
+  page: number
+  pageSize: number
+}) {
+  const res = await mockFetchUsers({ name: keyword, page, pageSize })
+  return {
+    list: res.list.map((u) => ({ label: `${u.name} (${u.code})`, value: u.id })),
+    total: res.total,
+  }
+}
+
+const wizardSteps: ProStepFormStep[] = [
+  {
+    key: 'step1',
+    title: '基本信息',
+    description: '填写应用标识与负责人',
+    schemas: [
+      { prop: 'appName', label: '应用名称', required: true },
+      { prop: 'owner', label: '负责人', required: true },
+    ],
+  },
+  {
+    key: 'step2',
+    title: '资源配额',
+    description: '选择集群与预算上限',
+    schemas: [
+      {
+        prop: 'env',
+        label: '目标环境',
+        valueType: 'radio',
+        defaultValue: 'prod',
+        options: [
+          { label: '生产环境', value: 'prod' },
+          { label: '预发环境', value: 'staging' },
+        ],
+      },
+      { prop: 'quota', label: '月度预算', valueType: 'number', defaultValue: 50000 },
+    ],
+  },
+]
+
+const multiTabs: ProTabFormTab[] = [
+  {
+    name: 'general',
+    label: '通用配置',
+    schemas: [
+      { prop: 'tenantName', label: '租户名称', required: true },
+      { prop: 'domain', label: '绑定域名' },
+    ],
+  },
+  {
+    name: 'security',
+    label: '安全策略',
+    schemas: [
+      { prop: 'adminEmail', label: '安全告警邮箱', required: true },
+      { prop: 'mfaEnabled', label: '强制 MFA', valueType: 'switch', defaultValue: true },
+    ],
+  },
+]
 
 const userFormSchemas: ProFormSchema[] = [
   { prop: 'group_basic', label: '基础档案', valueType: 'group' },
@@ -400,6 +518,10 @@ function handleLabSubmit(values: Record<string, any>) {
               show-expand
               exportable
               :export-config="{ filename: 'enterprise-staff' }"
+              :filter-views="{
+                presetViews: presetTableViews,
+                persistenceKey: 'playground-user-views',
+              }"
               persistence-key="playground-user-table"
             >
               <template #expand="{ row }">
@@ -410,6 +532,13 @@ function handleLabSubmit(values: Record<string, any>) {
               </template>
 
               <template #toolbar-right>
+                <ElButton
+                  v-permission="'user:create'"
+                  :icon="Upload"
+                  @click="importDialogVisible = true"
+                >
+                  批量导入
+                </ElButton>
                 <ElButton
                   v-permission="'user:create'"
                   type="primary"
@@ -447,6 +576,15 @@ function handleLabSubmit(values: Record<string, any>) {
                 border
               />
             </ProDrawer>
+
+            <ProImport
+              v-model="importDialogVisible"
+              mode="dialog"
+              title="批量导入企业员工"
+              :columns="importColumns"
+              template-filename="staff-import-template.csv"
+              :on-import="handleBatchImport"
+            />
           </ElTabPane>
 
           <ElTabPane label="动态表单与上传实验室 (ProForm + ProUpload)" name="form">
@@ -574,6 +712,82 @@ function handleLabSubmit(values: Record<string, any>) {
                 </div>
               </ElCard>
             </div>
+          </ElTabPane>
+
+          <ElTabPane label="页面框架与流程向导 (ProPageLayout / Split / Select / StepForm)" name="v03">
+            <ProPageLayout
+              title="多业务线配置中心"
+              subtitle="演示 v0.3.0 ProPageLayout、ProSplitLayout、ProSelect、ProStepForm 与 ProTabForm"
+              :breadcrumbs="[{ label: '企业控制台' }, { label: '系统配置' }, { label: '多业务线配置中心' }]"
+            >
+              <template #extra>
+                <ElButton type="primary" @click="importDialogVisible = true">打开批量导入向导</ElButton>
+              </template>
+
+              <ProSplitLayout left-title="组织目录" :left-width="230">
+                <template #left>
+                  <div class="pg-dept-list">
+                    <button
+                      v-for="node in deptTreeNodes"
+                      :key="node.key"
+                      type="button"
+                      class="pg-dept-item"
+                      :class="{ 'is-active': selectedDeptNode === node.key }"
+                      @click="selectedDeptNode = node.key"
+                    >
+                      {{ node.label }}
+                    </button>
+                  </div>
+                </template>
+
+                <div class="pg-side-stack">
+                  <ElCard shadow="never">
+                    <template #header>
+                      ProSelect 远程分页搜索 &amp; 2000 项虚拟滚动（当前部门：{{ selectedDeptNode }}）
+                    </template>
+                    <div class="pg-grid-2">
+                      <div>
+                        <div class="pg-mini-title">远程分页搜索 + 自动回显</div>
+                        <ProSelect
+                          v-model="remoteUserId"
+                          :request="mockRemoteUserOptions"
+                          :page-size="5"
+                          placeholder="输入姓名远程检索"
+                        />
+                      </div>
+                      <div>
+                        <div class="pg-mini-title">2000 条大数据虚拟列表 (virtual=true)</div>
+                        <ProSelect
+                          v-model="virtualItemId"
+                          :options="virtualOptions"
+                          virtual
+                          placeholder="快速检索 2000 个 SKU"
+                        />
+                      </div>
+                    </div>
+                  </ElCard>
+
+                  <div class="pg-grid-2">
+                    <ElCard shadow="never">
+                      <template #header>ProStepForm 分步向导表单</template>
+                      <ProStepForm
+                        :steps="wizardSteps"
+                        :on-finish="async (v) => ElMessage.success(`分步提交：${JSON.stringify(v)}`)"
+                      />
+                    </ElCard>
+
+                    <ElCard shadow="never">
+                      <template #header>ProTabForm 跨页汇总校验表单</template>
+                      <ProTabForm
+                        :tabs="multiTabs"
+                        :initial-values="{ tenantName: '华东大区', adminEmail: '' }"
+                        :on-submit="async (v) => ElMessage.success(`跨页提交：${JSON.stringify(v)}`)"
+                      />
+                    </ElCard>
+                  </div>
+                </div>
+              </ProSplitLayout>
+            </ProPageLayout>
           </ElTabPane>
         </ElTabs>
       </main>
@@ -706,6 +920,34 @@ function handleLabSubmit(values: Record<string, any>) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.pg-dept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pg-dept-item {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--el-text-color-regular);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--el-fill-color-light);
+  }
+
+  &.is-active {
+    color: var(--el-color-primary);
+    background-color: var(--el-color-primary-light-9);
+    font-weight: 500;
+  }
 }
 
 @media (width <= 960px) {

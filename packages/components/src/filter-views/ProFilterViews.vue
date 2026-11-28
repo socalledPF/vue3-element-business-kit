@@ -1,0 +1,230 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { ElButton, ElIcon, ElInput, ElMessage, ElPopover } from 'element-plus'
+import { Close, Plus } from '@element-plus/icons-vue'
+import { useLocale, useNamespace } from '@vebk/hooks'
+import type { Recordable } from '@vebk/utils'
+import { deepClone, omitEmpty } from '@vebk/utils'
+import type { ProFilterView, ProFilterViewsProps } from './types'
+
+defineOptions({
+  name: 'ProFilterViews',
+})
+
+const ALL_VIEW_ID = '__all__'
+
+const props = withDefaults(defineProps<ProFilterViewsProps>(), {
+  modelValue: ALL_VIEW_ID,
+  presetViews: () => [],
+  currentParams: () => ({}),
+  showAll: true,
+  savable: true,
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', id: string): void
+  (e: 'select', params: Recordable, view: ProFilterView | null): void
+  (e: 'save', view: ProFilterView): void
+  (e: 'delete', view: ProFilterView): void
+}>()
+
+const ns = useNamespace('pro-filter-views')
+const { t } = useLocale()
+
+const customViews = ref<ProFilterView[]>([])
+const savePopoverVisible = ref(false)
+const newViewName = ref('')
+const saving = ref(false)
+const activeId = ref(props.modelValue || ALL_VIEW_ID)
+
+watch(
+  () => props.modelValue,
+  (val) => {
+    activeId.value = val || ALL_VIEW_ID
+  },
+)
+
+const storageKey = computed(() =>
+  props.persistenceKey ? `vebk:filter-views:${props.persistenceKey}` : '',
+)
+
+function loadCustomViews() {
+  if (!storageKey.value || typeof window === 'undefined') return
+  try {
+    const raw = window.localStorage.getItem(storageKey.value)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (Array.isArray(parsed)) {
+      customViews.value = parsed
+    }
+  } catch {
+    // Ignore storage corruption
+  }
+}
+
+function persistCustomViews() {
+  if (!storageKey.value || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(storageKey.value, JSON.stringify(customViews.value))
+  } catch {
+    // Ignore storage quota
+  }
+}
+
+watch(
+  storageKey,
+  () => {
+    loadCustomViews()
+  },
+  { immediate: true },
+)
+
+const allViews = computed<ProFilterView[]>(() => [
+  ...props.presetViews.map((v) => ({ ...v, preset: true })),
+  ...customViews.value.map((v) => ({ ...v, preset: false })),
+])
+
+function selectView(id: string) {
+  activeId.value = id
+  emit('update:modelValue', id)
+  if (id === ALL_VIEW_ID) {
+    emit('select', {}, null)
+    return
+  }
+  const found = allViews.value.find((v) => v.id === id)
+  if (found) {
+    emit('select', deepClone(found.params), found)
+  }
+}
+
+async function saveCurrentView(nameInput?: string): Promise<ProFilterView | null> {
+  const name = (nameInput ?? newViewName.value).trim()
+  if (!name) return null
+
+  const cleanedParams = omitEmpty(deepClone(props.currentParams ?? {}), { removeEmptyArray: true })
+  if (Object.keys(cleanedParams).length === 0) {
+    ElMessage.warning(t('proFilterViews.emptyFilterTip'))
+    return null
+  }
+
+  let view: ProFilterView = {
+    id: `view_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    name,
+    params: cleanedParams,
+    preset: false,
+  }
+
+  saving.value = true
+  try {
+    const customRes = await props.onSaveView?.(view)
+    if (customRes && typeof customRes === 'object') {
+      view = { ...view, ...customRes, preset: false }
+    }
+    customViews.value = [...customViews.value, view]
+    persistCustomViews()
+    newViewName.value = ''
+    savePopoverVisible.value = false
+    activeId.value = view.id
+    emit('update:modelValue', view.id)
+    emit('save', view)
+    ElMessage.success(t('proFilterViews.saveSuccess'))
+    return view
+  } finally {
+    saving.value = false
+  }
+}
+
+async function deleteView(id: string) {
+  const target = customViews.value.find((v) => v.id === id)
+  if (!target) return
+  await props.onDeleteView?.(target)
+  customViews.value = customViews.value.filter((v) => v.id !== id)
+  persistCustomViews()
+  emit('delete', target)
+  if (activeId.value === id) {
+    selectView(ALL_VIEW_ID)
+  }
+}
+
+defineExpose({
+  views: allViews,
+  selectView,
+  saveCurrentView,
+  deleteView,
+})
+</script>
+
+<template>
+  <div :class="ns.b()">
+    <div :class="ns.e('list')">
+      <button
+        v-if="props.showAll"
+        type="button"
+        :class="[ns.e('pill'), ns.is('active', activeId === ALL_VIEW_ID)]"
+        @click="selectView(ALL_VIEW_ID)"
+      >
+        <span>{{ props.allText ?? t('proFilterViews.all') }}</span>
+      </button>
+
+      <div
+        v-for="view in allViews"
+        :key="view.id"
+        :class="[ns.e('pill'), ns.is('active', activeId === view.id)]"
+        role="button"
+        tabindex="0"
+        @click="selectView(view.id)"
+        @keydown.enter="selectView(view.id)"
+      >
+        <span>{{ view.name }}</span>
+        <span v-if="view.count !== undefined" :class="ns.e('count')">{{ view.count }}</span>
+        <button
+          v-if="!view.preset"
+          type="button"
+          :class="ns.e('remove')"
+          :aria-label="t('proFilterViews.deleteView')"
+          @click.stop="deleteView(view.id)"
+        >
+          <ElIcon :size="11"><Close /></ElIcon>
+        </button>
+      </div>
+
+      <ElPopover
+        v-if="props.savable"
+        v-model:visible="savePopoverVisible"
+        trigger="click"
+        placement="bottom-start"
+        :width="240"
+      >
+        <template #reference>
+          <ElButton link type="primary" size="small" :icon="Plus" :class="ns.e('save-trigger')">
+            {{ t('proFilterViews.saveView') }}
+          </ElButton>
+        </template>
+
+        <div :class="ns.e('popover')">
+          <div :class="ns.e('popover-title')">{{ t('proFilterViews.viewName') }}</div>
+          <ElInput
+            v-model="newViewName"
+            size="small"
+            :placeholder="t('proFilterViews.viewNamePlaceholder')"
+            @keyup.enter="saveCurrentView()"
+          />
+          <div :class="ns.e('popover-actions')">
+            <ElButton size="small" @click="savePopoverVisible = false">
+              {{ t('common.cancel') }}
+            </ElButton>
+            <ElButton
+              type="primary"
+              size="small"
+              :loading="saving"
+              :disabled="!newViewName.trim()"
+              @click="saveCurrentView()"
+            >
+              {{ t('common.confirm') }}
+            </ElButton>
+          </div>
+        </div>
+      </ElPopover>
+    </div>
+  </div>
+</template>

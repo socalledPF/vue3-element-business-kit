@@ -15,6 +15,7 @@ import {
   getInstalledAppContext,
   makeInstaller,
   omitEmpty,
+  parseCsvContent,
   setByPath,
   toKebabCase,
   toPascalCase,
@@ -79,6 +80,13 @@ describe('@vebk/utils', () => {
     const csv = buildCsvContent(['姓名', '备注'], [['张三', '第一行\n第二行']])
     expect(csv.startsWith('\uFEFF姓名,备注\r\n')).toBe(true)
     expect(csv).toContain('"第一行\n第二行"')
+
+    const parsed = parseCsvContent(csv)
+    expect(parsed).toEqual([
+      ['姓名', '备注'],
+      ['张三', '第一行\n第二行'],
+    ])
+    expect(parseCsvContent('')).toEqual([])
 
     const createObjSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
     const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})

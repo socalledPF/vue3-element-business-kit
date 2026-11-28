@@ -24,6 +24,24 @@ describe('@vebk/resolver', () => {
       sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-form-list.css'],
     })
 
+    expect(resolveFn('ProSelect')).toEqual({
+      name: 'ProSelect',
+      from: '@vebk/ui',
+      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-select.css'],
+    })
+
+    expect(resolveFn('ProTabForm')).toEqual({
+      name: 'ProTabForm',
+      from: '@vebk/ui',
+      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-step-form.css'],
+    })
+
+    expect(resolveFn('ProImport')).toEqual({
+      name: 'ProImport',
+      from: '@vebk/ui',
+      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-import.css'],
+    })
+
     expect(resolveFn('ElButton')).toBeUndefined()
   })
 

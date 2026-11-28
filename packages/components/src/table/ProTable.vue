@@ -40,6 +40,7 @@ import {
 } from '@vebk/utils'
 import { ProActionBar } from '../action-bar'
 import type { ProActionItem } from '../action-bar/types'
+import { ProFilterViews } from '../filter-views'
 import ProFormField from '../form/ProFormField.vue'
 import type { ProFormSchema, ProFormValueType } from '../form/types'
 import { ProSearch } from '../search'
@@ -533,6 +534,15 @@ function handleSearchReset() {
   void reset()
 }
 
+function handleFilterViewSelect(params: Recordable) {
+  searchRef.value?.setValues(params)
+  searchParams.value = {
+    ...(props.defaultParams ?? {}),
+    ...params,
+  }
+  void reload()
+}
+
 function handleSelectionChange(rows: Recordable[]) {
   selectedRows.value = rows
   emit('selection-change', rows)
@@ -777,6 +787,14 @@ defineExpose({
     </ProSearch>
 
     <div :class="props.card ? ns.e('card') : ''">
+      <div v-if="props.filterViews" :class="ns.e('filter-views')">
+        <ProFilterViews
+          v-bind="props.filterViews"
+          :current-params="searchParams"
+          @select="handleFilterViewSelect"
+        />
+      </div>
+
       <div v-if="props.showToolbar" :class="ns.e('toolbar')">
         <div :class="ns.e('toolbar-left')">
           <slot name="toolbar-left">

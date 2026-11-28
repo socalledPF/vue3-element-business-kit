@@ -55,7 +55,7 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/')
 
-    await expect(page.getByText('林致远')).toBeVisible()
+    await expect(page.getByRole('cell', { name: '林致远' })).toBeVisible()
     // Summary row renders formatted currency sum
     await expect(page.locator('.el-table__footer-wrapper')).toContainText('合计')
 
@@ -64,9 +64,9 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(page.locator('.el-table__expanded-cell').first()).toContainText('user1@vebk-enterprise.io')
 
     // Inline edit flow
-    await page.getByRole('button', { name: '行内编辑' }).first().click()
-    await expect(page.getByRole('button', { name: '保存' }).first()).toBeVisible()
-    await page.getByRole('button', { name: '保存' }).first().click()
+    await page.getByRole('button', { name: '行内编辑', exact: true }).first().click()
+    await expect(page.getByRole('button', { name: '保存', exact: true }).first()).toBeVisible()
+    await page.getByRole('button', { name: '保存', exact: true }).first().click()
     await expect(page.getByText(/行内保存成功/)).toBeVisible()
 
     // Toggle dark mode
@@ -90,5 +90,30 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     // Switch role to viewer -> admin-only field hides automatically
     await page.locator('.pg-controls').getByText('访客').click()
     await expect(page.getByText('内部审批预算')).toBeHidden()
+  })
+
+  test('v0.3 ProFilterViews, ProSplitLayout, ProStepForm, and ProTabForm work end-to-end', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    // Preset filter view switches table query cleanly
+    await page.locator('.vebk-pro-filter-views__pill').filter({ hasText: '在职研发' }).click()
+    await expect(page.locator('.vebk-pro-filter-views__pill.is-active')).toContainText('在职研发')
+
+    // Switch to v0.3 showcase tab
+    await page.getByRole('tab', { name: /页面框架与流程向导/ }).click()
+    await expect(page.getByRole('heading', { name: '多业务线配置中心' })).toBeVisible()
+    await expect(page.getByText('组织目录')).toBeVisible()
+
+    // Collapse split layout left pane
+    await page.locator('.vebk-pro-split-layout__toggle-btn').click()
+    await expect(page.locator('.vebk-pro-split-layout__left')).toBeHidden()
+
+    // ProTabForm cross-tab validation switches to invalid tab and shows error badge
+    const tabFormSubmit = page.locator('.vebk-pro-tab-form').getByRole('button', { name: '提交' })
+    await tabFormSubmit.click()
+    await expect(page.locator('.vebk-pro-tab-form .el-badge__content')).toContainText('1')
   })
 })

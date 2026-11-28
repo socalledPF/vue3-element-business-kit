@@ -1,0 +1,87 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-filter-views) {
+  box-sizing: border-box;
+  width: 100%;
+
+  @include e(list) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @include e(pill) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 12px;
+    border: 1px solid var(--vebk-border-color-strong);
+    border-radius: 999px;
+    background-color: var(--vebk-bg-color);
+    font-size: 13px;
+    color: var(--vebk-text-regular);
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      color: var(--vebk-color-primary);
+      border-color: var(--vebk-color-primary);
+    }
+
+    &.is-active {
+      color: var(--vebk-color-primary);
+      border-color: var(--vebk-color-primary);
+      background-color: var(--vebk-color-primary-light-9);
+      font-weight: 500;
+    }
+  }
+
+  @include e(count) {
+    font-size: 11px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: var(--vebk-surface-muted);
+    color: var(--vebk-text-secondary);
+  }
+
+  @include e(remove) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--vebk-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--vebk-color-danger);
+      background-color: var(--vebk-surface-muted);
+    }
+  }
+
+  @include e(save-trigger) {
+    margin-left: 4px;
+  }
+
+  @include e(popover) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  @include e(popover-title) {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vebk-text-primary);
+  }
+
+  @include e(popover-actions) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}

@@ -1,0 +1,22 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-select) {
+  box-sizing: border-box;
+  width: 100%;
+
+  @include e(control) {
+    width: 100%;
+  }
+
+  @include e(footer) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0;
+  }
+
+  @include e(no-more) {
+    font-size: 12px;
+    color: var(--vebk-text-secondary);
+  }
+}

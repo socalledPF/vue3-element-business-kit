@@ -54,7 +54,14 @@ const COMPONENT_NAMES = [
   'ProForm',
   'ProFormList',
   'SchemaForm',
+  'ProSelect',
   'ProSearch',
+  'ProFilterViews',
+  'ProPageLayout',
+  'ProSplitLayout',
+  'ProStepForm',
+  'ProTabForm',
+  'ProImport',
   'ProDescriptions',
   'ProTable',
   'ProDialog',
@@ -324,10 +331,10 @@ interface BundleBudgetRule {
 }
 
 const BUNDLE_BUDGETS: BundleBudgetRule[] = [
-  { relPath: 'es/index.mjs', maxGzipKb: 60 },
-  { relPath: 'dist/index.full.mjs', maxGzipKb: 45 },
-  { relPath: 'dist/index.full.umd.js', maxGzipKb: 45 },
-  { relPath: 'dist/index.css', maxGzipKb: 8 },
+  { relPath: 'es/index.mjs', maxGzipKb: 75 },
+  { relPath: 'dist/index.full.mjs', maxGzipKb: 60 },
+  { relPath: 'dist/index.full.umd.js', maxGzipKb: 55 },
+  { relPath: 'dist/index.css', maxGzipKb: 10 },
 ]
 
 async function checkBundleBudgets() {

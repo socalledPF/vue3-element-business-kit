@@ -1,0 +1,120 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-split-layout) {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+
+  &.is-dragging {
+    user-select: none;
+  }
+
+  @include e(left) {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+
+    &.is-card {
+      padding: var(--vebk-spacing-lg);
+      background-color: var(--vebk-bg-color);
+      border: 1px solid var(--vebk-border-color);
+      border-radius: var(--vebk-radius-base);
+      box-shadow: var(--vebk-shadow-sm);
+    }
+  }
+
+  @include e(left-header) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--vebk-border-color);
+  }
+
+  @include e(left-title) {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--vebk-text-primary);
+  }
+
+  @include e(left-body) {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  @include e(divider) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    flex-shrink: 0;
+
+    &.is-resizable {
+      cursor: col-resize;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0 6px;
+        border-radius: 2px;
+        transition: background-color 0.15s ease;
+      }
+
+      &:hover::before {
+        background-color: var(--vebk-color-primary);
+        opacity: 0.25;
+      }
+    }
+  }
+
+  @include e(toggle-btn) {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--vebk-border-color-strong);
+    border-radius: 9px;
+    background-color: var(--vebk-bg-color);
+    color: var(--vebk-text-secondary);
+    cursor: pointer;
+    box-shadow: var(--vebk-shadow-sm);
+    transition: color 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      color: var(--vebk-color-primary);
+      border-color: var(--vebk-color-primary);
+    }
+  }
+
+  @include e(right) {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+  }
+
+  @media (width <= 768px) {
+    flex-direction: column;
+    gap: var(--vebk-spacing-md);
+
+    .vebk-pro-split-layout__left {
+      width: 100% !important;
+    }
+
+    .vebk-pro-split-layout__divider {
+      display: none;
+    }
+  }
+}

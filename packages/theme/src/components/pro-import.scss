@@ -1,0 +1,97 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-import) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  @include e(steps) {
+    margin-bottom: 4px;
+  }
+
+  @include e(template-bar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  @include e(tip) {
+    font-size: 13px;
+    color: var(--vebk-text-secondary);
+  }
+
+  @include e(dropzone) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 36px 20px;
+    border: 1px dashed var(--vebk-border-color-strong);
+    border-radius: var(--vebk-radius-base);
+    background-color: var(--vebk-surface-subtle);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      border-color: var(--vebk-color-primary);
+      background-color: var(--vebk-color-primary-light-9);
+    }
+  }
+
+  @include e(drop-icon) {
+    color: var(--vebk-color-primary);
+  }
+
+  @include e(drop-title) {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--vebk-text-primary);
+  }
+
+  @include e(drop-sub) {
+    font-size: 12px;
+    color: var(--vebk-text-secondary);
+  }
+
+  @include e(summary-bar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    .el-alert {
+      flex: 1;
+      min-width: 220px;
+    }
+  }
+
+  @include e(filter-toggle) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--vebk-text-regular);
+    white-space: nowrap;
+  }
+
+  @include e(cell-error) {
+    color: var(--vebk-color-danger);
+    font-size: 12px;
+  }
+
+  @include e(actions) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+}

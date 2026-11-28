@@ -1,0 +1,46 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-step-form) {
+  box-sizing: border-box;
+  width: 100%;
+
+  @include e(steps) {
+    margin-bottom: 24px;
+
+    .is-clickable {
+      cursor: pointer;
+    }
+  }
+
+  @include e(content) {
+    margin-bottom: 16px;
+  }
+
+  @include e(footer) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--vebk-border-color);
+  }
+}
+
+@include b(pro-tab-form) {
+  box-sizing: border-box;
+  width: 100%;
+
+  @include e(tab-label) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @include e(footer) {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+  }
+}

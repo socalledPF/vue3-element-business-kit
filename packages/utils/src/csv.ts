@@ -41,3 +41,56 @@ export function downloadCsv(
   document.body.removeChild(anchor)
   URL.revokeObjectURL(url)
 }
+
+export function parseCsvContent(text: string): string[][] {
+  if (!text) return []
+  const cleaned = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+  const rows: string[][] = []
+  let currentRow: string[] = []
+  let currentCell = ''
+  let inQuotes = false
+
+  for (let i = 0; i < cleaned.length; i++) {
+    const ch = cleaned[i]
+    const next = cleaned[i + 1]
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        currentCell += '"'
+        i += 1
+      } else if (ch === '"') {
+        inQuotes = false
+      } else {
+        currentCell += ch
+      }
+      continue
+    }
+
+    if (ch === '"') {
+      inQuotes = true
+    } else if (ch === ',') {
+      currentRow.push(currentCell)
+      currentCell = ''
+    } else if (ch === '\r' && next === '\n') {
+      currentRow.push(currentCell)
+      rows.push(currentRow)
+      currentRow = []
+      currentCell = ''
+      i += 1
+    } else if (ch === '\n' || ch === '\r') {
+      currentRow.push(currentCell)
+      rows.push(currentRow)
+      currentRow = []
+      currentCell = ''
+    } else {
+      currentCell += ch
+    }
+  }
+
+  if (currentCell.length > 0 || currentRow.length > 0) {
+    currentRow.push(currentCell)
+    rows.push(currentRow)
+  }
+
+  return rows.filter((row) => row.some((cell) => cell.trim() !== ''))
+}

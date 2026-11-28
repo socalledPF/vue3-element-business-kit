@@ -31,6 +31,12 @@
     box-shadow: var(--vebk-shadow-sm);
   }
 
+  @include e(filter-views) {
+    padding-bottom: var(--vebk-spacing-md);
+    margin-bottom: var(--vebk-spacing-md);
+    border-bottom: 1px solid var(--vebk-border-color);
+  }
+
   @include e(toolbar) {
     display: flex;
     align-items: center;

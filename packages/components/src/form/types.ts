@@ -8,6 +8,7 @@ export type ProFormValueType =
   | 'textarea'
   | 'number'
   | 'select'
+  | 'pro-select'
   | 'radio'
   | 'checkbox'
   | 'switch'

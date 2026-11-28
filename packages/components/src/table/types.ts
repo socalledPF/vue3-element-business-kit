@@ -11,6 +11,7 @@ import type {
 } from '@vebk/utils'
 import type { ProActionItem } from '../action-bar/types'
 import type { ProDictTagMode } from '../dict-tag/types'
+import type { ProFilterViewsProps } from '../filter-views/types'
 import type { ProFormSchema } from '../form/types'
 import type { ProSearchProps } from '../search/types'
 import type { ProDisplayValueType } from '../shared/ProValueDisplay.vue'
@@ -134,6 +135,7 @@ export interface ProTableProps<TRow = any> {
   editable?: boolean | ProTableEditableConfig<TRow>
   exportable?: boolean
   exportConfig?: ProTableExportConfig<TRow>
+  filterViews?: Omit<ProFilterViewsProps, 'currentParams'>
   defaultSize?: ComponentSize
   persistenceKey?: string
   tableConfig?: VebkTableConfig

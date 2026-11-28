@@ -21,6 +21,7 @@ import {
 import { useDict, useGlobalConfig, useLocale } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { getByPath, isEmptyValue } from '@vebk/utils'
+import { ProSelect } from '../select'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
 import { ProUpload } from '../upload'
 import type { ProFormOption, ProFormSchema } from './types'
@@ -259,6 +260,17 @@ const readonlyText = computed(() => {
       :disabled="opt.disabled"
     />
   </ElSelect>
+
+  <ProSelect
+    v-else-if="valueType === 'pro-select'"
+    v-model="innerValue"
+    :dict-type="props.schema.dictType"
+    :options="Array.isArray(props.schema.options) ? props.schema.options : undefined"
+    :placeholder="resolvedPlaceholder"
+    :clearable="resolvedClearable"
+    :disabled="props.disabled"
+    v-bind="resolvedFieldProps"
+  />
 
   <ElRadioGroup
     v-else-if="valueType === 'radio'"
