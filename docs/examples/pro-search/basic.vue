@@ -19,7 +19,7 @@ const schemas: ProFormSchema[] = [
 
 <template>
   <div>
-    <ProSearch :schemas="schemas" :default-visible-count="2" @search="(v: Record<string, any>) => (lastParams = v)" />
+    <ProSearch :schemas="schemas" @search="(v: Record<string, any>) => (lastParams = v)" />
     <div style="margin-top: 12px; font-size: 12px; color: var(--el-text-color-secondary)">
       查询参数：{{ JSON.stringify(lastParams) }}
     </div>

@@ -1,0 +1,66 @@
+name: Component / Feature Request
+description: 提报新业务组件或现有组件的通用能力增强需求
+title: '[Feature]: '
+labels: ['enhancement', 'triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢为 `@vebk/ui` 提交能力需求！为保持组件库通用性与轻量，请尽量说明跨业务线的复用价值与预期 API 形态。
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 涉及模块
+      options:
+        - 新业务组件 (New Component)
+        - ProTable / ProSearch
+        - ProForm / SchemaForm
+        - ProDialog / ProDrawer
+        - ProDescriptions / ProDictTag / ProActionBar
+        - ProUpload
+        - ProConfigProvider / Hooks / Utils
+        - 主题 / 国际化 / 构建 / AI 配套
+    validations:
+      required: true
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 业务背景与痛点
+      description: 描述当前业务开发中遇到的重复工作或现有组件的不足。
+      placeholder: 例如：多个订单/库存列表页都需要行内编辑数量与单价并实时校验保存...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reuse
+    attributes:
+      label: 跨业务线复用评估
+      options:
+        - 多条业务线高频通用（3+ 项目）
+        - 至少 2 个项目明确需要
+        - 单一项目探索性需求
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望 API 或交互方案
+      description: 可附上伪代码、Props/Events/Slots 设想或参考设计稿。
+      placeholder: |
+        ```vue
+        <ProTable :columns="columns" editable ... />
+        ```
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 期望优先级
+      options:
+        - P0 - 阻塞当前迭代接入
+        - P1 - 下一里程碑（如 v0.2 / v0.3）
+        - P2 - 常规优化建议
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 查看迭代路线图 (ROADMAP)
+    url: https://github.com/
+    about: 提需前请先查阅仓库根目录 ROADMAP.md 或文档站 /guide/roadmap 了解现有里程碑规划

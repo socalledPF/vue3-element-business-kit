@@ -7,7 +7,7 @@
 
   @include m(card) {
     box-sizing: border-box;
-    padding: var(--vebk-spacing-lg) var(--vebk-spacing-lg) 0;
+    padding: var(--vebk-spacing-lg);
     background-color: var(--vebk-bg-color);
     border: 1px solid var(--vebk-border-color);
     border-radius: var(--vebk-radius-base);
@@ -15,9 +15,15 @@
   }
 
   @include e(form) {
+    width: 100%;
+
     .el-form-item {
       width: 100%;
-      margin-bottom: var(--vebk-spacing-lg);
+      margin-bottom: 0;
+    }
+
+    .el-form-item__content {
+      min-width: 0;
     }
 
     .el-input,
@@ -29,22 +35,42 @@
     }
   }
 
-  @include e(actions-col) {
-    margin-left: auto;
+  @include e(grid) {
+    display: grid;
+    row-gap: var(--vebk-spacing-lg);
+    align-items: start;
+    width: 100%;
   }
 
-  @include e(actions) {
+  @include e(item) {
+    min-width: 0;
+  }
+
+  @include e(actions-cell) {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  @include e(actions) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
     gap: 8px;
-    margin-bottom: var(--vebk-spacing-lg);
+    white-space: nowrap;
+
+    .el-button + .el-button {
+      margin-left: 0;
+    }
   }
 
   @include e(toggle) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
   }
 }

@@ -1,0 +1,53 @@
+name: Bug Report
+description: 反馈组件行为异常、类型错误、样式布局错位或构建问题
+title: '[Bug]: '
+labels: ['bug', 'triage']
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: 涉及组件或包
+      options:
+        - ProTable
+        - ProSearch
+        - ProForm / SchemaForm
+        - ProDialog / ProDrawer
+        - ProDescriptions
+        - ProDictTag
+        - ProActionBar
+        - ProUpload
+        - ProConfigProvider / v-permission
+        - Hooks / Utils / Locale / Resolver / Build
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境版本
+      placeholder: |
+        - @vebk/ui: 0.1.0
+        - element-plus: 2.14.x
+        - vue: 3.5.x
+        - 浏览器与容器宽度: Chrome 131 / 640px 分栏 / 暗黑模式: 否
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与预期行为
+      description: 清晰描述实际表现与预期表现，布局类问题建议附上截图。
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最小复现步骤或代码片段
+      placeholder: |
+        1. 配置 ...
+        2. 触发 ...
+        3. 观察到 ...
+    validations:
+      required: true

@@ -39,3 +39,10 @@ pnpm build
 pnpm docs:build
 pnpm playground:build
 ```
+
+## Roadmap & Governance
+
+- 迭代路线图与里程碑验收标准：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- CI / 发版工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`
+- 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`
+

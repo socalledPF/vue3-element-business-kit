@@ -1,0 +1,70 @@
+# `@vebk/ui` Iteration Roadmap
+
+`@vebk/ui` 是面向企业内部多条中后台业务线的 **Vue 3 + TypeScript + Element Plus** 标准化前端业务组件库，目标是在保障稳定演进与低迁移成本的前提下，持续降低跨团队中后台研发样板代码，并建设工程化与 AI-Native 协同提效底座。
+
+---
+
+## 核心治理与架构原则
+
+1. **重依赖隔离原则（保持主包轻量）**
+   - `@vebk/ui` 核心主包严禁直接耦合 `echarts`、`xlsx` / `exceljs` 等重型第三方库。
+   - 经营看板图表独立发布为可选子包 **`@vebk/charts`**（`echarts` 作为 `peerDependencies`）；表格导出与批量导入采用可插拔适配器接口，按需接入。
+2. **容器级响应式设计标准**
+   - 面向嵌入侧边栏、左树右表、弹窗与抽屉的真实中后台布局，复合布局组件（如 `ProSearch`、`ProPageLayout`、`ProChart`）优先采用基于 `ResizeObserver` + CSS Grid 的**容器宽度响应式**，而非单一视口 `@media` 断点。
+3. **分层质量防线**
+   - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数与组件契约，目标核心覆盖率 ≥ 80%。
+   - 真实浏览器回归（Playwright）覆盖 `390px` / `640px` / `1024px` / `1440px` 四档容器尺寸、亮/暗双主题与关键交互链路，弥补 `happy-dom` 布局验证盲区。
+   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test`、多产物构建与体积预算。
+4. **语义化版本与低迁移成本**
+   - `v0.2–v0.4` 期间如涉及次版本 API 调整，必须同步给出迁移说明与兼容降级期。
+   - 自 `v1.0.0 GA` 起严格遵循 SemVer，任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套 Codemod 迁移脚本。
+
+---
+
+## 演进路线总览 (`v0.1.0` → `v1.0.0 GA`)
+
+| 阶段 | 状态 | 阶段主题 | 核心能力与工程交付 | 退出验收标准 (Exit Criteria) |
+| --- | --- | --- | --- | --- |
+| **`v0.1.0`** | ✅ 已完成 | 工程基线与 CRUD 基础套件 | 10 个核心 `Pro*` 组件、8 个无头 Hooks、`v-permission`、容器响应式 `ProSearch`、ESM/CJS/UMD/CSS/`.d.ts`/Volar 构建、`VebkResolver`、Vitest 27 用例、VitePress 交互文档与 Playground | 全链路构建与校验通过 |
+| **`v0.2.0`** | 🚧 下一阶段 | 质量防线 + 表格/表单核心深化 | Playwright 四档视口 E2E 回归、覆盖率与体积预算门禁；`ProTable` 行内编辑/树表与子表/导出适配器/跨页多选与汇总行；`ProFormList`、字段级权限脱敏与 `useFormDraft` | 核心包覆盖率 ≥ 80%；Playwright 真实浏览器回归全绿；复杂 CRUD 录入零样板 |
+| **`v0.3.0`** | 📋 规划中 | 高频通用控件 + 标准页面框架 | `ProSelect`（远程分页/虚拟列表）、`ProPageLayout` / `ProSplitLayout`、`ProFilterViews`（保存筛选视图）、`ProStepForm` / `ProTabForm`、`ProImport` 批量导入向导；私有 npm 源自动发版指引 | 标准列表/详情/导入页研发代码量降低 ≥ 50%；全量新组件配齐单测、E2E 与文档 |
+| **`v0.4.0`** | 📋 规划中 | 经营看板 + 品牌主题 + AI-Native | 独立子包 `@vebk/charts`（`ProStatCard`、`ProChart`）、`ProTable` 万级数据虚拟滚动；多品牌 Design Token 主题预设；`llms.txt`、组件 Schema 清单与 `@vebk/ui` Coding Agent Skill | `@vebk/ui` 主包体积不因图表增长；基于 Agent Skill 生成标准业务页首轮编译通过率 ≥ 90% |
+| **`v1.0.0 GA`** | 📋 规划中 | 稳定契约 + 业务线规模化验收 | 全量 API 一致性审查与冻结、A11y 键盘/ARIA 审计、Element Plus `2.8–2.14+` 兼容矩阵验证、`v0.x → v1.0` 迁移指南与 Codemod、2+ 内部核心业务线试点验收 | 0 P0/P1 缺陷；覆盖率 ≥ 85%；≥ 2 条核心业务线生产稳定运行 ≥ 2 周 |
+
+---
+
+## `v0.2.0` 细粒度任务拆解
+
+### Epic A：分层质量防线与构建预算
+- [ ] 引入 Playwright 测试工程 (`e2e/`)，覆盖 `ProSearch` 四档容器宽度响应式、`ProTable` 卡片对齐与列持久化、`ProDialog` / `ProDrawer` 异步确认锁及暗黑主题视觉验证
+- [ ] 在 `vitest.config.ts` 启用核心包覆盖率门槛（Statements / Lines ≥ 80%）
+- [ ] 在 `internal/build` 新增产物体积统计与 gzip 预算阈值告警
+- [ ] 激活 `.github/workflows/ci.yml` 中的 Playwright 真实浏览器回归 Job
+
+### Epic B：`ProTable` 复杂业务表格深化
+- [ ] **行内编辑 (`editable`)**：支持单行/多行编辑切换，复用 `ProFormField` 控件与校验规则，支持 `onSave` 异步保存 loading 锁
+- [ ] **树形与展开子表**：完整透传树表懒加载配置并提供 `#expand` 子表语义化插槽
+- [ ] **跨页多选与汇总行**：基于 `rowKey` 持久化跨页选择状态 (`reserveSelection`) 并支持底部汇总行 (`showSummary` / `summaryMethod`)
+- [ ] **可插拔导出**：工具栏新增导出入口，内置轻量 CSV 导出并支持接入服务端异步导出或外部 Excel 适配器
+
+### Epic C：`ProForm` 复杂录入深化
+- [ ] **`ProFormList` 动态数组子表单**：支持新增、复制、删除、上下排序、最小/最大条数约束与行内联动校验
+- [ ] **字段级权限与只读脱敏**：`ProFormSchema` 增加 `permission` 字段自动联动 `usePermission()`，只读预览支持敏感字段脱敏展示
+- [ ] **`useFormDraft` 草稿暂存 Hook**：自动防抖持久化未提交表单至 `localStorage` / `sessionStorage`，提供草稿恢复与清理能力
+
+---
+
+## 远期 Backlog（`v1.x+` 按需孵化）
+
+以下能力当前刻意不纳入 `v0.2–v1.0` 主干，待多条业务线出现明确共性需求后再立项推进：
+
+- 审批与协作流组件：操作日志/审批时间轴 (`ProTimeline`)、结构化数据差异对比 (`ProDiff`)
+- 大文件与多媒体增强：`ProUpload` 分片/断点续传、秒传哈希校验、前端图片裁剪压缩、常见 Office 文档在线预览
+
+---
+
+## 内部协作与提需流程
+
+- **提交新组件/增强建议**：请使用 [Component / Feature Request](.github/ISSUE_TEMPLATE/component-request.yml) 模板，说明跨业务线复用价值与期望 API 形态。
+- **反馈缺陷**：请使用 [Bug Report](.github/ISSUE_TEMPLATE/bug-report.yml) 模板，附带依赖版本、容器宽度及暗黑模式状态。
+- **版本变更记录**：每个功能或修复 PR 需执行 `pnpm changeset` 记录语义化版本变更。

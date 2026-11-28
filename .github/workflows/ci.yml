@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Lint, Test & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: ESLint
+        run: pnpm lint
+
+      - name: Stylelint
+        run: pnpm lint:style
+
+      - name: Unit Tests & Coverage
+        run: pnpm test:coverage
+
+      - name: Build @vebk/ui
+        run: pnpm build
+
+      - name: Verify declaration outputs
+        run: |
+          test -f packages/ui/es/index.mjs
+          test -f packages/ui/lib/index.cjs
+          test -f packages/ui/dist/index.full.mjs
+          test -f packages/ui/dist/index.css
+          test -f packages/ui/global.d.ts
+
+      - name: Build VitePress Docs
+        run: pnpm docs:build
+
+      - name: Build Playground
+        run: pnpm playground:build
+
+  # Planned for v0.2.0: Playwright real-browser layout & visual E2E regression
+  # e2e:
+  #   name: Playwright E2E & Viewport Layout
+  #   needs: verify
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: pnpm/action-setup@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 22
+  #         cache: pnpm
+  #     - run: pnpm install --frozen-lockfile
+  #     - run: pnpm exec playwright install --with-deps chromium
+  #     - run: pnpm test:e2e

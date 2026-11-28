@@ -16,6 +16,7 @@ export default defineConfig({
       { text: '指南', link: '/guide/getting-started' },
       { text: '组件', link: '/components/pro-table' },
       { text: 'Hooks', link: '/hooks/overview' },
+      { text: '路线图', link: '/guide/roadmap' },
     ],
     sidebar: {
       '/guide/': [
@@ -26,6 +27,7 @@ export default defineConfig({
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
             { text: '国际化 (i18n)', link: '/guide/i18n' },
+            { text: '迭代路线图 (Roadmap)', link: '/guide/roadmap' },
           ],
         },
       ],

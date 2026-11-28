@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
-import { ElButton, ElCol, ElForm, ElFormItem, ElIcon, ElRow } from 'element-plus'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import type { CSSProperties } from 'vue'
+import { ElButton, ElForm, ElFormItem, ElIcon } from 'element-plus'
 import { ArrowDown, ArrowUp, RefreshLeft, Search } from '@element-plus/icons-vue'
 import { useLocale, useNamespace } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
@@ -16,9 +17,12 @@ defineOptions({
 const props = withDefaults(defineProps<ProSearchProps>(), {
   schemas: () => [],
   defaultCollapsed: true,
-  defaultVisibleCount: 3,
+  collapsedRows: 1,
   collapsible: true,
   columns: 4,
+  responsive: true,
+  minColumnWidth: 280,
+  actionPosition: 'inline',
   gutter: 16,
   labelWidth: '84px',
   loading: false,
@@ -34,7 +38,43 @@ const emit = defineEmits<{
 
 const ns = useNamespace('pro-search')
 const { t } = useLocale()
+const containerRef = ref<HTMLElement>()
+const containerWidth = ref(0)
 const collapsed = ref(props.defaultCollapsed)
+
+let resizeObserver: ResizeObserver | null = null
+
+function updateContainerWidth() {
+  const el = containerRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const style = typeof window !== 'undefined' ? window.getComputedStyle(el) : null
+  const paddingX = style
+    ? (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+    : 0
+  const borderX = style
+    ? (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0)
+    : 0
+  const innerWidth = Math.max(0, rect.width - paddingX - borderX)
+  if (innerWidth > 0) {
+    containerWidth.value = innerWidth
+  }
+}
+
+onMounted(() => {
+  updateContainerWidth()
+  if (typeof ResizeObserver !== 'undefined' && containerRef.value) {
+    resizeObserver = new ResizeObserver(() => {
+      updateContainerWidth()
+    })
+    resizeObserver.observe(containerRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+})
 
 function createDefaults(): Recordable {
   const result: Recordable = {}
@@ -64,6 +104,29 @@ watch(
   { deep: true },
 )
 
+const activeColumns = computed(() => {
+  const maxCols = Math.max(1, props.columns)
+  if (!props.responsive || containerWidth.value <= 0) {
+    return maxCols
+  }
+  const minCol = Math.max(180, props.minColumnWidth)
+  const gap = Math.max(0, props.gutter)
+  const fit = Math.floor((containerWidth.value + gap) / (minCol + gap))
+  return Math.max(1, Math.min(maxCols, fit))
+})
+
+function getItemGridSpan(schema: ProFormSchema): number {
+  const cols = activeColumns.value
+  if (typeof schema.colSpan === 'number' && schema.colSpan > 0) {
+    // Support both 24-grid scale (e.g. 12, 24) and direct column counts when <= cols
+    if (schema.colSpan > cols) {
+      return Math.max(1, Math.min(cols, Math.round((schema.colSpan / 24) * cols)))
+    }
+    return Math.max(1, Math.min(cols, schema.colSpan))
+  }
+  return 1
+}
+
 const activeSchemas = computed(() =>
   props.schemas.filter((schema) => {
     const hidden =
@@ -72,28 +135,78 @@ const activeSchemas = computed(() =>
   }),
 )
 
+const collapsedVisibleCount = computed(() => {
+  const total = activeSchemas.value.length
+  if (total === 0) return 0
+
+  if (props.defaultVisibleCount !== undefined) {
+    return Math.max(1, props.defaultVisibleCount)
+  }
+
+  const cols = activeColumns.value
+  const rows = Math.max(1, props.collapsedRows)
+  const totalSlots = cols * rows
+  const reserveActionSlot = props.actionPosition === 'inline' && cols >= 2 ? 1 : 0
+  const maxFieldSlots = Math.max(1, totalSlots - reserveActionSlot)
+
+  let usedSlots = 0
+  let count = 0
+  for (const schema of activeSchemas.value) {
+    const span = getItemGridSpan(schema)
+    if (count > 0 && usedSlots + span > maxFieldSlots) {
+      break
+    }
+    usedSlots += span
+    count += 1
+  }
+  return Math.max(1, count)
+})
+
 const showCollapseToggle = computed(
-  () => props.collapsible && activeSchemas.value.length > props.defaultVisibleCount,
+  () => props.collapsible && activeSchemas.value.length > collapsedVisibleCount.value,
 )
 
 const displayedSchemas = computed(() => {
   if (!showCollapseToggle.value || !collapsed.value) {
     return activeSchemas.value
   }
-  return activeSchemas.value.slice(0, props.defaultVisibleCount)
+  return activeSchemas.value.slice(0, collapsedVisibleCount.value)
 })
 
-function getSpan(schema: ProFormSchema): Recordable {
-  if (typeof schema.colSpan === 'number') return { span: schema.colSpan }
-  if (schema.colSpan && typeof schema.colSpan === 'object') return schema.colSpan
-  const defaultSpan = Math.max(4, Math.min(24, Math.floor(24 / Math.max(1, props.columns))))
-  return { xs: 24, sm: 12, md: 12, lg: defaultSpan, xl: defaultSpan }
+const gridStyle = computed<CSSProperties>(() => ({
+  gridTemplateColumns: `repeat(${activeColumns.value}, minmax(0, 1fr))`,
+  columnGap: `${props.gutter}px`,
+}))
+
+const actionCellStyle = computed<CSSProperties>(() => {
+  const cols = activeColumns.value
+  if (props.actionPosition === 'new-line' || cols === 1) {
+    return { gridColumn: '1 / -1' }
+  }
+
+  let rowUsed = 0
+  for (const schema of displayedSchemas.value) {
+    const span = getItemGridSpan(schema)
+    if (rowUsed + span > cols) {
+      rowUsed = span
+    } else {
+      rowUsed += span
+    }
+  }
+
+  // Last row is full -> wrap actions cleanly onto a dedicated row, right-aligned
+  if (rowUsed === 0 || rowUsed >= cols) {
+    return { gridColumn: '1 / -1' }
+  }
+
+  // Share the remaining slots at the end of the last row
+  return { gridColumn: `${rowUsed + 1} / -1` }
+})
+
+function getItemStyle(schema: ProFormSchema): CSSProperties | undefined {
+  const span = getItemGridSpan(schema)
+  return span > 1 ? { gridColumn: `span ${span}` } : undefined
 }
-
-const actionColSpan = computed(() => {
-  const defaultSpan = Math.max(4, Math.min(24, Math.floor(24 / Math.max(1, props.columns))))
-  return { xs: 24, sm: 12, md: 12, lg: defaultSpan, xl: defaultSpan }
-})
 
 function updateField(prop: string, val: any) {
   setByPath(searchModel, prop, val)
@@ -158,11 +271,12 @@ defineExpose({
   setValues,
   toggleCollapsed,
   collapsed,
+  activeColumns,
 })
 </script>
 
 <template>
-  <div :class="[ns.b(), props.card ? ns.m('card') : '']">
+  <div ref="containerRef" :class="[ns.b(), props.card ? ns.m('card') : '']">
     <ElForm
       :model="searchModel"
       :label-width="props.labelWidth"
@@ -170,11 +284,12 @@ defineExpose({
       :class="ns.e('form')"
       @submit.prevent="handleSearch"
     >
-      <ElRow :gutter="props.gutter">
-        <ElCol
+      <div :class="ns.e('grid')" :style="gridStyle">
+        <div
           v-for="schema in displayedSchemas"
           :key="schema.prop"
-          v-bind="getSpan(schema)"
+          :class="ns.e('item')"
+          :style="getItemStyle(schema)"
         >
           <ElFormItem :label="schema.label" :prop="schema.prop" v-bind="schema.formItemProps">
             <slot
@@ -194,9 +309,9 @@ defineExpose({
               @enter="handleSearch"
             />
           </ElFormItem>
-        </ElCol>
+        </div>
 
-        <ElCol v-bind="actionColSpan" :class="ns.e('actions-col')">
+        <div :class="ns.e('actions-cell')" :style="actionCellStyle">
           <div :class="ns.e('actions')">
             <ElButton type="primary" :icon="Search" :loading="props.loading" @click="handleSearch">
               {{ props.searchText ?? t('proSearch.search') }}
@@ -218,8 +333,8 @@ defineExpose({
               </ElIcon>
             </ElButton>
           </div>
-        </ElCol>
-      </ElRow>
+        </div>
+      </div>
     </ElForm>
   </div>
 </template>

@@ -126,6 +126,40 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     expect(wrapper.emitted('reset')).toBeTruthy()
   })
 
+  it('ProSearch adapts columns to container width and wraps actions cleanly', async () => {
+    const schemas: ProFormSchema[] = [
+      { prop: 'a', label: '字段A' },
+      { prop: 'b', label: '字段B' },
+      { prop: 'c', label: '字段C' },
+      { prop: 'd', label: '字段D' },
+    ]
+
+    const wrapper = mount(ProSearch, {
+      props: {
+        schemas,
+        columns: 2,
+        responsive: false,
+      },
+    })
+
+    // 2 columns + collapsedRows=1 + inline action -> shows 1 field + actions on same row
+    expect(wrapper.text()).toContain('字段A')
+    expect(wrapper.text()).not.toContain('字段B')
+    const actionCell = wrapper.find('.vebk-pro-search__actions-cell')
+    expect(actionCell.attributes('style')).toContain('grid-column: 2 / -1')
+
+    // Expand all 4 items (2 full rows of 2) -> actions wrap to dedicated row right-aligned
+    const toggleBtn = wrapper.findAll('button').find((b) => b.text().includes('展开'))!
+    await toggleBtn.trigger('click')
+    await nextTick()
+    expect(wrapper.text()).toContain('字段D')
+    expect(actionCell.attributes('style')).toContain('grid-column: 1 / -1')
+
+    // Explicit new-line mode always spans full row
+    await wrapper.setProps({ actionPosition: 'new-line' })
+    expect(actionCell.attributes('style')).toContain('grid-column: 1 / -1')
+  })
+
   it('ProDescriptions formats money, date, dict, and toggles desensitized text', async () => {
     const wrapper = mount(ProDescriptions, {
       props: {
