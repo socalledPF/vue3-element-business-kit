@@ -1,0 +1,111 @@
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitepress'
+import { createDemoContainerPlugin } from './plugins/demo-container'
+
+const docsDir = fileURLToPath(new URL('..', import.meta.url))
+const rootDir = resolve(docsDir, '..')
+const examplesDir = resolve(docsDir, 'examples')
+
+export default defineConfig({
+  lang: 'zh-CN',
+  title: '@vebk/ui',
+  description: '基于 Vue 3 + Element Plus 的企业级前端业务组件库',
+  themeConfig: {
+    nav: [
+      { text: '指南', link: '/guide/getting-started' },
+      { text: '组件', link: '/components/pro-table' },
+      { text: 'Hooks', link: '/hooks/overview' },
+    ],
+    sidebar: {
+      '/guide/': [
+        {
+          text: '开发指南',
+          items: [
+            { text: '快速开始', link: '/guide/getting-started' },
+            { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
+            { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
+            { text: '国际化 (i18n)', link: '/guide/i18n' },
+          ],
+        },
+      ],
+      '/hooks/': [
+        {
+          text: '无头业务 Hooks',
+          items: [{ text: 'Hooks 总览与 API', link: '/hooks/overview' }],
+        },
+      ],
+      '/components/': [
+        {
+          text: '全局与基础',
+          items: [
+            { text: 'ProConfigProvider 全局配置', link: '/components/pro-config-provider' },
+            { text: 'ProDictTag 字典标签', link: '/components/pro-dict-tag' },
+            { text: 'ProActionBar 操作栏', link: '/components/pro-action-bar' },
+            { text: 'ProUpload 文件上传', link: '/components/pro-upload' },
+          ],
+        },
+        {
+          text: '数据录入与查询',
+          items: [
+            { text: 'ProSearch 查询栏', link: '/components/pro-search' },
+            { text: 'ProForm 配置化表单', link: '/components/pro-form' },
+          ],
+        },
+        {
+          text: '数据展示',
+          items: [
+            { text: 'ProTable 高级表格', link: '/components/pro-table' },
+            { text: 'ProDescriptions 详情展示', link: '/components/pro-descriptions' },
+          ],
+        },
+        {
+          text: '交互容器',
+          items: [
+            { text: 'ProDialog 业务弹窗', link: '/components/pro-dialog' },
+            { text: 'ProDrawer 业务抽屉', link: '/components/pro-drawer' },
+          ],
+        },
+      ],
+    },
+    outline: {
+      label: '本页目录',
+    },
+    docFooter: {
+      prev: '上一页',
+      next: '下一页',
+    },
+  },
+  markdown: {
+    config(md) {
+      createDemoContainerPlugin(examplesDir)(md)
+    },
+  },
+  vite: {
+    css: {
+      preprocessorOptions: {
+        scss: {
+          api: 'modern-compiler',
+        },
+      },
+    },
+    resolve: {
+      alias: [
+        { find: /^@vebk\/ui\/resolver$/, replacement: resolve(rootDir, 'packages/resolver/src/index.ts') },
+        { find: /^@vebk\/ui$/, replacement: resolve(rootDir, 'packages/ui/src/index.ts') },
+        { find: /^@vebk\/components$/, replacement: resolve(rootDir, 'packages/components/src/index.ts') },
+        { find: /^@vebk\/components\/(.+)$/, replacement: resolve(rootDir, 'packages/components/src/$1') },
+        { find: /^@vebk\/hooks$/, replacement: resolve(rootDir, 'packages/hooks/src/index.ts') },
+        { find: /^@vebk\/hooks\/(.+)$/, replacement: resolve(rootDir, 'packages/hooks/src/$1') },
+        { find: /^@vebk\/utils$/, replacement: resolve(rootDir, 'packages/utils/src/index.ts') },
+        { find: /^@vebk\/utils\/(.+)$/, replacement: resolve(rootDir, 'packages/utils/src/$1') },
+        { find: /^@vebk\/locale$/, replacement: resolve(rootDir, 'packages/locale/src/index.ts') },
+        { find: /^@vebk\/locale\/(.+)$/, replacement: resolve(rootDir, 'packages/locale/src/$1') },
+        { find: /^@vebk\/theme\/(.+)$/, replacement: resolve(rootDir, 'packages/theme/src/$1') },
+      ],
+    },
+    ssr: {
+      noExternal: ['element-plus', '@element-plus/icons-vue', /^@vebk\//],
+    },
+  },
+})

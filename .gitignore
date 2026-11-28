@@ -1,0 +1,14 @@
+node_modules
+.DS_Store
+*.log
+coverage
+dist
+packages/ui/es
+packages/ui/lib
+packages/ui/dist
+packages/ui/theme
+packages/ui/global.d.ts
+docs/.vitepress/cache
+docs/.vitepress/dist
+playground/dist
+*.local

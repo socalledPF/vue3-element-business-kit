@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node", "vitest/globals", "vite/client"]
+  },
+  "include": [
+    "packages/**/*.ts",
+    "packages/**/*.tsx",
+    "packages/**/*.vue",
+    "internal/**/*.ts",
+    "tests/**/*.ts",
+    "playground/src/**/*.ts",
+    "playground/src/**/*.vue",
+    "docs/.vitepress/**/*.ts",
+    "docs/.vitepress/**/*.vue",
+    "docs/examples/**/*.vue"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/dist",
+    "packages/ui/es",
+    "packages/ui/lib",
+    "packages/ui/theme",
+    "docs/.vitepress/cache",
+    "docs/.vitepress/dist"
+  ]
+}

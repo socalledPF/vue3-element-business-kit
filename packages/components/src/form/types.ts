@@ -1,0 +1,92 @@
+import type { VNodeChild } from 'vue'
+import type { FormInstance, FormItemRule } from 'element-plus'
+import type { ComponentSize, MaybePromise, Recordable } from '@vebk/utils'
+
+export type ProFormValueType =
+  | 'input'
+  | 'textarea'
+  | 'number'
+  | 'select'
+  | 'radio'
+  | 'checkbox'
+  | 'switch'
+  | 'date'
+  | 'daterange'
+  | 'datetime'
+  | 'datetimerange'
+  | 'time'
+  | 'cascader'
+  | 'tree-select'
+  | 'slider'
+  | 'rate'
+  | 'upload'
+  | 'divider'
+  | 'group'
+  | 'custom'
+
+export interface ProFormOption {
+  label: string
+  value: string | number | boolean
+  disabled?: boolean
+  children?: ProFormOption[]
+  [key: string]: any
+}
+
+export type ColSpanConfig =
+  | number
+  | Partial<Record<'span' | 'xs' | 'sm' | 'md' | 'lg' | 'xl', number>>
+
+export interface ProFormSchema<TModel extends Recordable = Recordable> {
+  prop: string
+  label?: string
+  valueType?: ProFormValueType
+  colSpan?: ColSpanConfig
+  defaultValue?: unknown
+  placeholder?: string
+  clearable?: boolean
+  required?: boolean | ((model: TModel) => boolean)
+  rules?: FormItemRule[]
+  hidden?: boolean | ((model: TModel) => boolean)
+  disabled?: boolean | ((model: TModel) => boolean)
+  readonly?: boolean | ((model: TModel) => boolean)
+  tooltip?: string
+  dictType?: string
+  options?: ProFormOption[] | ((model: TModel) => MaybePromise<ProFormOption[]>)
+  dependencies?: string[]
+  onDependencyChange?: (model: TModel, changedProp: string) => void
+  fieldProps?: Recordable | ((model: TModel) => Recordable)
+  formItemProps?: Recordable
+  transform?: (value: any, model: TModel) => any
+  render?: (ctx: { model: TModel; value: any; schema: ProFormSchema<TModel> }) => VNodeChild
+  slot?: string
+}
+
+export interface ProFormProps<TModel extends Recordable = Recordable> {
+  modelValue?: TModel
+  initialValues?: Partial<TModel>
+  schemas: ProFormSchema<TModel>[]
+  columns?: number
+  gutter?: number
+  labelWidth?: string | number
+  labelPosition?: 'left' | 'right' | 'top'
+  size?: ComponentSize
+  disabled?: boolean
+  readonly?: boolean
+  showFooter?: boolean
+  submitText?: string
+  resetText?: string
+  submitLoading?: boolean
+  footerAlign?: 'left' | 'center' | 'right'
+  scrollToError?: boolean
+}
+
+export interface ProFormExpose<TModel extends Recordable = Recordable> {
+  validate: () => Promise<boolean>
+  validateField: (props?: string | string[]) => Promise<boolean>
+  resetFields: () => void
+  clearValidate: (props?: string | string[]) => void
+  getFieldsValue: (applyTransform?: boolean) => Recordable
+  setFieldsValue: (values: Partial<TModel>) => void
+  scrollToField: (prop: string) => void
+  formRef: FormInstance | undefined
+}

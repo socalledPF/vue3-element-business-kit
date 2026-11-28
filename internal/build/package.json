@@ -1,0 +1,16 @@
+{
+  "name": "@vebk/build",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "fast-glob": "^3.3.3",
+    "sass": "^1.85.1",
+    "tsx": "^4.19.3",
+    "vite": "^6.2.0"
+  }
+}

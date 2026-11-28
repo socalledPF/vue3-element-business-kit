@@ -1,0 +1,67 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-form) {
+  box-sizing: border-box;
+  width: 100%;
+
+  .el-input,
+  .el-select,
+  .el-date-editor,
+  .el-cascader,
+  .el-tree-select,
+  .el-input-number {
+    width: 100%;
+  }
+
+  @include e(group) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--vebk-border-color);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--vebk-text-primary);
+  }
+
+  @include e(group-indicator) {
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background-color: var(--vebk-color-primary);
+  }
+
+  @include e(label-wrap) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @include e(tooltip-icon) {
+    color: var(--vebk-text-secondary);
+    cursor: help;
+    font-size: 14px;
+  }
+
+  @include e(readonly-value) {
+    color: var(--vebk-text-regular);
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  @include e(footer) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+
+    &.is-right {
+      justify-content: flex-end;
+    }
+
+    &.is-center {
+      justify-content: center;
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "baseUrl": ".",
+    "paths": {
+      "@vebk/utils": ["packages/utils/src/index.ts"],
+      "@vebk/utils/*": ["packages/utils/src/*"],
+      "@vebk/locale": ["packages/locale/src/index.ts"],
+      "@vebk/locale/*": ["packages/locale/src/*"],
+      "@vebk/theme/*": ["packages/theme/src/*"],
+      "@vebk/hooks": ["packages/hooks/src/index.ts"],
+      "@vebk/hooks/*": ["packages/hooks/src/*"],
+      "@vebk/components": ["packages/components/src/index.ts"],
+      "@vebk/components/*": ["packages/components/src/*"],
+      "@vebk/resolver": ["packages/resolver/src/index.ts"],
+      "@vebk/ui": ["packages/ui/src/index.ts"],
+      "@vebk/ui/resolver": ["packages/resolver/src/index.ts"],
+      "@vebk/ui/locale/*": ["packages/locale/src/lang/*"],
+      "@vebk/ui/theme/*": ["packages/theme/src/*"]
+    }
+  }
+}

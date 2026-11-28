@@ -1,0 +1,29 @@
+{
+  "name": "@vebk/docs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev . --port 5175",
+    "build": "vitepress build .",
+    "preview": "vitepress preview . --port 4175"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "@vebk/components": "workspace:*",
+    "@vebk/hooks": "workspace:*",
+    "@vebk/locale": "workspace:*",
+    "@vebk/theme": "workspace:*",
+    "@vebk/ui": "workspace:*",
+    "@vebk/utils": "workspace:*",
+    "element-plus": "^2.9.5",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
+    "@types/markdown-it-container": "^2.0.9",
+    "markdown-it-container": "^4.0.0",
+    "sass": "^1.85.1",
+    "vitepress": "^1.6.3"
+  }
+}

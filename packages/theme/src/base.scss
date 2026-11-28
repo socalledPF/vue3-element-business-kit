@@ -1,0 +1,36 @@
+@use './common/var';
+
+.vebk-empty-text {
+  color: var(--vebk-text-placeholder);
+}
+
+.vebk-inline-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.vebk-inline-cell__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vebk-icon-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  border-radius: var(--vebk-radius-sm);
+  background: transparent;
+  color: var(--vebk-text-secondary);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease;
+
+  &:hover {
+    color: var(--vebk-color-primary);
+    background-color: var(--vebk-color-primary-light-9);
+  }
+}

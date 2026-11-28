@@ -1,0 +1,25 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-action-bar) {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+
+  @include e(divider) {
+    width: 1px;
+    height: 12px;
+    margin: 0 2px;
+    background-color: var(--vebk-border-color-strong);
+  }
+
+  @include e(more-trigger) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .el-button + .el-button {
+    margin-left: 0;
+  }
+}

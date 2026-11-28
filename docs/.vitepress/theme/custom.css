@@ -1,0 +1,20 @@
+.vp-doc table {
+  display: table;
+  width: 100%;
+}
+
+.vebk-demo-block__preview .el-table table {
+  margin: 0;
+  border-collapse: separate;
+}
+
+.vebk-demo-block__preview .el-table th,
+.vebk-demo-block__preview .el-table td,
+.vebk-demo-block__preview .el-descriptions th,
+.vebk-demo-block__preview .el-descriptions td {
+  border: none;
+}
+
+.vebk-demo-block__preview .el-descriptions table {
+  margin: 0;
+}

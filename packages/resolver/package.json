@@ -1,0 +1,17 @@
+{
+  "name": "@vebk/resolver",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "module": "./src/index.ts",
+  "types": "./src/index.ts",
+  "peerDependencies": {
+    "unplugin-vue-components": ">=0.27.0"
+  },
+  "peerDependenciesMeta": {
+    "unplugin-vue-components": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@vebk/playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "vite build",
+    "preview": "vite preview --port 4174"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.1",
+    "@vebk/components": "workspace:*",
+    "@vebk/hooks": "workspace:*",
+    "@vebk/locale": "workspace:*",
+    "@vebk/theme": "workspace:*",
+    "@vebk/ui": "workspace:*",
+    "@vebk/utils": "workspace:*",
+    "element-plus": "^2.9.5",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "sass": "^1.85.1",
+    "vite": "^6.2.0"
+  }
+}

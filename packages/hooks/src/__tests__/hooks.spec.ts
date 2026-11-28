@@ -1,0 +1,199 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import {
+  clearDictCache,
+  setDefaultGlobalConfig,
+  useDict,
+  useModal,
+  usePermission,
+  useRequest,
+  useTable,
+} from '../index'
+
+describe('@vebk/hooks', () => {
+  afterEach(() => {
+    clearDictCache()
+    setDefaultGlobalConfig(undefined)
+  })
+
+  it('useRequest guards against race conditions and supports retry', async () => {
+    let resolveFirst!: (val: string) => void
+    let resolveSecond!: (val: string) => void
+    let callIdx = 0
+
+    const service = vi.fn(() => {
+      callIdx += 1
+      if (callIdx === 1) {
+        return new Promise<string>((r) => {
+          resolveFirst = r
+        })
+      }
+      return new Promise<string>((r) => {
+        resolveSecond = r
+      })
+    })
+
+    const scope = effectScope()
+    const state = scope.run(() => useRequest(service, { immediate: false }))!
+
+    const p1 = state.runAsync()
+    const p2 = state.runAsync()
+
+    resolveSecond('fresh')
+    await p2
+    resolveFirst('stale')
+    await p1
+
+    expect(state.data.value).toBe('fresh')
+    scope.stop()
+
+    // Retry test
+    let attempts = 0
+    const flaky = vi.fn(async () => {
+      attempts += 1
+      if (attempts < 2) throw new Error('temporary')
+      return 'recovered'
+    })
+    const scope2 = effectScope()
+    const retryState = scope2.run(() =>
+      useRequest(flaky, { retryCount: 2, retryIntervalMs: 5 }),
+    )!
+    const res = await retryState.runAsync()
+    expect(res).toBe('recovered')
+    expect(flaky).toHaveBeenCalledTimes(2)
+    scope2.stop()
+  })
+
+  it('useDict caches results and deduplicates concurrent in-flight requests', async () => {
+    const fetcher = vi.fn(async (type: string) => {
+      await new Promise((r) => setTimeout(r, 15))
+      return [
+        { label: `${type}-Active`, value: '1', tagType: 'success' as const },
+        { label: `${type}-Disabled`, value: '0', tagType: 'danger' as const },
+      ]
+    })
+
+    setDefaultGlobalConfig({ dict: { request: fetcher } })
+
+    const scope = effectScope()
+    const d1 = scope.run(() => useDict('user_status'))!
+    const d2 = scope.run(() => useDict('user_status'))!
+
+    await new Promise((r) => setTimeout(r, 30))
+    await nextTick()
+
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(d1.getLabel('1')).toBe('user_status-Active')
+    expect(d2.getTagType('0')).toBe('danger')
+
+    // Subsequent call hits cache without triggering fetcher
+    const d3 = scope.run(() => useDict('user_status'))!
+    await nextTick()
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(d3.options.value).toHaveLength(2)
+    scope.stop()
+  })
+
+  it('useTable manages remote pagination, search, reset, and custom field mapping', async () => {
+    const request = vi.fn(async (params: Record<string, any>) => ({
+      records: [{ id: 1, name: `page-${params.current}-${params.keyword ?? ''}` }],
+      count: 42,
+    }))
+
+    const scope = effectScope()
+    const table = scope.run(() =>
+      useTable<Record<string, any>, { tenant: string; keyword?: string }>({
+        request,
+        defaultParams: { tenant: 'acme' },
+        tableConfig: {
+          pageField: 'current',
+          pageSizeField: 'size',
+          listField: 'records',
+          totalField: 'count',
+          defaultPageSize: 10,
+        },
+      }),
+    )!
+
+    await vi.waitFor(() => expect(table.loading.value).toBe(false))
+    expect(request).toHaveBeenCalledWith({ tenant: 'acme', current: 1, size: 10 })
+    expect(table.total.value).toBe(42)
+
+    await table.handlePageChange(2)
+    expect(request).toHaveBeenLastCalledWith({ tenant: 'acme', current: 2, size: 10 })
+
+    await table.search({ keyword: 'bob' })
+    expect(table.currentPage.value).toBe(1)
+    expect(request).toHaveBeenLastCalledWith({
+      tenant: 'acme',
+      keyword: 'bob',
+      current: 1,
+      size: 10,
+    })
+
+    await table.reset()
+    expect(request).toHaveBeenLastCalledWith({ tenant: 'acme', current: 1, size: 10 })
+    scope.stop()
+  })
+
+  it('useTable slices staticData locally when pagination is enabled', async () => {
+    const source = ref([
+      { id: 1 },
+      { id: 2 },
+      { id: 3 },
+      { id: 4 },
+      { id: 5 },
+    ])
+    const scope = effectScope()
+    const table = scope.run(() =>
+      useTable({
+        staticData: source,
+        pagination: { pageSize: 2 },
+      }),
+    )!
+
+    expect(table.data.value).toEqual([{ id: 1 }, { id: 2 }])
+    expect(table.total.value).toBe(5)
+
+    await table.handlePageChange(3)
+    expect(table.data.value).toEqual([{ id: 5 }])
+    scope.stop()
+  })
+
+  it('usePermission respects global checker and some/every modes', () => {
+    const granted = new Set(['user:read', 'user:edit'])
+    setDefaultGlobalConfig({
+      permission: {
+        hasPermission: (code, mode = 'some') => {
+          const list = Array.isArray(code) ? code : [code]
+          return mode === 'every' ? list.every((c) => granted.has(c)) : list.some((c) => granted.has(c))
+        },
+      },
+    })
+
+    const { hasPermission, hasAnyPermission, hasAllPermissions } = usePermission()
+    expect(hasPermission('user:edit')).toBe(true)
+    expect(hasPermission('user:delete')).toBe(false)
+    expect(hasAnyPermission(['user:delete', 'user:read'])).toBe(true)
+    expect(hasAllPermissions(['user:read', 'user:delete'])).toBe(false)
+    expect(hasAllPermissions(['user:read', 'user:edit'])).toBe(true)
+  })
+
+  it('useModal tracks open/close and confirm loading lock', async () => {
+    const modal = useModal<{ id: number }>()
+    modal.open({ id: 7 })
+    expect(modal.visible.value).toBe(true)
+    expect(modal.payload.value).toEqual({ id: 7 })
+
+    await modal.runConfirm(async () => {
+      expect(modal.confirmLoading.value).toBe(true)
+      modal.close() // ignored while loading
+      expect(modal.visible.value).toBe(true)
+      await new Promise((r) => setTimeout(r, 10))
+      return 'ok'
+    })
+
+    expect(modal.confirmLoading.value).toBe(false)
+    expect(modal.visible.value).toBe(false)
+  })
+})

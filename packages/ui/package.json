@@ -1,0 +1,64 @@
+{
+  "name": "@vebk/ui",
+  "version": "0.1.0",
+  "description": "Enterprise Vue 3 + Element Plus business component library",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./es/index.mjs",
+  "types": "./es/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs",
+      "require": "./lib/index.cjs"
+    },
+    "./resolver": {
+      "types": "./es/resolver/index.d.ts",
+      "import": "./es/resolver/index.mjs",
+      "require": "./lib/resolver/index.cjs"
+    },
+    "./locale/*": {
+      "types": "./es/locale/lang/*.d.ts",
+      "import": "./es/locale/lang/*.mjs",
+      "require": "./lib/locale/lang/*.cjs"
+    },
+    "./theme/*": "./theme/*",
+    "./es": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs"
+    },
+    "./es/*": "./es/*",
+    "./lib/*": "./lib/*",
+    "./dist/*": "./dist/*",
+    "./global.d.ts": "./global.d.ts",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": [
+    "*.css",
+    "*.scss",
+    "es/components/*/style/*",
+    "lib/components/*/style/*"
+  ],
+  "files": [
+    "es",
+    "lib",
+    "dist",
+    "theme",
+    "global.d.ts",
+    "README.md"
+  ],
+  "dependencies": {
+    "@vebk/components": "workspace:*",
+    "@vebk/hooks": "workspace:*",
+    "@vebk/locale": "workspace:*",
+    "@vebk/resolver": "workspace:*",
+    "@vebk/theme": "workspace:*",
+    "@vebk/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "@element-plus/icons-vue": ">=2.3.0",
+    "element-plus": ">=2.8.0",
+    "vue": ">=3.4.0"
+  }
+}

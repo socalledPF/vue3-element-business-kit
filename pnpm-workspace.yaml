@@ -1,0 +1,10 @@
+packages:
+  - 'packages/*'
+  - 'internal/*'
+  - 'docs'
+  - 'playground'
+
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+  vue-demi: true

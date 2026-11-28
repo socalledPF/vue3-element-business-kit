@@ -1,0 +1,28 @@
+:root {
+  --vebk-bg-color: var(--el-bg-color, #fff);
+  --vebk-bg-color-page: var(--el-bg-color-page, #f5f7fa);
+  --vebk-bg-color-overlay: var(--el-bg-color-overlay, #fff);
+  --vebk-surface-muted: var(--el-fill-color-light, #f5f7fa);
+  --vebk-surface-subtle: var(--el-fill-color-lighter, #fafafa);
+  --vebk-border-color: var(--el-border-color-lighter, #ebeef5);
+  --vebk-border-color-strong: var(--el-border-color, #dcdfe6);
+  --vebk-text-primary: var(--el-text-color-primary, #303133);
+  --vebk-text-regular: var(--el-text-color-regular, #606266);
+  --vebk-text-secondary: var(--el-text-color-secondary, #909399);
+  --vebk-text-placeholder: var(--el-text-color-placeholder, #a8abb2);
+  --vebk-color-primary: var(--el-color-primary, #409eff);
+  --vebk-color-primary-light-9: var(--el-color-primary-light-9, #ecf5ff);
+  --vebk-color-success: var(--el-color-success, #67c23a);
+  --vebk-color-warning: var(--el-color-warning, #e6a23c);
+  --vebk-color-danger: var(--el-color-danger, #f56c6c);
+  --vebk-color-info: var(--el-color-info, #909399);
+  --vebk-radius-base: var(--el-border-radius-base, 6px);
+  --vebk-radius-sm: var(--el-border-radius-small, 4px);
+  --vebk-shadow-sm: 0 1px 3px rgb(0 0 0 / 5%);
+  --vebk-shadow-md: 0 6px 20px rgb(0 0 0 / 8%);
+  --vebk-spacing-xs: 4px;
+  --vebk-spacing-sm: 8px;
+  --vebk-spacing-md: 12px;
+  --vebk-spacing-lg: 16px;
+  --vebk-spacing-xl: 20px;
+}

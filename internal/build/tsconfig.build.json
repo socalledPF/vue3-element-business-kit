@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages",
+    "outDir": "../../packages/ui/es/_types",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../../packages/utils/src/**/*.ts",
+    "../../packages/locale/src/**/*.ts",
+    "../../packages/hooks/src/**/*.ts",
+    "../../packages/components/src/**/*.ts",
+    "../../packages/components/src/**/*.vue",
+    "../../packages/resolver/src/**/*.ts",
+    "../../packages/ui/src/**/*.ts"
+  ],
+  "exclude": [
+    "**/__tests__/**"
+  ]
+}

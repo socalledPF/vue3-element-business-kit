@@ -1,0 +1,50 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-dict-tag) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  @include e(dot-wrap) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--vebk-text-regular);
+  }
+
+  @include e(dot) {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background-color: var(--vebk-color-info);
+
+    &.is-primary {
+      background-color: var(--vebk-color-primary);
+    }
+
+    &.is-success {
+      background-color: var(--vebk-color-success);
+    }
+
+    &.is-warning {
+      background-color: var(--vebk-color-warning);
+    }
+
+    &.is-danger {
+      background-color: var(--vebk-color-danger);
+    }
+
+    &.is-info {
+      background-color: var(--vebk-color-info);
+    }
+  }
+
+  @include e(text) {
+    font-size: 13px;
+    color: var(--vebk-text-regular);
+  }
+}
