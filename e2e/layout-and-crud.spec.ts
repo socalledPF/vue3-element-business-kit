@@ -116,4 +116,39 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await tabFormSubmit.click()
     await expect(page.locator('.vebk-pro-tab-form .el-badge__content')).toContainText('1')
   })
+
+  test('v0.4 theme presets, @vebk/charts dashboard, and 10,000-row virtual ProTable work end-to-end', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    // Switch brand theme preset via header selector and verify CSS custom property updates
+    await page.locator('.pg-controls .el-select').first().click()
+    await page.locator('.el-select-dropdown__item').filter({ hasText: '金融翡翠绿' }).click()
+    const primaryVar = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue('--el-color-primary').trim(),
+    )
+    expect(primaryVar).toBe('#0f9d58')
+
+    // Switch to v0.4 Dashboard & 10,000-row virtual ProTable tab
+    await page.getByRole('tab', { name: /经营看板与万级虚拟表/ }).click()
+
+    // Verify 4 ProStatCards with SVG sparklines render
+    await expect(page.locator('.vebk-pro-stat-card')).toHaveCount(4)
+    await expect(page.locator('.vebk-pro-stat-card__sparkline')).toHaveCount(4)
+
+    // Verify 2 ProChart ECharts canvases render with non-zero dimensions
+    const chartCanvases = page.locator('.vebk-pro-chart canvas')
+    await expect(chartCanvases).toHaveCount(2)
+    const firstCanvasBox = await chartCanvases.first().boundingBox()
+    expect(firstCanvasBox).not.toBeNull()
+    expect(firstCanvasBox!.width).toBeGreaterThan(200)
+    expect(firstCanvasBox!.height).toBeGreaterThan(150)
+
+    // Verify 10,000-row virtual ProTable mounts ElTableV2 and displays initial rows
+    const virtualTable = page.locator('.vebk-pro-table__virtual-wrap .el-table-v2')
+    await expect(virtualTable).toBeVisible()
+    await expect(virtualTable).toContainText('TX-000001')
+  })
 })

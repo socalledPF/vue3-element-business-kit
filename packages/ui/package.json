@@ -32,6 +32,8 @@
     "./lib/*": "./lib/*",
     "./dist/*": "./dist/*",
     "./global.d.ts": "./global.d.ts",
+    "./llms.txt": "./llms.txt",
+    "./component-schema.json": "./component-schema.json",
     "./package.json": "./package.json"
   },
   "sideEffects": [
@@ -46,6 +48,8 @@
     "dist",
     "theme",
     "global.d.ts",
+    "llms.txt",
+    "component-schema.json",
     "README.md"
   ],
   "dependencies": {

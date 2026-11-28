@@ -20,6 +20,8 @@ export default defineConfig({
       { find: /^@vebk\/locale$/, replacement: resolve(rootDir, 'packages/locale/src/index.ts') },
       { find: /^@vebk\/locale\/(.+)$/, replacement: resolve(rootDir, 'packages/locale/src/$1') },
       { find: /^@vebk\/theme\/(.+)$/, replacement: resolve(rootDir, 'packages/theme/src/$1') },
+      { find: /^@vebk\/charts$/, replacement: resolve(rootDir, 'packages/charts/src/index.ts') },
+      { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
     ],
   },
 })

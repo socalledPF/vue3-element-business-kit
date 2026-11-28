@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, defineComponent, reactive, ref, watch } from 'vue'
+import { computed, defineComponent, h, reactive, ref, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
+  ElAutoResizer,
   ElButton,
   ElCheckbox,
   ElDropdown,
@@ -14,6 +15,7 @@ import {
   ElPopover,
   ElTable,
   ElTableColumn,
+  ElTableV2,
   ElTooltip,
   vLoading,
 } from 'element-plus'
@@ -85,6 +87,9 @@ const props = withDefaults(defineProps<ProTableProps>(), {
   defaultExpandAll: false,
   showSummary: false,
   exportable: false,
+  virtual: false,
+  virtualHeight: 480,
+  rowHeight: 48,
 })
 
 const emit = defineEmits<{
@@ -486,6 +491,54 @@ const visibleColumns = computed(() =>
 
 const hasLeftFixedColumn = computed(() =>
   visibleColumns.value.some((col) => col.fixed === true || col.fixed === 'left'),
+)
+
+const virtualColumns = computed(() =>
+  visibleColumns.value
+    .filter((col) => col.type !== 'selection' && col.type !== 'expand')
+    .map((col, idx) => ({
+      key: col._key || col.prop || `vcol-${idx}`,
+      dataKey: col.prop ?? '',
+      title: col.label ?? col.prop ?? '',
+      width: Number(col.width) || Number(col.minWidth) || 150,
+      align: col.align ?? 'left',
+      fixed: col.fixed === true ? 'left' : col.fixed || undefined,
+      cellRenderer: ({ rowData, rowIndex }: { rowData: Recordable; rowIndex: number }) => {
+        if (col.type === 'index') {
+          return h('span', String(rowIndex + 1))
+        }
+        const val = getCellValue(rowData, col, rowIndex)
+        if (col.render) {
+          return col.render({ row: rowData, value: val, index: rowIndex, column: col })
+        }
+        if (col.valueType === 'action' || col.actions) {
+          return h(ProActionBar, {
+            actions: resolveRowActions(col, rowData, rowIndex),
+            row: rowData,
+            index: rowIndex,
+            maxVisible: col.actionMaxVisible ?? 3,
+          })
+        }
+        return h(ProValueDisplay, {
+          value: val,
+          valueType: col.valueType && col.valueType !== 'custom' ? col.valueType : 'text',
+          dictType: col.dictType,
+          dictOptions: col.dictOptions,
+          dictMode: col.dictMode,
+          dateFormat: col.dateFormat,
+          moneyOptions: col.moneyOptions,
+          percentOptions: col.percentOptions,
+          tagType: col.tagType,
+          copyable: col.copyable,
+          desensitize: col.desensitize,
+          desensitizeToggleable: col.desensitizeToggleable,
+          emptyText: col.emptyText ?? globalConfig.value.emptyText,
+          onLinkClick: col.onLinkClick
+            ? () => col.onLinkClick!(rowData, val, rowIndex)
+            : undefined,
+        })
+      },
+    })),
 )
 
 function toggleColumnVisible(key: string, visible: boolean) {
@@ -978,7 +1031,28 @@ defineExpose({
         </div>
       </div>
 
+      <div
+        v-if="props.virtual"
+        v-loading="loading"
+        :class="ns.e('virtual-wrap')"
+        :style="{ height: `${props.virtualHeight}px` }"
+      >
+        <ElAutoResizer>
+          <template #default="{ width, height }">
+            <ElTableV2
+              :columns="(virtualColumns as any)"
+              :data="tableData"
+              :width="width || 800"
+              :height="height || props.virtualHeight"
+              :row-height="props.rowHeight"
+              fixed
+            />
+          </template>
+        </ElAutoResizer>
+      </div>
+
       <ElTable
+        v-else
         ref="tableRef"
         v-loading="loading"
         :data="tableData"

@@ -35,16 +35,16 @@
 - **`ProImport`**：标准批量导入向导（模板下载 → 上传解析 → 错误行高亮预览 → 确认提交）。
 - **私有源发版流**：已落地 [私有源发布指南](/guide/private-registry) 与 Changesets 自动化发版流程。
 
-### `v0.4.0` — 经营看板、品牌主题与 AI-Native 提效（🚧 下一阶段）
+### `v0.4.0` — 经营看板、品牌主题与 AI-Native 提效（✅ 已完成）
 
 - **独立子包 `@vebk/charts`**：
-  - `ProStatCard`：KPI 指标卡（趋势箭头、同比/环比、迷你图与加载骨架）。
-  - `ProChart`：轻量 ECharts 容器（自动 Resize、暗黑模式主题自动同步、空态与加载态）。
-- **`ProTable` 大数据模式**：支持万级行数据的流畅虚拟滚动。
-- **企业品牌 Design Token 主题包**：支持多品牌色与紧凑/标准密度一键预设切换。
-- **AI-Native 研发套件**：构建期自动生成 `llms.txt`、机器可读组件 Schema 清单以及 `@vebk/ui` Coding Agent Skill，让业务线通过 AI 助手高准确率生成符合规范的 CRUD 业务页面。
+  - `ProStatCard`：零依赖 KPI 指标卡（趋势箭头、反转趋势色、同比/环比、SVG `area`/`line`/`bar` 迷你图与加载骨架）。
+  - `ProChart`：轻量 ECharts 容器（`ResizeObserver` 自动 Resize、`html.dark` 暗黑主题自动同步、空态/加载态与 PNG 导出），配合 `VebkChartsResolver` 按需引入且 `@vebk/ui` 核心主包零耦合 `echarts`。
+- **`ProTable` 万级虚拟滚动模式**：新增 `virtual` / `virtualHeight` / `rowHeight`（底层基于 `ElAutoResizer` + `ElTableV2`），流畅承载万级行数据。
+- **企业多品牌 Design Token 主题预设**：新增 [useTheme / applyTheme](/guide/theme-presets) 与 5 套内置品牌色预设，支持主色色阶动态计算、三档间距密度、圆角与暗黑模式 `localStorage` 持久化。
+- **AI-Native 研发套件**：构建期自动产出 `@vebk/ui/llms.txt`、文档站 `/llms.txt`、`@vebk/ui/component-schema.json` 以及内置 Coding Agent Skill（详见 [AI-Native 研发套件](/guide/ai-native)）。
 
-### `v1.0.0 GA` — 生产稳定契约与业务规模化验收
+### `v1.0.0 GA` — 生产稳定契约与业务规模化验收（🚧 下一阶段）
 
 - 全量组件 API 命名、Slots、Events、Expose 与 TypeScript 类型一致性冻结。
 - 完成键盘无障碍（A11y）、渲染性能基准测试与 Element Plus `2.8–2.14+` 兼容矩阵验证。

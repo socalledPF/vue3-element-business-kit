@@ -211,4 +211,48 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     expect(typeof dialogHook.open).toBe('function')
     expect(typeof drawerHook.open).toBe('function')
   })
+
+  it('ProTable virtual mode mounts ElTableV2 for large datasets', async () => {
+    const rows = Array.from({ length: 200 }, (_, i) => ({
+      id: i + 1,
+      code: `ROW-${i + 1}`,
+      amount: 1000 + i * 10,
+    }))
+
+    const wrapper = mount(ProTable, {
+      props: {
+        title: '虚拟滚动列表',
+        data: rows,
+        pagination: false,
+        search: false,
+        virtual: true,
+        virtualHeight: 320,
+        rowHeight: 40,
+        columns: [
+          { prop: 'idx', type: 'index', label: '#', width: 60 },
+          { prop: 'code', label: '编码', width: 140, fixed: 'left' },
+          { prop: 'amount', label: '金额', width: 140, valueType: 'money' },
+          {
+            prop: 'custom',
+            label: '备注',
+            width: 120,
+            render: ({ row }) => `备注-${row.id}`,
+          },
+          {
+            prop: 'actions',
+            label: '操作',
+            width: 120,
+            valueType: 'action',
+            actions: () => [{ key: 'view', label: '查看' }],
+          },
+        ],
+      },
+    })
+
+    await nextTick()
+    expect(wrapper.find('.vebk-pro-table__virtual-wrap').exists()).toBe(true)
+    expect(wrapper.find('.el-table-v2').exists()).toBe(true)
+    expect(wrapper.text()).toContain('虚拟滚动列表')
+    wrapper.unmount()
+  })
 })

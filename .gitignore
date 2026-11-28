@@ -8,6 +8,13 @@ packages/ui/lib
 packages/ui/dist
 packages/ui/theme
 packages/ui/global.d.ts
+packages/charts/es
+packages/charts/lib
+packages/charts/dist
+packages/charts/global.d.ts
+packages/ui/llms.txt
+packages/ui/component-schema.json
+docs/public/llms.txt
 docs/.vitepress/cache
 docs/.vitepress/dist
 playground/dist

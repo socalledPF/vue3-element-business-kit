@@ -10,12 +10,14 @@
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
+    "@vebk/charts": "workspace:*",
     "@vebk/components": "workspace:*",
     "@vebk/hooks": "workspace:*",
     "@vebk/locale": "workspace:*",
     "@vebk/theme": "workspace:*",
     "@vebk/ui": "workspace:*",
     "@vebk/utils": "workspace:*",
+    "echarts": "^5.6.0",
     "element-plus": "^2.9.5",
     "vue": "^3.5.13"
   },

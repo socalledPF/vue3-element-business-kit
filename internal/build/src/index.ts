@@ -8,6 +8,7 @@ import vue from '@vitejs/plugin-vue'
 import fg from 'fast-glob'
 import * as sass from 'sass'
 import { build as viteBuild } from 'vite'
+import { generateAiArtifacts } from './ai-gen'
 
 const execFileAsync = promisify(execFile)
 
@@ -15,6 +16,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(__dirname, '../../..')
 const packagesDir = resolve(rootDir, 'packages')
 const uiDir = resolve(packagesDir, 'ui')
+const chartsDir = resolve(packagesDir, 'charts')
 const themeSrcDir = resolve(packagesDir, 'theme/src')
 
 const workspaceAliases = [
@@ -37,6 +39,8 @@ const externalDeps = [
   /^element-plus\/.*/,
   '@element-plus/icons-vue',
   'unplugin-vue-components',
+  'echarts',
+  /^echarts\/.*/,
 ]
 
 const multiEntries = {
@@ -69,10 +73,12 @@ const COMPONENT_NAMES = [
 ]
 
 async function cleanOutputs() {
-  const targets = ['es', 'lib', 'dist', 'theme', 'global.d.ts']
-  await Promise.all(
-    targets.map((target) => rm(resolve(uiDir, target), { recursive: true, force: true })),
-  )
+  const uiTargets = ['es', 'lib', 'dist', 'theme', 'global.d.ts', 'llms.txt', 'component-schema.json']
+  const chartTargets = ['es', 'lib', 'dist', 'global.d.ts']
+  await Promise.all([
+    ...uiTargets.map((target) => rm(resolve(uiDir, target), { recursive: true, force: true })),
+    ...chartTargets.map((target) => rm(resolve(chartsDir, target), { recursive: true, force: true })),
+  ])
 }
 
 async function buildModules() {
@@ -326,35 +332,157 @@ export {}
 }
 
 interface BundleBudgetRule {
+  baseDir: string
+  label: string
   relPath: string
   maxGzipKb: number
 }
 
 const BUNDLE_BUDGETS: BundleBudgetRule[] = [
-  { relPath: 'es/index.mjs', maxGzipKb: 75 },
-  { relPath: 'dist/index.full.mjs', maxGzipKb: 60 },
-  { relPath: 'dist/index.full.umd.js', maxGzipKb: 55 },
-  { relPath: 'dist/index.css', maxGzipKb: 10 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/index.mjs', maxGzipKb: 75 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.mjs', maxGzipKb: 60 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.umd.js', maxGzipKb: 55 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.css', maxGzipKb: 10 },
+  { baseDir: chartsDir, label: '@vebk/charts', relPath: 'es/index.mjs', maxGzipKb: 15 },
+  { baseDir: chartsDir, label: '@vebk/charts', relPath: 'dist/index.css', maxGzipKb: 4 },
 ]
+
+async function buildChartsPackage() {
+  await Promise.all([
+    mkdir(resolve(chartsDir, 'es'), { recursive: true }),
+    mkdir(resolve(chartsDir, 'lib'), { recursive: true }),
+    mkdir(resolve(chartsDir, 'dist'), { recursive: true }),
+  ])
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(chartsDir, 'es'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(chartsDir, 'src/index.ts'),
+        formats: ['es'],
+      },
+      rollupOptions: {
+        external: externalDeps,
+        output: {
+          entryFileNames: 'index.mjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(chartsDir, 'lib'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(chartsDir, 'src/index.ts'),
+        formats: ['cjs'],
+      },
+      rollupOptions: {
+        external: externalDeps,
+        output: {
+          entryFileNames: 'index.cjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  const compiledCss = sass.compile(resolve(chartsDir, 'src/styles/index.scss'), {
+    style: 'compressed',
+  })
+  await writeFile(resolve(chartsDir, 'dist/index.css'), compiledCss.css, 'utf8')
+
+  const tsconfigPath = resolve(__dirname, '../tsconfig.charts.json')
+  const vueTscBin = resolve(
+    rootDir,
+    process.platform === 'win32' ? 'node_modules/.bin/vue-tsc.cmd' : 'node_modules/.bin/vue-tsc',
+  )
+  await execFileAsync(vueTscBin, ['-p', tsconfigPath], {
+    cwd: rootDir,
+    shell: process.platform === 'win32',
+  })
+
+  const typesRoot = resolve(chartsDir, 'es/_types')
+  const dtsFiles = await fg('**/*.d.ts', { cwd: typesRoot, absolute: true })
+  const pkgTargets: Record<string, string> = {
+    '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
+    '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
+    '@vebk/hooks': resolve(typesRoot, 'hooks/src/index'),
+    '@vebk/charts': resolve(typesRoot, 'charts/src/index'),
+  }
+
+  for (const filePath of dtsFiles) {
+    const content = await readFile(filePath, 'utf8')
+    const fileDir = dirname(filePath)
+    const rewritten = content.replace(
+      /(from\s+['"])(@vebk\/[^'"]+)(['"])/g,
+      (_, pre: string, spec: string, post: string) => {
+        if (!pkgTargets[spec]) return `${pre}${spec}${post}`
+        let rel = relative(fileDir, pkgTargets[spec]).replace(/\\/g, '/')
+        if (!rel.startsWith('.')) rel = `./${rel}`
+        return `${pre}${rel}${post}`
+      },
+    )
+    if (rewritten !== content) {
+      await writeFile(filePath, rewritten, 'utf8')
+    }
+  }
+
+  await writeFile(
+    resolve(chartsDir, 'es/index.d.ts'),
+    `export * from './_types/charts/src/index'\nexport { default } from './_types/charts/src/index'\n`,
+    'utf8',
+  )
+  await writeFile(
+    resolve(chartsDir, 'global.d.ts'),
+    `// Auto-generated Volar global component declarations for @vebk/charts
+declare module 'vue' {
+  export interface GlobalComponents {
+    ProStatCard: typeof import('@vebk/charts')['ProStatCard']
+    ProChart: typeof import('@vebk/charts')['ProChart']
+  }
+}
+
+export {}
+`,
+    'utf8',
+  )
+}
 
 async function checkBundleBudgets() {
   const violations: string[] = []
   console.log('[vebk/build] Bundle size & gzip budget report:')
 
   for (const rule of BUNDLE_BUDGETS) {
-    const absPath = resolve(uiDir, rule.relPath)
+    const absPath = resolve(rule.baseDir, rule.relPath)
     const buf = await readFile(absPath)
     const rawKb = buf.byteLength / 1024
     const gzipKb = gzipSync(buf, { level: 9 }).byteLength / 1024
     const passed = gzipKb <= rule.maxGzipKb
     const status = passed ? 'OK' : 'EXCEEDED'
+    const displayPath = `${rule.label}/${rule.relPath}`
 
     console.log(
-      `  ${status.padEnd(8)} ${rule.relPath.padEnd(26)} raw: ${rawKb.toFixed(2).padStart(7)} kB | gzip: ${gzipKb.toFixed(2).padStart(6)} kB / ${rule.maxGzipKb} kB`,
+      `  ${status.padEnd(8)} ${displayPath.padEnd(36)} raw: ${rawKb.toFixed(2).padStart(7)} kB | gzip: ${gzipKb.toFixed(2).padStart(6)} kB / ${rule.maxGzipKb} kB`,
     )
     if (!passed) {
       violations.push(
-        `${rule.relPath} gzip size (${gzipKb.toFixed(2)} kB) exceeds budget (${rule.maxGzipKb} kB)`,
+        `${displayPath} gzip size (${gzipKb.toFixed(2)} kB) exceeds budget (${rule.maxGzipKb} kB)`,
       )
     }
   }
@@ -369,22 +497,28 @@ async function run() {
   console.log('[vebk/build] Cleaning previous outputs...')
   await cleanOutputs()
 
-  console.log('[vebk/build] Building ESM and CJS modules...')
+  console.log('[vebk/build] Building @vebk/ui ESM and CJS modules...')
   await buildModules()
 
-  console.log('[vebk/build] Building full ESM + UMD bundles...')
+  console.log('[vebk/build] Building @vebk/ui full ESM + UMD bundles...')
   await buildFullBundle()
 
   console.log('[vebk/build] Compiling theme SCSS & per-component CSS...')
   await buildTheme()
 
-  console.log('[vebk/build] Generating TypeScript declarations & Volar global.d.ts...')
+  console.log('[vebk/build] Generating @vebk/ui TypeScript declarations & Volar global.d.ts...')
   await buildTypes()
+
+  console.log('[vebk/build] Building independent @vebk/charts package...')
+  await buildChartsPackage()
+
+  console.log('[vebk/build] Generating AI-Native llms.txt & component-schema.json...')
+  await generateAiArtifacts(rootDir)
 
   await checkBundleBudgets()
 
   const elapsed = ((Date.now() - start) / 1000).toFixed(2)
-  console.log(`[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')}`)
+  console.log(`[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')} & ${posix.normalize('packages/charts')}`)
 }
 
 run().catch((err) => {

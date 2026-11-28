@@ -1,0 +1,37 @@
+{
+  "name": "@vebk/charts",
+  "version": "0.1.0",
+  "description": "Optional enterprise KPI & ECharts visualization package for @vebk/ui",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./es/index.mjs",
+  "types": "./es/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs",
+      "require": "./lib/index.cjs"
+    },
+    "./dist/*": "./dist/*",
+    "./global.d.ts": "./global.d.ts",
+    "./package.json": "./package.json"
+  },
+  "sideEffects": ["*.css", "*.scss"],
+  "files": ["es", "lib", "dist", "global.d.ts", "README.md"],
+  "dependencies": {
+    "@vebk/hooks": "workspace:*",
+    "@vebk/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "@element-plus/icons-vue": ">=2.3.0",
+    "echarts": ">=5.0.0",
+    "element-plus": ">=2.8.0",
+    "vue": ">=3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "echarts": {
+      "optional": true
+    }
+  }
+}

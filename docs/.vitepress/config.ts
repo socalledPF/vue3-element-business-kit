@@ -26,7 +26,9 @@ export default defineConfig({
             { text: '快速开始', link: '/guide/getting-started' },
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
+            { text: '多品牌主题预设 (useTheme)', link: '/guide/theme-presets' },
             { text: '国际化 (i18n)', link: '/guide/i18n' },
+            { text: 'AI-Native 研发套件', link: '/guide/ai-native' },
             { text: '私有源发布指南', link: '/guide/private-registry' },
             { text: '迭代路线图 (Roadmap)', link: '/guide/roadmap' },
           ],
@@ -79,6 +81,12 @@ export default defineConfig({
             { text: 'ProDrawer 业务抽屉', link: '/components/pro-drawer' },
           ],
         },
+        {
+          text: '经营看板 (@vebk/charts)',
+          items: [
+            { text: 'ProStatCard / ProChart 图表看板', link: '/components/pro-charts' },
+          ],
+        },
       ],
     },
     outline: {
@@ -106,6 +114,8 @@ export default defineConfig({
       alias: [
         { find: /^@vebk\/ui\/resolver$/, replacement: resolve(rootDir, 'packages/resolver/src/index.ts') },
         { find: /^@vebk\/ui$/, replacement: resolve(rootDir, 'packages/ui/src/index.ts') },
+        { find: /^@vebk\/charts$/, replacement: resolve(rootDir, 'packages/charts/src/index.ts') },
+        { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
         { find: /^@vebk\/components$/, replacement: resolve(rootDir, 'packages/components/src/index.ts') },
         { find: /^@vebk\/components\/(.+)$/, replacement: resolve(rootDir, 'packages/components/src/$1') },
         { find: /^@vebk\/hooks$/, replacement: resolve(rootDir, 'packages/hooks/src/index.ts') },

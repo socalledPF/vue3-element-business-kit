@@ -1,0 +1,23 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages",
+    "outDir": "../../packages/charts/es/_types",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../../packages/charts/src/**/*.ts",
+    "../../packages/charts/src/**/*.vue",
+    "../../packages/hooks/src/**/*.ts",
+    "../../packages/locale/src/**/*.ts",
+    "../../packages/utils/src/**/*.ts"
+  ],
+  "exclude": [
+    "../../packages/**/__tests__/**",
+    "**/__tests__/**"
+  ]
+}

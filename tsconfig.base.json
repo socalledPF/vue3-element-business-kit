@@ -29,6 +29,8 @@
       "@vebk/components": ["packages/components/src/index.ts"],
       "@vebk/components/*": ["packages/components/src/*"],
       "@vebk/resolver": ["packages/resolver/src/index.ts"],
+      "@vebk/charts": ["packages/charts/src/index.ts"],
+      "@vebk/charts/*": ["packages/charts/src/*"],
       "@vebk/ui": ["packages/ui/src/index.ts"],
       "@vebk/ui/resolver": ["packages/resolver/src/index.ts"],
       "@vebk/ui/locale/*": ["packages/locale/src/lang/*"],

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import {
+  applyTheme,
   clearDictCache,
+  mixHexColor,
   setDefaultGlobalConfig,
   useDict,
   useFormDraft,
@@ -9,6 +11,8 @@ import {
   usePermission,
   useRequest,
   useTable,
+  useTheme,
+  VEBK_THEME_PRESETS,
 } from '../index'
 
 describe('@vebk/hooks', () => {
@@ -225,5 +229,62 @@ describe('@vebk/hooks', () => {
     draft2.clearDraft()
     expect(window.localStorage.getItem('vebk:form-draft:unit-draft-key')).toBeNull()
     scope2.stop()
+  })
+
+  it('useTheme, applyTheme, and mixHexColor manage presets, density, dark mode, and persistence', async () => {
+    window.localStorage.clear()
+    document.documentElement.classList.remove('dark')
+    document.documentElement.removeAttribute('style')
+
+    expect(mixHexColor('#000000', '#ffffff', 0.5)).toBe('#808080')
+    expect(mixHexColor('#fff', '#000', 0)).toBe('#ffffff')
+
+    applyTheme({ preset: 'crimson', density: 'compact', radius: 4, dark: true })
+    expect(document.documentElement.style.getPropertyValue('--el-color-primary')).toBe(
+      VEBK_THEME_PRESETS.crimson.primaryColor,
+    )
+    expect(document.documentElement.style.getPropertyValue('--vebk-spacing-md')).toBe('8px')
+    expect(document.documentElement.style.getPropertyValue('--vebk-radius-base')).toBe('4px')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+    const scope1 = effectScope()
+    const t1 = scope1.run(() =>
+      useTheme({ initialPreset: 'enterprise-indigo', persistenceKey: 'unit-theme' }),
+    )!
+
+    expect(t1.preset.value).toBe('enterprise-indigo')
+    expect(t1.primaryColor.value).toBe('#3b5bdb')
+    expect(t1.componentSize.value).toBe('default')
+
+    t1.setPreset('emerald')
+    t1.setDensity('compact')
+    t1.setDark(true)
+    await nextTick()
+
+    expect(t1.primaryColor.value).toBe('#0f9d58')
+    expect(t1.componentSize.value).toBe('small')
+    expect(document.documentElement.style.getPropertyValue('--el-color-primary')).toBe('#0f9d58')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    scope1.stop()
+
+    // Second scope restores persisted state from localStorage
+    const scope2 = effectScope()
+    const t2 = scope2.run(() => useTheme({ persistenceKey: 'unit-theme' }))!
+    expect(t2.preset.value).toBe('emerald')
+    expect(t2.density.value).toBe('compact')
+    expect(t2.dark.value).toBe(true)
+
+    t2.setPrimaryColor('#123456')
+    t2.setDensity('comfortable')
+    await nextTick()
+    expect(t2.componentSize.value).toBe('large')
+    expect(document.documentElement.style.getPropertyValue('--el-color-primary')).toBe('#123456')
+
+    t2.resetTheme()
+    await nextTick()
+    expect(t2.preset.value).toBe('default')
+    expect(t2.dark.value).toBe(false)
+    scope2.stop()
+    document.documentElement.classList.remove('dark')
   })
 })

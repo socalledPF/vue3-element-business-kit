@@ -136,6 +136,12 @@ export interface ProTableProps<TRow = any> {
   exportable?: boolean
   exportConfig?: ProTableExportConfig<TRow>
   filterViews?: Omit<ProFilterViewsProps, 'currentParams'>
+  /**
+   * Enable virtual scrolling via Element Plus ElTableV2 for 10k+ row datasets
+   */
+  virtual?: boolean
+  virtualHeight?: number
+  rowHeight?: number
   defaultSize?: ComponentSize
   persistenceKey?: string
   tableConfig?: VebkTableConfig

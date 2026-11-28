@@ -23,6 +23,8 @@ export default defineConfig({
       { find: /^@vebk\/locale\/(.+)$/, replacement: resolve(rootDir, 'packages/locale/src/$1') },
       { find: /^@vebk\/theme\/(.+)$/, replacement: resolve(rootDir, 'packages/theme/src/$1') },
       { find: /^@vebk\/resolver$/, replacement: resolve(rootDir, 'packages/resolver/src/index.ts') },
+      { find: /^@vebk\/charts$/, replacement: resolve(rootDir, 'packages/charts/src/index.ts') },
+      { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
     ],
   },
   test: {
@@ -47,6 +49,7 @@ export default defineConfig({
         'packages/locale/src/**/*.ts',
         'packages/hooks/src/**/*.ts',
         'packages/components/src/**/*.{ts,vue}',
+        'packages/charts/src/**/*.{ts,vue}',
         'packages/resolver/src/**/*.ts',
       ],
       exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts'],

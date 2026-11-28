@@ -253,6 +253,9 @@ importers:
       '@element-plus/icons-vue':
         specifier: ^2.3.1
         version: 2.3.2(vue@3.5.46(typescript@5.9.3))
+      '@vebk/charts':
+        specifier: workspace:*
+        version: link:../packages/charts
       '@vebk/components':
         specifier: workspace:*
         version: link:../packages/components
@@ -271,6 +274,9 @@ importers:
       '@vebk/utils':
         specifier: workspace:*
         version: link:../packages/utils
+      echarts:
+        specifier: ^5.6.0
+        version: 5.6.0
       element-plus:
         specifier: ^2.9.5
         version: 2.14.8(vue@3.5.46(typescript@5.9.3))
@@ -311,6 +317,27 @@ importers:
       vite:
         specifier: ^6.2.0
         version: 6.4.6(@types/node@22.20.7)(sass@1.108.2)(tsx@4.23.15)
+
+  packages/charts:
+    dependencies:
+      '@element-plus/icons-vue':
+        specifier: '>=2.3.0'
+        version: 2.3.2(vue@3.5.46(typescript@5.9.3))
+      '@vebk/hooks':
+        specifier: workspace:*
+        version: link:../hooks
+      '@vebk/utils':
+        specifier: workspace:*
+        version: link:../utils
+      echarts:
+        specifier: '>=5.0.0'
+        version: 5.6.0
+      element-plus:
+        specifier: '>=2.8.0'
+        version: 2.14.8(vue@3.5.46(typescript@5.9.3))
+      vue:
+        specifier: '>=3.4.0'
+        version: 3.5.46(typescript@5.9.3)
 
   packages/components:
     dependencies:
@@ -399,6 +426,9 @@ importers:
       '@element-plus/icons-vue':
         specifier: ^2.3.1
         version: 2.3.2(vue@3.5.46(typescript@5.9.3))
+      '@vebk/charts':
+        specifier: workspace:*
+        version: link:../packages/charts
       '@vebk/components':
         specifier: workspace:*
         version: link:../packages/components
@@ -417,6 +447,9 @@ importers:
       '@vebk/utils':
         specifier: workspace:*
         version: link:../packages/utils
+      echarts:
+        specifier: ^5.6.0
+        version: 5.6.0
       element-plus:
         specifier: ^2.9.5
         version: 2.14.8(vue@3.5.46(typescript@5.9.3))
@@ -2100,6 +2133,9 @@ packages:
   eastasianwidth@0.2.0:
     resolution: {integrity: sha512-I88TYZWc9XiYHRQ4/3c5rjjfgkjhLyW2luGIheGERbNQ6OY7yTybanSpDXZa8y7VUP9YmDcYa+eyq4ca7iLqWA==}
 
+  echarts@5.6.0:
+    resolution: {integrity: sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==}
+
   editorconfig@3.0.2:
     resolution: {integrity: sha512-T0ix8GhtxyKVfUFEcvdNDt3YGqlwkFHbD4/5bgFUDgFmxhI/cSRAeJ87/Sz//Cq8Eam6JX/e23RkoFO71P7aAA==}
     engines: {node: '>=20'}
@@ -3205,6 +3241,9 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
+  tslib@2.3.0:
+    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
+
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
     engines: {node: '>=18.0.0'}
@@ -3474,6 +3513,9 @@ packages:
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
+
+  zrender@5.6.1:
+    resolution: {integrity: sha512-OFXkDJKcrlx5su2XbzJvj/34Q3m6PvyCZkVPHGYpcCJ52ek4U/ymZyfuV1nKE23AyBJ51E/6Yr0mhZ7xGTO4ag==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -5033,6 +5075,11 @@ snapshots:
 
   eastasianwidth@0.2.0: {}
 
+  echarts@5.6.0:
+    dependencies:
+      tslib: 2.3.0
+      zrender: 5.6.1
+
   editorconfig@3.0.2:
     dependencies:
       '@one-ini/wasm': 0.2.1
@@ -6234,6 +6281,8 @@ snapshots:
     dependencies:
       typescript: 5.9.3
 
+  tslib@2.3.0: {}
+
   tsx@4.23.15:
     dependencies:
       esbuild: 0.28.2
@@ -6541,5 +6590,9 @@ snapshots:
   xml-name-validator@5.0.0: {}
 
   yocto-queue@0.1.0: {}
+
+  zrender@5.6.1:
+    dependencies:
+      tslib: 2.3.0
 
   zwitch@2.0.4: {}

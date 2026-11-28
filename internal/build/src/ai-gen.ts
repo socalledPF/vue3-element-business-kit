@@ -1,0 +1,288 @@
+import { mkdir, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+
+export interface ComponentSchemaCatalogEntry {
+  name: string
+  package: '@vebk/ui' | '@vebk/charts'
+  category: string
+  summary: string
+  keyProps: string[]
+  keySlots?: string[]
+  keyExpose?: string[]
+}
+
+export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
+  {
+    name: 'ProConfigProvider',
+    package: '@vebk/ui',
+    category: 'Foundation',
+    summary: 'Global & nested config context for locale, table protocol, dict cache, permission, and upload adapter.',
+    keyProps: ['locale', 'elLocale', 'size', 'emptyText', 'table', 'dict', 'permission', 'upload'],
+  },
+  {
+    name: 'ProTable',
+    package: '@vebk/ui',
+    category: 'CRUD Data',
+    summary: 'All-in-one enterprise CRUD table combining ProSearch, ProFilterViews, toolbar (refresh/density/column settings/fullscreen/export), inline editing, expand/tree, summary row, and ElTableV2 virtual scrolling.',
+    keyProps: ['columns', 'request', 'data', 'rowKey', 'pagination', 'selection', 'reserveSelection', 'showExpand', 'editable', 'showSummary', 'exportable', 'exportConfig', 'filterViews', 'virtual', 'virtualHeight', 'persistenceKey'],
+    keySlots: ['toolbar-left', 'toolbar-right', 'selection-actions', 'expand', 'cell-<prop>', 'header-<prop>'],
+    keyExpose: ['refresh', 'reload', 'reset', 'startEdit', 'saveEdit', 'cancelEdit', 'exportData', 'getSelectionRows', 'clearSelection'],
+  },
+  {
+    name: 'ProSearch',
+    package: '@vebk/ui',
+    category: 'CRUD Data',
+    summary: 'Container-width responsive (ResizeObserver + CSS Grid) query bar with auto-collapse rows and inline/new-line right-aligned action buttons.',
+    keyProps: ['schemas', 'columns', 'responsive', 'minColumnWidth', 'collapsedRows', 'defaultVisibleCount', 'actionPosition', 'card'],
+    keyExpose: ['search', 'reset', 'getValues', 'setValues', 'toggleCollapsed', 'activeColumns'],
+  },
+  {
+    name: 'ProForm',
+    package: '@vebk/ui',
+    category: 'Data Entry',
+    summary: 'Schema-driven enterprise form (also exported as SchemaForm) with 20+ field valueTypes, dynamic hidden/disabled/required, async dependencies, field-level permission, readonly desensitize, transform, ProFormList, and draftKey persistence.',
+    keyProps: ['schemas', 'modelValue', 'initialValues', 'columns', 'readonly', 'draftKey', 'draftStorage', 'showFooter'],
+    keySlots: ['field-<prop>', 'footer'],
+    keyExpose: ['validate', 'resetFields', 'getFieldsValue', 'setFieldsValue', 'saveDraft', 'restoreDraft', 'clearDraft'],
+  },
+  {
+    name: 'ProFormList',
+    package: '@vebk/ui',
+    category: 'Data Entry',
+    summary: 'Dynamic repeatable array sub-form supporting add, duplicate, reorder, remove, min/max bounds, and nested ElForm validation.',
+    keyProps: ['modelValue', 'propPrefix', 'schemas', 'columns', 'min', 'max', 'copyable', 'sortable', 'creatorButtonText'],
+    keyExpose: ['add', 'copy', 'remove', 'move'],
+  },
+  {
+    name: 'ProSelect',
+    package: '@vebk/ui',
+    category: 'Data Entry',
+    summary: 'Enhanced selector with debounced remote search, pagination load-more, cross-page label backfill (resolveSelected), fieldNames, dictType, and ElSelectV2 virtual mode.',
+    keyProps: ['modelValue', 'request', 'resolveSelected', 'options', 'dictType', 'fieldNames', 'multiple', 'virtual', 'pageSize'],
+    keyExpose: ['refresh', 'loadMore', 'options', 'hasMore'],
+  },
+  {
+    name: 'ProStepForm',
+    package: '@vebk/ui',
+    category: 'Workflow',
+    summary: 'Multi-step wizard form validating active step before advancing, preserving state across steps, and submitting merged values.',
+    keyProps: ['steps', 'modelValue', 'initialValues', 'current', 'clickable', 'onStepChange', 'onFinish'],
+    keyExpose: ['next', 'prev', 'goTo', 'submit', 'reset', 'getFieldsValue'],
+  },
+  {
+    name: 'ProTabForm',
+    package: '@vebk/ui',
+    category: 'Workflow',
+    summary: 'Multi-tab form with cross-tab validation, per-tab error count badges, and automatic navigation to the first invalid tab.',
+    keyProps: ['tabs', 'modelValue', 'initialValues', 'activeTab', 'type', 'showFooter', 'onSubmit'],
+    keyExpose: ['validate', 'resetFields', 'getFieldsValue', 'setFieldsValue', 'tabErrors'],
+  },
+  {
+    name: 'ProImport',
+    package: '@vebk/ui',
+    category: 'Workflow',
+    summary: '3-step batch import wizard (CSV template download & upload, row-level + async validation preview, batch confirm) in inline or dialog mode with pluggable Excel parseFile adapter.',
+    keyProps: ['columns', 'mode', 'modelValue', 'allowPartialImport', 'parseFile', 'validateRows', 'onImport'],
+    keyExpose: ['downloadTemplate', 'parseText', 'confirmImport', 'reset', 'parsedRows'],
+  },
+  {
+    name: 'ProPageLayout',
+    package: '@vebk/ui',
+    category: 'Layout',
+    summary: 'Standard enterprise page shell with breadcrumbs, back button, title/subtitle, header tabs with badges, extra actions, and sticky footer bar.',
+    keyProps: ['title', 'subtitle', 'breadcrumbs', 'showBack', 'tabs', 'activeTab', 'stickyFooter', 'maxWidth'],
+    keySlots: ['title', 'tags', 'extra', 'default', 'footer'],
+  },
+  {
+    name: 'ProSplitLayout',
+    package: '@vebk/ui',
+    category: 'Layout',
+    summary: 'Master-detail / left-tree right-table split container with drag resize, collapsible left pane, and mobile vertical stacking.',
+    keyProps: ['leftTitle', 'leftWidth', 'minLeftWidth', 'maxLeftWidth', 'collapsible', 'resizable'],
+    keySlots: ['left-header', 'left-extra', 'left', 'default'],
+    keyExpose: ['collapsed', 'toggleCollapse', 'leftWidth'],
+  },
+  {
+    name: 'ProFilterViews',
+    package: '@vebk/ui',
+    category: 'CRUD Data',
+    summary: 'Preset and user-saved filter views with localStorage persistence or server callbacks.',
+    keyProps: ['modelValue', 'presetViews', 'currentParams', 'persistenceKey', 'savable', 'onSaveView', 'onDeleteView'],
+    keyExpose: ['views', 'selectView', 'saveCurrentView', 'deleteView'],
+  },
+  {
+    name: 'ProDialog',
+    package: '@vebk/ui',
+    category: 'Overlay',
+    summary: 'Business dialog with built-in ProForm validation, async onConfirm loading lock, fullscreen toggle, plus imperative openProDialog / useProDialog.',
+    keyProps: ['modelValue', 'title', 'subtitle', 'width', 'formSchemas', 'initialValues', 'onConfirm', 'showFullscreen'],
+  },
+  {
+    name: 'ProDrawer',
+    package: '@vebk/ui',
+    category: 'Overlay',
+    summary: 'Business drawer with built-in ProForm validation, async onConfirm loading lock, plus imperative openProDrawer / useProDrawer.',
+    keyProps: ['modelValue', 'title', 'subtitle', 'size', 'direction', 'formSchemas', 'initialValues', 'onConfirm'],
+  },
+  {
+    name: 'ProDescriptions',
+    package: '@vebk/ui',
+    category: 'Data Display',
+    summary: 'Schema-driven detail descriptions sharing money/date/dict formatting, desensitize reveal toggle, and one-click copy.',
+    keyProps: ['data', 'items', 'title', 'column', 'border', 'card'],
+  },
+  {
+    name: 'ProDictTag',
+    package: '@vebk/ui',
+    category: 'Data Display',
+    summary: 'Dictionary status renderer backed by global useDict cache & request deduplication (tag / dot / text modes).',
+    keyProps: ['value', 'dictType', 'options', 'mode', 'effect', 'separator'],
+  },
+  {
+    name: 'ProActionBar',
+    package: '@vebk/ui',
+    category: 'Data Display',
+    summary: 'Row/toolbar action bar with automatic permission filtering, maxVisible overflow dropdown, popconfirm/messagebox confirmation, and async click loading lock.',
+    keyProps: ['actions', 'row', 'index', 'maxVisible', 'mode', 'divider'],
+  },
+  {
+    name: 'ProUpload',
+    package: '@vebk/ui',
+    category: 'Data Entry',
+    summary: 'Enhanced ElUpload supporting list/urls/string v-model formats, accept/maxSize/limit validation, drag/avatar/picture-card modes, and ElImageViewer preview.',
+    keyProps: ['modelValue', 'valueFormat', 'listType', 'accept', 'maxSize', 'limit', 'readonly', 'request'],
+  },
+  {
+    name: 'ProStatCard',
+    package: '@vebk/charts',
+    category: 'Analytics',
+    summary: 'Enterprise KPI stat card with currency/percent/number formatting, semantic trend arrows, skeleton loading, and zero-dependency SVG sparklines (line/area/bar).',
+    keyProps: ['title', 'value', 'valueType', 'trend', 'trendLabel', 'reverseTrendColor', 'sparkline', 'sparklineType', 'loading'],
+  },
+  {
+    name: 'ProChart',
+    package: '@vebk/charts',
+    category: 'Analytics',
+    summary: 'Responsive ECharts container with ResizeObserver auto-resize, html.dark automatic theme sync, empty/loading states, and PNG export.',
+    keyProps: ['option', 'echarts', 'height', 'autoDarkTheme', 'autoResize', 'renderer', 'loading', 'empty'],
+    keyExpose: ['getInstance', 'resize', 'setOption', 'exportImage'],
+  },
+]
+
+export const HOOKS_CATALOG = [
+  { name: 'useRequest', summary: 'Async request state with race-condition protection, debounce, retry, and scope disposal.' },
+  { name: 'useTable', summary: 'Headless table engine for pagination, sorting, search, custom field mapping, and static slicing.' },
+  { name: 'useDict', summary: 'Cached dictionary loader with in-flight concurrent request deduplication.' },
+  { name: 'usePermission', summary: 'Global permission checks (some/every) synced with ProConfigProvider and v-permission.' },
+  { name: 'useModal', summary: 'Declarative modal visibility, payload, and confirm loading lock state.' },
+  { name: 'useFormDraft', summary: 'Debounced localStorage/sessionStorage form draft persistence with TTL & restore.' },
+  { name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, and dark mode hook.' },
+  { name: 'useProDialog / useProDrawer', summary: 'Imperative modal/drawer launchers inheriting current Vue component provides & ProConfigProvider.' },
+  { name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
+]
+
+export const ANTI_PATTERNS = [
+  'Do NOT manually assemble ElForm + ElTable + ElPagination for standard CRUD pages — use ProTable with unified columns (search + valueType + actions).',
+  'Do NOT manually call openProDialog outside setup when relying on a nested ProConfigProvider — prefer useProDialog() / useProDrawer() to inherit ancestor provides.',
+  'Do NOT import echarts inside @vebk/ui core — use @vebk/charts (ProStatCard for KPI sparklines without echarts; ProChart with echarts peerDependency).',
+  'Do NOT use viewport-only media queries for embedded search/filter bars — ProSearch already handles container-width responsiveness via ResizeObserver.',
+  'Do NOT manually write CSV escaping or form draft localStorage glue — use ProTable exportable, ProImport, and ProForm draftKey / useFormDraft.',
+]
+
+function buildLlmsTxt(): string {
+  const lines: string[] = [
+    '# @vebk/ui & @vebk/charts — LLM Component Reference',
+    '',
+    '> Enterprise Vue 3 + TypeScript + Element Plus business component suite.',
+    '> Core package: `@vebk/ui` (18 Pro* components, 9 headless hooks, v-permission directive, VebkResolver).',
+    '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
+    '',
+    '## Quick Install & Global Setup',
+    '',
+    '```ts',
+    "import ElementPlus from 'element-plus'",
+    "import VebkUI from '@vebk/ui'",
+    "import '@vebk/ui/dist/index.css'",
+    "app.use(ElementPlus).use(VebkUI)",
+    '```',
+    '',
+    'Wrap root layout with `<ProConfigProvider :dict="{ request }" :permission="{ hasPermission }" :table="{ ... }" :upload="{ request }" />`.',
+    '',
+    '## Components Catalog',
+    '',
+  ]
+
+  for (const comp of COMPONENT_CATALOG) {
+    lines.push(`### ${comp.name} (\`${comp.package}\` · ${comp.category})`)
+    lines.push(comp.summary)
+    lines.push(`- Props: \`${comp.keyProps.join('`, `')}\``)
+    if (comp.keySlots?.length) lines.push(`- Slots: \`${comp.keySlots.join('`, `')}\``)
+    if (comp.keyExpose?.length) lines.push(`- Expose: \`${comp.keyExpose.join('`, `')}\``)
+    lines.push('')
+  }
+
+  lines.push('## Headless Business Hooks (`@vebk/ui`)')
+  lines.push('')
+  for (const hook of HOOKS_CATALOG) {
+    lines.push(`- \`${hook.name}\`: ${hook.summary}`)
+  }
+
+  lines.push('')
+  lines.push('## Anti-Patterns & Guardrails')
+  lines.push('')
+  for (const rule of ANTI_PATTERNS) {
+    lines.push(`- ${rule}`)
+  }
+
+  lines.push('')
+  lines.push('## Golden Recipe: Standard Enterprise CRUD Page')
+  lines.push('')
+  lines.push('```vue')
+  lines.push('<script setup lang="ts">')
+  lines.push("import { ref } from 'vue'")
+  lines.push("import { ProTable, ProDrawer, ProDescriptions, useProDialog } from '@vebk/ui'")
+  lines.push("import type { ProTableColumn, ProFormSchema } from '@vebk/ui'")
+  lines.push('')
+  lines.push('const tableRef = ref<InstanceType<typeof ProTable>>()')
+  lines.push('const { open } = useProDialog()')
+  lines.push('const columns: ProTableColumn[] = [')
+  lines.push("  { prop: 'name', label: 'Name', search: true, editable: { required: true } },")
+  lines.push("  { prop: 'status', label: 'Status', valueType: 'dict', dictType: 'user_status', dictMode: 'dot', search: true },")
+  lines.push("  { prop: 'amount', label: 'Amount', valueType: 'money', summary: 'sum' },")
+  lines.push("  { prop: 'actions', label: 'Actions', valueType: 'action', actions: (row, idx) => [")
+  lines.push("    { key: 'edit', label: 'Edit', onClick: () => tableRef.value?.startEdit(row, idx) },")
+  lines.push('  ] },')
+  lines.push(']')
+  lines.push('</script>')
+  lines.push('```')
+  lines.push('')
+
+  return lines.join('\n')
+}
+
+export async function generateAiArtifacts(rootDir: string): Promise<void> {
+  const uiDir = resolve(rootDir, 'packages/ui')
+  const docsPublicDir = resolve(rootDir, 'docs/public')
+  await mkdir(docsPublicDir, { recursive: true })
+
+  const llmsTxt = buildLlmsTxt()
+  const schemaJson = JSON.stringify(
+    {
+      name: '@vebk/ui',
+      version: '0.4.0',
+      generatedAt: new Date().toISOString().slice(0, 10),
+      packages: ['@vebk/ui', '@vebk/charts'],
+      components: COMPONENT_CATALOG,
+      hooks: HOOKS_CATALOG,
+      antiPatterns: ANTI_PATTERNS,
+    },
+    null,
+    2,
+  )
+
+  await Promise.all([
+    writeFile(resolve(uiDir, 'llms.txt'), llmsTxt, 'utf8'),
+    writeFile(resolve(docsPublicDir, 'llms.txt'), llmsTxt, 'utf8'),
+    writeFile(resolve(uiDir, 'component-schema.json'), `${schemaJson}\n`, 'utf8'),
+  ])
+}

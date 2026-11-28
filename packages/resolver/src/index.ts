@@ -82,4 +82,25 @@ export function VebkResolver(options: VebkResolverOptions = {}): ComponentResolv
   }
 }
 
+export const VEBK_CHARTS_COMPONENTS = new Set(['ProStatCard', 'ProChart'])
+
+export function VebkChartsResolver(
+  options: Pick<VebkResolverOptions, 'importStyle' | 'packageName'> = {},
+): ComponentResolver {
+  const packageName = options.packageName ?? '@vebk/charts'
+  const importStyle = options.importStyle ?? 'css'
+
+  return {
+    type: 'component',
+    resolve(componentName: string) {
+      if (!VEBK_CHARTS_COMPONENTS.has(componentName)) return undefined
+      return {
+        name: componentName,
+        from: packageName,
+        sideEffects: importStyle ? [`${packageName}/dist/index.css`] : undefined,
+      }
+    },
+  }
+}
+
 export default VebkResolver

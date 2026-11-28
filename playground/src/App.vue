@@ -1,7 +1,29 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ElButton, ElCard, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch, ElTabPane, ElTabs, ElTag } from 'element-plus'
-import { Delete, Edit, Plus, Upload, View } from '@element-plus/icons-vue'
+import {
+  ElButton,
+  ElCard,
+  ElMessage,
+  ElOption,
+  ElRadioButton,
+  ElRadioGroup,
+  ElSelect,
+  ElSwitch,
+  ElTabPane,
+  ElTabs,
+  ElTag,
+} from 'element-plus'
+import {
+  DataAnalysis,
+  Delete,
+  Edit,
+  Money,
+  Plus,
+  TrendCharts,
+  Upload,
+  UserFilled,
+  View,
+} from '@element-plus/icons-vue'
 import elEn from 'element-plus/es/locale/lang/en'
 import elZhCn from 'element-plus/es/locale/lang/zh-cn'
 import type {
@@ -12,6 +34,7 @@ import type {
   ProStepFormStep,
   ProTabFormTab,
   ProTableColumn,
+  VebkThemePresetKey,
 } from '@vebk/ui'
 import {
   en,
@@ -30,8 +53,10 @@ import {
   ProTable,
   ProUpload,
   useProDialog,
+  useTheme,
   zhCn,
 } from '@vebk/ui'
+import { ProChart, ProStatCard } from '@vebk/charts'
 import type { UserRecord } from './mock/service'
 import {
   mockDeleteUsers,
@@ -42,9 +67,17 @@ import {
 } from './mock/service'
 
 const activeTab = ref('crud')
-const isDark = ref(false)
 const lang = ref<'zh-cn' | 'en'>('zh-cn')
 const currentRole = ref<'admin' | 'editor' | 'viewer'>('admin')
+
+const {
+  preset: themePreset,
+  primaryColor: themePrimaryColor,
+  dark: isDark,
+  presets: themePresets,
+  setPreset,
+  setDark,
+} = useTheme({ persistenceKey: 'playground-theme' })
 
 const ROLE_PERMISSIONS: Record<'admin' | 'editor' | 'viewer', string[]> = {
   admin: ['user:create', 'user:view', 'user:edit', 'user:delete', 'user:export', 'user:reset'],
@@ -53,9 +86,7 @@ const ROLE_PERMISSIONS: Record<'admin' | 'editor' | 'viewer', string[]> = {
 }
 
 function toggleDark(val: string | number | boolean) {
-  const dark = Boolean(val)
-  isDark.value = dark
-  document.documentElement.classList.toggle('dark', dark)
+  setDark(Boolean(val))
 }
 
 const activeLocale = computed(() => (lang.value === 'zh-cn' ? zhCn : en))
@@ -449,6 +480,78 @@ function handleLabSubmit(values: Record<string, any>) {
   submittedJson.value = values
   ElMessage.success('表单校验通过，已生成转换后的提交数据')
 }
+
+// ======================== Tab 5: v0.4 Dashboard (@vebk/charts) + 10,000-row Virtual ProTable ========================
+const revenueChartOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  legend: { top: 0, right: 0 },
+  grid: { left: 48, right: 20, top: 38, bottom: 28 },
+  xAxis: {
+    type: 'category',
+    data: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月'],
+  },
+  yAxis: { type: 'value' },
+  series: [
+    {
+      name: '月度营收 (万元)',
+      type: 'bar',
+      barWidth: 22,
+      itemStyle: { color: themePrimaryColor.value, borderRadius: [4, 4, 0, 0] },
+      data: [182, 210, 245, 232, 278, 315, 342, 389],
+    },
+    {
+      name: '净增 ARR (万元)',
+      type: 'line',
+      smooth: true,
+      itemStyle: { color: '#0f9d58' },
+      data: [64, 78, 92, 85, 110, 128, 146, 168],
+    },
+  ],
+}))
+
+const deptPieOption = computed(() => ({
+  tooltip: { trigger: 'item' },
+  legend: { bottom: 0 },
+  series: [
+    {
+      name: '业务线营收占比',
+      type: 'pie',
+      radius: ['42%', '68%'],
+      center: ['50%', '45%'],
+      itemStyle: { borderRadius: 6 },
+      data: [
+        { value: 42, name: '企业云套件', itemStyle: { color: themePrimaryColor.value } },
+        { value: 26, name: '数据中台', itemStyle: { color: '#0f9d58' } },
+        { value: 19, name: '供应链协同', itemStyle: { color: '#d97706' } },
+        { value: 13, name: 'AI 业务助手', itemStyle: { color: '#8b5cf6' } },
+      ],
+    },
+  ],
+}))
+
+const VIRTUAL_DEPTS = ['rd', 'product', 'ops', 'finance'] as const
+const VIRTUAL_STATUSES = ['active', 'probation', 'frozen'] as const
+
+const virtualLedgerRows = Array.from({ length: 10000 }, (_, idx) => ({
+  id: idx + 1,
+  orderNo: `TX-${String(idx + 1).padStart(6, '0')}`,
+  tenant: `集团业务单元 #${(idx % 48) + 1}`,
+  department: VIRTUAL_DEPTS[idx % VIRTUAL_DEPTS.length],
+  status: VIRTUAL_STATUSES[idx % VIRTUAL_STATUSES.length],
+  amount: 12000 + ((idx * 1739) % 88000),
+  completion: Number((0.68 + ((idx * 17) % 32) / 100).toFixed(2)),
+  createdAt: `2026-0${(idx % 9) + 1}-${String((idx % 28) + 1).padStart(2, '0')} 10:${String(idx % 60).padStart(2, '0')}:00`,
+}))
+
+const virtualLedgerColumns: ProTableColumn[] = [
+  { prop: 'orderNo', label: '流水单号', width: 150, fixed: 'left' },
+  { prop: 'tenant', label: '结算主体', width: 200 },
+  { prop: 'department', label: '归属部门', width: 140, valueType: 'dict', dictType: 'department' },
+  { prop: 'status', label: '核销状态', width: 130, valueType: 'dict', dictType: 'user_status', dictMode: 'dot' },
+  { prop: 'amount', label: '结算金额', width: 160, valueType: 'money', align: 'right' },
+  { prop: 'completion', label: '履约进度', width: 130, valueType: 'percent', align: 'right' },
+  { prop: 'createdAt', label: '记账时间', width: 190, valueType: 'datetime' },
+]
 </script>
 
 <template>
@@ -477,6 +580,29 @@ function handleLabSubmit(values: Record<string, any>) {
               <ElRadioButton value="editor">编辑</ElRadioButton>
               <ElRadioButton value="viewer">访客</ElRadioButton>
             </ElRadioGroup>
+          </div>
+
+          <div class="pg-control-item">
+            <span class="pg-control-label">品牌主题</span>
+            <ElSelect
+              :model-value="themePreset"
+              size="small"
+              style="width: 134px"
+              aria-label="品牌主题"
+              @update:model-value="(val) => setPreset(val as VebkThemePresetKey)"
+            >
+              <ElOption
+                v-for="item in themePresets"
+                :key="item.key"
+                :label="item.name"
+                :value="item.key"
+              >
+                <span class="pg-theme-opt">
+                  <span class="pg-theme-dot" :style="{ backgroundColor: item.primaryColor }" />
+                  <span>{{ item.name }}</span>
+                </span>
+              </ElOption>
+            </ElSelect>
           </div>
 
           <div class="pg-control-item">
@@ -789,6 +915,91 @@ function handleLabSubmit(values: Record<string, any>) {
               </ProSplitLayout>
             </ProPageLayout>
           </ElTabPane>
+
+          <ElTabPane label="经营看板与万级虚拟表 (v0.4)" name="v04" lazy>
+            <div class="pg-side-stack">
+              <div class="pg-kpi-grid">
+                <ProStatCard
+                  title="本月总营收 (GMV)"
+                  :value="3894200"
+                  value-type="money"
+                  :precision="2"
+                  :trend="14.8"
+                  trend-label="环比上月"
+                  :icon="Money"
+                  :sparkline="[182, 210, 245, 232, 278, 315, 342, 389]"
+                  sparkline-type="area"
+                  clickable
+                  @click="ElMessage.info('点击了本月总营收指标卡')"
+                />
+                <ProStatCard
+                  title="活跃企业租户"
+                  :value="1286"
+                  value-type="number"
+                  suffix="家"
+                  :trend="9.2"
+                  trend-label="周同比"
+                  :icon="UserFilled"
+                  :sparkline="[960, 1020, 1085, 1110, 1165, 1210, 1254, 1286]"
+                  sparkline-type="bar"
+                  sparkline-color="#0f9d58"
+                />
+                <ProStatCard
+                  title="核心接口 SLA 达标率"
+                  :value="0.9994"
+                  value-type="percent"
+                  :precision="2"
+                  :trend="0.2"
+                  trend-label="较上季度"
+                  :icon="DataAnalysis"
+                  :sparkline="[99.7, 99.8, 99.85, 99.9, 99.91, 99.93, 99.94]"
+                  sparkline-type="line"
+                  sparkline-color="#d97706"
+                />
+                <ProStatCard
+                  title="高危工单逾期率"
+                  :value="0.012"
+                  value-type="percent"
+                  :precision="1"
+                  :trend="-3.4"
+                  trend-label="环比改善"
+                  reverse-trend-color
+                  :icon="TrendCharts"
+                  :sparkline="[4.8, 4.1, 3.6, 2.9, 2.2, 1.8, 1.2]"
+                  sparkline-type="area"
+                  sparkline-color="#0f9d58"
+                />
+              </div>
+
+              <div class="pg-grid-2">
+                <ElCard shadow="never">
+                  <template #header>
+                    <span>月度营收与净增 ARR（ProChart 暗黑/主题自动联动）</span>
+                  </template>
+                  <ProChart :option="revenueChartOption" :height="280" />
+                </ElCard>
+
+                <ElCard shadow="never">
+                  <template #header>
+                    <span>多业务线营收占比（ProChart 容器自适应）</span>
+                  </template>
+                  <ProChart :option="deptPieOption" :height="280" />
+                </ElCard>
+              </div>
+
+              <ProTable
+                title="集团万级财务流水（virtual=true 虚拟滚动）"
+                subtitle="一次性装载 10,000 行数据，基于 ElTableV2 与 ProValueDisplay 流畅滚动"
+                :columns="virtualLedgerColumns"
+                :data="virtualLedgerRows"
+                :search="false"
+                :pagination="false"
+                virtual
+                :virtual-height="360"
+                :row-height="44"
+              />
+            </div>
+          </ElTabPane>
         </ElTabs>
       </main>
     </div>
@@ -829,7 +1040,7 @@ function handleLabSubmit(values: Record<string, any>) {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #409eff, #2563eb);
+  background: linear-gradient(135deg, var(--el-color-primary), var(--el-color-primary-dark-2));
   color: #fff;
   font-weight: 700;
   font-size: 16px;
@@ -950,8 +1161,39 @@ function handleLabSubmit(values: Record<string, any>) {
   }
 }
 
+.pg-theme-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pg-theme-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pg-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (width <= 1120px) {
+  .pg-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (width <= 960px) {
   .pg-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (width <= 600px) {
+  .pg-kpi-grid {
     grid-template-columns: 1fr;
   }
 }

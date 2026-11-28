@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VebkResolver } from '../index'
+import { VebkChartsResolver, VebkResolver } from '../index'
 
 describe('@vebk/resolver', () => {
   it('resolves Pro* components and SchemaForm alias with css side effects', () => {
@@ -63,6 +63,33 @@ describe('@vebk/resolver', () => {
     expect(resolveNoStyle('ProDrawer')).toEqual({
       name: 'ProDrawer',
       from: '@vebk/ui',
+      sideEffects: undefined,
+    })
+  })
+
+  it('VebkChartsResolver resolves ProStatCard and ProChart with optional styles', () => {
+    const chartsResolver = VebkChartsResolver()
+    const resolveCharts =
+      typeof chartsResolver === 'function' ? chartsResolver : chartsResolver.resolve
+
+    expect(resolveCharts('ProStatCard')).toEqual({
+      name: 'ProStatCard',
+      from: '@vebk/charts',
+      sideEffects: ['@vebk/charts/dist/index.css'],
+    })
+    expect(resolveCharts('ProChart')).toEqual({
+      name: 'ProChart',
+      from: '@vebk/charts',
+      sideEffects: ['@vebk/charts/dist/index.css'],
+    })
+    expect(resolveCharts('ProTable')).toBeUndefined()
+
+    const noCssResolver = VebkChartsResolver({ importStyle: false, packageName: '@corp/charts' })
+    const resolveNoCss =
+      typeof noCssResolver === 'function' ? noCssResolver : noCssResolver.resolve
+    expect(resolveNoCss('ProChart')).toEqual({
+      name: 'ProChart',
+      from: '@corp/charts',
       sideEffects: undefined,
     })
   })

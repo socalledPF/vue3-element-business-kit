@@ -30,6 +30,9 @@ pro-table/advanced
 | `editable` | 行内编辑配置（单行/多行、`onSave`/`onCancel`） | `boolean \| ProTableEditableConfig` | `false` |
 | `showSummary` / `summaryMethod` | 开启汇总行（列配置 `summary: 'sum' \| 'avg' \| 'count'` 自动聚合格式化） | `boolean` / `Function` | `false` |
 | `exportable` / `exportConfig` | 开启工具栏导出（内置 UTF-8 CSV 或注入异步服务端/Excel 导出器） | `boolean` / `ProTableExportConfig` | `false` |
+| `filterViews` | 内置顶部筛选视图条（支持预设与本地持久化视图） | `ProFilterViewsProps` | - |
+| `virtual` | 开启万级大数据虚拟滚动模式（底层基于 `ElAutoResizer` + `ElTableV2`） | `boolean` | `false` |
+| `virtualHeight` / `rowHeight` | 虚拟表格容器高度（px）与单行行高（px） | `number` | `480` / `46` |
 | `persistenceKey` | 列显隐/顺序/固定配置的本地持久化键 | `string` | - |
 
 ## Expose
