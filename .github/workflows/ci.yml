@@ -44,22 +44,63 @@ jobs:
       - name: Unit Tests & Coverage
         run: pnpm test:coverage
 
-      - name: Build @vebk/ui
+      - name: Build @vebk/ui & @vebk/charts
         run: pnpm build
 
-      - name: Verify declaration outputs
+      - name: Verify package, charts & AI-Native artifacts
         run: |
           test -f packages/ui/es/index.mjs
           test -f packages/ui/lib/index.cjs
           test -f packages/ui/dist/index.full.mjs
           test -f packages/ui/dist/index.css
           test -f packages/ui/global.d.ts
+          test -f packages/ui/llms.txt
+          test -f packages/ui/component-schema.json
+          test -f packages/charts/es/index.mjs
+          test -f packages/charts/dist/index.css
+          test -f packages/charts/global.d.ts
+
+      - name: Run Performance Benchmarks
+        run: pnpm bench
 
       - name: Build VitePress Docs
         run: pnpm docs:build
 
       - name: Build Playground
         run: pnpm playground:build
+
+  compat-matrix:
+    name: Element Plus Compat Matrix (${{ matrix.ep_version }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        ep_version: ['2.8.8', '2.9.5', 'latest']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies with target Element Plus
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm add -wD "element-plus@${{ matrix.ep_version }}"
+
+      - name: Typecheck & Unit Tests
+        run: |
+          pnpm typecheck
+          pnpm test
 
   e2e:
     name: Playwright E2E & Viewport Layout

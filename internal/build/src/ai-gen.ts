@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 export interface ComponentSchemaCatalogEntry {
@@ -213,7 +213,7 @@ function buildLlmsTxt(): string {
   ]
 
   for (const comp of COMPONENT_CATALOG) {
-    lines.push(`### ${comp.name} (\`${comp.package}\` · ${comp.category})`)
+    lines.push(`### ${comp.name} (\`${comp.package}\` | ${comp.category})`)
     lines.push(comp.summary)
     lines.push(`- Props: \`${comp.keyProps.join('`, `')}\``)
     if (comp.keySlots?.length) lines.push(`- Slots: \`${comp.keySlots.join('`, `')}\``)
@@ -265,11 +265,16 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
   const docsPublicDir = resolve(rootDir, 'docs/public')
   await mkdir(docsPublicDir, { recursive: true })
 
+  const uiPkg = JSON.parse(await readFile(resolve(uiDir, 'package.json'), 'utf8')) as {
+    version?: string
+  }
+  const version = uiPkg.version ?? '1.0.0'
+
   const llmsTxt = buildLlmsTxt()
   const schemaJson = JSON.stringify(
     {
       name: '@vebk/ui',
-      version: '0.4.0',
+      version,
       generatedAt: new Date().toISOString().slice(0, 10),
       packages: ['@vebk/ui', '@vebk/charts'],
       components: COMPONENT_CATALOG,

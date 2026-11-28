@@ -314,9 +314,14 @@ defineExpose({
 
         <div
           :class="ns.e('dropzone')"
+          role="button"
+          tabindex="0"
+          :aria-label="t('proImport.selectFile')"
           @dragover.prevent
           @drop="handleDrop"
           @click="fileInputRef?.click()"
+          @keydown.enter.prevent="fileInputRef?.click()"
+          @keydown.space.prevent="fileInputRef?.click()"
         >
           <input
             ref="fileInputRef"
@@ -429,9 +434,14 @@ defineExpose({
 
       <div
         :class="ns.e('dropzone')"
+        role="button"
+        tabindex="0"
+        :aria-label="t('proImport.selectFile')"
         @dragover.prevent
         @drop="handleDrop"
         @click="fileInputRef?.click()"
+        @keydown.enter.prevent="fileInputRef?.click()"
+        @keydown.space.prevent="fileInputRef?.click()"
       >
         <input
           ref="fileInputRef"

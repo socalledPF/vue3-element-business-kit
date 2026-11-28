@@ -2,9 +2,11 @@ import type { App } from 'vue'
 import { ProChart, setEChartsProvider } from './chart'
 import type { EChartsLikeModule } from './chart'
 import { ProStatCard } from './stat-card'
+import { version } from './version'
 
 export * from './stat-card'
 export * from './chart'
+export { version }
 
 export interface VebkChartsInstallOptions {
   echarts?: EChartsLikeModule
@@ -24,6 +26,7 @@ export function install(app: App, options?: VebkChartsInstallOptions): void {
 }
 
 const VebkCharts = {
+  version,
   install,
 }
 

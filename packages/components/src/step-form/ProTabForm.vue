@@ -149,8 +149,11 @@ async function handleSubmit() {
   const values = getFieldsValue(true)
   submitting.value = true
   try {
-    await props.onSubmit?.(values)
-    emit('submit', values)
+    if (props.onSubmit) {
+      await props.onSubmit(values)
+    } else {
+      emit('submit', values)
+    }
   } finally {
     submitting.value = false
   }

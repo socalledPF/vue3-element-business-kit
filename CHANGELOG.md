@@ -1,0 +1,44 @@
+# Changelog
+
+All notable changes to `@vebk/ui` and `@vebk/charts` are documented in this file.
+This project adheres to [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-11-28 (GA)
+
+### Highlights & Production Stability Contract
+- **Frozen Public API Contract**: Locked all 18 `@vebk/ui` components, 9 headless hooks, `v-permission`, `VebkResolver`, and `@vebk/charts` (`ProStatCard`, `ProChart`, `VebkChartsResolver`, unified `{ version, install }` plugin signature) under automated contract test `tests/api-contract.spec.ts`.
+- **A11y Keyboard & WAI-ARIA Audit**:
+  - `ProSplitLayout`: keyboard divider resizing (`ArrowLeft`/`ArrowRight`/`Home`/`End`), `role="separator"`, `aria-valuenow/min/max`, and `aria-expanded` on collapse toggle.
+  - `ProFilterViews`: `role="group"`, `aria-pressed`, and `Space`/`Enter` keyboard selection.
+  - `ProStatCard`: `role="button"`, `tabindex="0"`, and `Enter`/`Space` activation when `clickable`.
+  - `ProImport`, `ProTable`, `ProValueDisplay`, and `ProChart`: complete keyboard focus triggers and semantic ARIA attributes.
+- **Quality & Performance Hardening**:
+  - Raised Vitest core coverage gate from `80%` to **`85%`** (`statements` & `lines`).
+  - Added reproducible performance benchmark suite (`pnpm bench` / `scripts/benchmark.mjs`).
+  - Added Element Plus compatibility matrix job (`2.8.8` / `2.9.5` / `latest`) in `.github/workflows/ci.yml`.
+- **Migration Tooling**:
+  - Added zero-dependency `v0.x -> v1.0` Codemod CLI (`pnpm codemod:v1` / `scripts/codemod-v1.mjs`) with dry-run & `--write` modes.
+  - Marked legacy `SchemaForm` alias `@deprecated` (kept compatible throughout `v1.x`).
+  - Published [v0.x → v1.0 Migration Guide](docs/guide/migration-v1.md).
+
+## [0.4.0] - 2026-11-28
+
+- Added independent optional package **`@vebk/charts`** (`ProStatCard` with zero-dep SVG sparklines, `ProChart` with `ResizeObserver` + `html.dark` auto-sync, optional `echarts` peerDependency) and `VebkChartsResolver`.
+- Added `ProTable` 10,000+ row virtual scrolling mode (`virtual`, `virtualHeight`, `rowHeight` via `ElTableV2`).
+- Added multi-brand Design Token theme preset system (`useTheme`, `applyTheme`, `VEBK_THEME_PRESETS`, `mixHexColor`).
+- Added AI-Native build artifacts (`packages/ui/llms.txt`, `docs/public/llms.txt`, `packages/ui/component-schema.json`) and Coding Agent Skill (`skills/vebk-ui/SKILL.md`).
+
+## [0.3.0] - 2026-11-28
+
+- Added `ProSelect`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews` (integrated into `ProTable`), `ProStepForm`, `ProTabForm`, and `ProImport` (with RFC-4180 CSV parser).
+- Added private registry publishing guide (`docs/guide/private-registry.md`).
+
+## [0.2.0] - 2026-11-28
+
+- Added Playwright 5-viewport E2E regression suite, 80% coverage threshold, and gzip bundle size budgets.
+- Enhanced `ProTable` with inline editing, expand/tree sub-rows, cross-page `reserveSelection`, column summary rows, and pluggable UTF-8 BOM CSV export.
+- Enhanced `ProForm` with `ProFormList`, field-level `permission`, readonly `desensitize`, and `useFormDraft`.
+
+## [0.1.0] - 2026-11-28
+
+- Initial pnpm Monorepo foundation with 10 core `Pro*` components, 8 headless hooks, `v-permission`, container-responsive `ProSearch`, dual ESM/CJS/UMD/CSS/`.d.ts`/Volar build, `VebkResolver`, VitePress interactive docs, and Playground.

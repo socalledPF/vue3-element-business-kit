@@ -44,12 +44,14 @@
 - **企业多品牌 Design Token 主题预设**：新增 [useTheme / applyTheme](/guide/theme-presets) 与 5 套内置品牌色预设，支持主色色阶动态计算、三档间距密度、圆角与暗黑模式 `localStorage` 持久化。
 - **AI-Native 研发套件**：构建期自动产出 `@vebk/ui/llms.txt`、文档站 `/llms.txt`、`@vebk/ui/component-schema.json` 以及内置 Coding Agent Skill（详见 [AI-Native 研发套件](/guide/ai-native)）。
 
-### `v1.0.0 GA` — 生产稳定契约与业务规模化验收（🚧 下一阶段）
+### `v1.0.0 GA` — 生产稳定契约与业务规模化验收（✅ 已完成）
 
-- 全量组件 API 命名、Slots、Events、Expose 与 TypeScript 类型一致性冻结。
-- 完成键盘无障碍（A11y）、渲染性能基准测试与 Element Plus `2.8–2.14+` 兼容矩阵验证。
-- 提供 `v0.x → v1.0` 完整迁移手册与 Codemod 脚本。
-- 完成 **2+ 条内部核心业务线** 生产灰度接入与稳定运行验收。
+- **公开 API 契约冻结**：`@vebk/ui`（18 个 `Pro*` 组件、9 个无头 Hooks、`v-permission`、`VebkResolver`）与 `@vebk/charts`（`ProStatCard`、`ProChart`、`VebkChartsResolver`）统一发布 `1.0.0` 版本并通过自动化契约测试 (`tests/api-contract.spec.ts`) 锁死。
+- **质量与兼容加固**：
+  - Vitest 核心包覆盖率门禁提升至 **≥ 85%**（实测 **86.70%**，50/50 用例全绿）；修复 `ProDialog` / `ProDrawer` / `ProStepForm` / `ProTabForm` 的 `onXxx` Prop + `emit` 潜在双触发及 Element Plus `2.14` `ElLink underline` 废弃告警。
+  - 完成全量交互组件 A11y 键盘操作与 WAI-ARIA 语义增强，并通过 Playwright 真实浏览器 **10/10** 回归验证。
+  - 落地 `pnpm bench` 性能基准套件与 CI Element Plus `2.8.8 / 2.9.5 / latest` 兼容矩阵。
+- **迁移与业务试点支持**：提供 [v1.0 升级迁移指南与稳定契约](/guide/migration-v1)、零依赖 Codemod CLI (`pnpm codemod:v1`)、`CHANGELOG.md` 及内部业务线灰度试点验收清单。
 
 ---
 

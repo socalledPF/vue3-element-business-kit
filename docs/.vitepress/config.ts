@@ -30,6 +30,7 @@ export default defineConfig({
             { text: '国际化 (i18n)', link: '/guide/i18n' },
             { text: 'AI-Native 研发套件', link: '/guide/ai-native' },
             { text: '私有源发布指南', link: '/guide/private-registry' },
+            { text: 'v1.0 升级迁移与稳定契约', link: '/guide/migration-v1' },
             { text: '迭代路线图 (Roadmap)', link: '/guide/roadmap' },
           ],
         },

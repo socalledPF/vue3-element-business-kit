@@ -116,6 +116,25 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     const [exportedRows, exportedCols] = customExport.mock.calls[0]
     expect(exportedRows).toHaveLength(2)
     expect(exportedCols.map((c: ProTableColumn) => c.prop)).toEqual(['name', 'salary'])
+
+    // Cancel edit flow & search params getter/setter
+    expect(vm.startEdit(rows[1], 1)).toBe(true)
+    vm.cancelEdit(rows[1], 1)
+    expect(vm.isEditing(rows[1], 1)).toBe(false)
+
+    vm.setSearchParams({ name: '林' })
+    expect(vm.getSearchParams()).toMatchObject({ name: '林' })
+
+    // Toolbar fullscreen toggle, column setting controls, and reset
+    const fullscreenBtn = wrapper.findAll('.vebk-pro-table__tool-btn').pop()!
+    await fullscreenBtn.trigger('click')
+    expect(wrapper.find('.vebk-pro-table.is-fullscreen').exists()).toBe(true)
+    await fullscreenBtn.trigger('click')
+    expect(wrapper.find('.vebk-pro-table.is-fullscreen').exists()).toBe(false)
+
+    await vm.reset()
+    expect(vm.getSelectionRows()).toEqual([])
+    vm.clearSelection()
   })
 
   it('ProDialog validates built-in form and handles async onConfirm', async () => {
@@ -146,6 +165,7 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     await nextTick()
     await vm.confirm()
 
+    expect(onConfirm).toHaveBeenCalledTimes(1)
     expect(onConfirm).toHaveBeenCalledWith({ name: 'Bob' })
     expect(wrapper.emitted('update:modelValue')?.pop()).toEqual([false])
   })
@@ -195,6 +215,7 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     })
     await nextTick()
     await (drawerWrapper.vm as any).confirm()
+    expect(onDrawerConfirm).toHaveBeenCalledTimes(1)
     expect(onDrawerConfirm).toHaveBeenCalledWith({ title: '工单A' })
     expect(drawerWrapper.emitted('update:modelValue')?.pop()).toEqual([false])
 

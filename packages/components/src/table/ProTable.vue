@@ -967,6 +967,7 @@ defineExpose({
                         type="button"
                         class="vebk-icon-trigger"
                         :disabled="idx === 0"
+                        :aria-label="`Move ${item.col.label || item.col.prop || item.state.key} up`"
                         @click="moveColumn(idx, -1)"
                       >
                         <ElIcon :size="12"><ArrowUp /></ElIcon>
@@ -975,6 +976,7 @@ defineExpose({
                         type="button"
                         class="vebk-icon-trigger"
                         :disabled="idx === configurableColumns.length - 1"
+                        :aria-label="`Move ${item.col.label || item.col.prop || item.state.key} down`"
                         @click="moveColumn(idx, 1)"
                       >
                         <ElIcon :size="12"><ArrowDown /></ElIcon>
@@ -983,6 +985,7 @@ defineExpose({
                         link
                         size="small"
                         :type="item.state.fixed === 'left' ? 'primary' : 'info'"
+                        :aria-pressed="item.state.fixed === 'left'"
                         @click="toggleColumnFixed(item.state.key, 'left')"
                       >
                         L
@@ -991,6 +994,7 @@ defineExpose({
                         link
                         size="small"
                         :type="item.state.fixed === 'right' ? 'primary' : 'info'"
+                        :aria-pressed="item.state.fixed === 'right'"
                         @click="toggleColumnFixed(item.state.key, 'right')"
                       >
                         R
@@ -1036,6 +1040,8 @@ defineExpose({
         v-loading="loading"
         :class="ns.e('virtual-wrap')"
         :style="{ height: `${props.virtualHeight}px` }"
+        role="region"
+        :aria-label="props.title || 'Virtual data table'"
       >
         <ElAutoResizer>
           <template #default="{ width, height }">

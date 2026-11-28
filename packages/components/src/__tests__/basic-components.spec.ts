@@ -3,7 +3,15 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import { clearDictCache, setDefaultGlobalConfig, useGlobalConfig } from '@vebk/hooks'
 import { en, zhCn } from '@vebk/locale'
-import { ProActionBar, ProConfigProvider, ProDictTag, ProUpload, vPermission } from '../index'
+import { ElMessageBox } from 'element-plus'
+import {
+  ProActionBar,
+  ProConfigProvider,
+  ProDictTag,
+  ProUpload,
+  ProValueDisplay,
+  vPermission,
+} from '../index'
 
 describe('Basic components & v-permission', () => {
   afterEach(() => {
@@ -110,6 +118,95 @@ describe('Basic components & v-permission', () => {
     await editBtn.trigger('click')
     await editBtn.trigger('click')
     expect(onEdit).toHaveBeenCalledTimes(1)
+
+    // Popconfirm, tooltip, messagebox confirm, button mode, and overflow dropdown trigger
+    const confirmSpy = vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm' as any)
+    const onDelete = vi.fn()
+    const onOverflow = vi.fn()
+    const bar2 = mount(ProActionBar, {
+      props: {
+        mode: 'button',
+        maxVisible: 3,
+        row: { id: 2 },
+        actions: [
+          { key: 'pop', label: '快捷删除', confirm: true, onClick: vi.fn() },
+          { key: 'tip', label: '提示操作', tooltip: '说明文案', onClick: vi.fn() },
+          {
+            key: 'msg',
+            label: '危险删除',
+            type: 'danger',
+            confirm: { mode: 'messagebox', message: '确认移除？' },
+            onClick: onDelete,
+          },
+          { key: 'extra', label: '归档', confirm: '确认归档？', onClick: onOverflow },
+        ],
+      },
+    })
+
+    const msgBtn = bar2.findAll('button').find((b) => b.text().includes('危险删除'))!
+    await msgBtn.trigger('click')
+    await nextTick()
+    expect(confirmSpy).toHaveBeenCalled()
+    expect(onDelete).toHaveBeenCalledTimes(1)
+
+    const dropdown = bar2.findComponent({ name: 'ElDropdown' })
+    dropdown.vm.$emit('command', 'extra')
+    await nextTick()
+    expect(onOverflow).toHaveBeenCalledTimes(1)
+    confirmSpy.mockRestore()
+  })
+
+  it('ProValueDisplay handles formatting, desensitize reveal aria-pressed, copy, and link clicks', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const phoneWrap = mount(ProValueDisplay, {
+      props: {
+        value: '13812348000',
+        desensitize: 'phone',
+        copyable: true,
+      },
+    })
+    expect(phoneWrap.text()).toContain('138****8000')
+    const toggleBtn = phoneWrap.find('button[aria-pressed]')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+    await toggleBtn.trigger('click')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('true')
+    expect(phoneWrap.text()).toContain('13812348000')
+
+    const copyBtn = phoneWrap.findAll('button.vebk-icon-trigger')[1]
+    await copyBtn.trigger('click')
+    expect(writeText).toHaveBeenCalledWith('13812348000')
+
+    const onLinkClick = vi.fn()
+    const linkWrap = mount(ProValueDisplay, {
+      props: { value: '查看详情', valueType: 'link', onLinkClick },
+    })
+    await linkWrap.find('a').trigger('click')
+    expect(onLinkClick).toHaveBeenCalledTimes(1)
+
+    const tagWrap = mount(ProValueDisplay, {
+      props: { value: 'VIP', valueType: 'tag', tagType: 'success' },
+    })
+    expect(tagWrap.text()).toContain('VIP')
+
+    const dateWrap = mount(ProValueDisplay, {
+      props: { value: new Date(2026, 4, 1, 9, 30, 0), valueType: 'date' },
+    })
+    expect(dateWrap.text()).toContain('2026-05-01')
+
+    const dtWrap = mount(ProValueDisplay, {
+      props: { value: new Date(2026, 4, 1, 9, 30, 0), valueType: 'datetime' },
+    })
+    expect(dtWrap.text()).toContain('2026-05-01 09:30:00')
+
+    const pctWrap = mount(ProValueDisplay, {
+      props: { value: 0.75, valueType: 'percent' },
+    })
+    expect(pctWrap.text()).toContain('75.00%')
   })
 
   it('ProUpload validates file type & size, handles custom upload, and supports multiple modes', async () => {

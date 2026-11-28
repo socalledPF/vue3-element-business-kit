@@ -1,6 +1,6 @@
 {
   "name": "@vebk/charts",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Optional enterprise KPI & ECharts visualization package for @vebk/ui",
   "license": "MIT",
   "type": "module",

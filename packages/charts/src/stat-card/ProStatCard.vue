@@ -130,6 +130,11 @@ const sparklineBars = computed(() => {
 })
 
 const strokeColor = computed(() => props.sparklineColor ?? 'var(--vebk-color-primary)')
+
+function handleKeyActivate(event: KeyboardEvent) {
+  if (!props.clickable) return
+  emit('click', event as unknown as MouseEvent)
+}
 </script>
 
 <template>
@@ -139,7 +144,12 @@ const strokeColor = computed(() => props.sparklineColor ?? 'var(--vebk-color-pri
       ns.is('bordered', props.bordered),
       ns.is('clickable', props.clickable),
     ]"
+    :role="props.clickable ? 'button' : undefined"
+    :tabindex="props.clickable ? 0 : undefined"
+    :aria-label="props.clickable ? `${props.title}: ${formattedValue}` : undefined"
     @click="props.clickable && emit('click', $event)"
+    @keydown.enter.prevent="handleKeyActivate"
+    @keydown.space.prevent="handleKeyActivate"
   >
     <ElSkeleton v-if="props.loading" :rows="2" animated />
 

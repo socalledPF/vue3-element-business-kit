@@ -1,6 +1,6 @@
 {
   "name": "vue3-element-business-kit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Enterprise Vue 3 + Element Plus business component library monorepo (@vebk/ui)",
@@ -20,6 +20,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "bench": "node scripts/benchmark.mjs",
+    "codemod:v1": "node scripts/codemod-v1.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

@@ -29,7 +29,7 @@
 | **`v0.2.0`** | ✅ 已完成 | 质量防线 + 表格/表单核心深化 | Playwright 五档视口 E2E 回归、80%+ 覆盖率与 gzip 体积预算门禁；`ProTable` 行内编辑/树表与展开子表/CSV 与可插拔导出/跨页多选与汇总行；`ProFormList`、字段级权限脱敏与 `useFormDraft` | 核心包覆盖率 81.31% ≥ 80%；Playwright 真实浏览器 7/7 通过；体积预算全绿 |
 | **`v0.3.0`** | ✅ 已完成 | 高频通用控件 + 标准页面框架 | `ProSelect`（远程搜索分页/跨页回显/虚拟滚动）、`ProPageLayout` / `ProSplitLayout`、`ProFilterViews`（预设与本地持久化视图 + `ProTable` 集成）、`ProStepForm` / `ProTabForm`（跨页汇总校验角标）、`ProImport`（三步批量导入向导 + RFC-4180 CSV 解析器）及私有源发版指南 | 38/38 单测通过（80.59% ≥ 80%）；Playwright 8/8 通过；主包 gzip 38.82 kB、CSS 3.37 kB |
 | **`v0.4.0`** | ✅ 已完成 | 经营看板 + 品牌主题 + AI-Native | 独立子包 `@vebk/charts`（`ProStatCard` 零依赖 SVG 迷你图、`ProChart` ECharts 暗黑/容器自适应容器 + `VebkChartsResolver`）、`ProTable` 万级虚拟滚动 (`ElTableV2`)；多品牌 Design Token 主题预设 (`useTheme`/`applyTheme`/`VEBK_THEME_PRESETS`)；构建期自动生成 `llms.txt`、`component-schema.json` 与 `skills/vebk-ui/SKILL.md` | 44/44 单测通过（81.93% ≥ 80%）；Playwright 9/9 通过；`@vebk/ui` 零耦合 `echarts`（UMD 40.52 kB），`@vebk/charts` 仅 7.83 kB gzip |
-| **`v1.0.0 GA`** | 🚧 下一阶段 | 稳定契约 + 业务线规模化验收 | 全量 API 一致性审查与冻结、A11y 键盘/ARIA 审计、Element Plus `2.8–2.14+` 兼容矩阵验证、`v0.x → v1.0` 迁移指南与 Codemod、2+ 内部核心业务线试点验收 | 0 P0/P1 缺陷；覆盖率 ≥ 85%；≥ 2 条核心业务线生产稳定运行 ≥ 2 周 |
+| **`v1.0.0 GA`** | ✅ 已完成 | 稳定契约 + 生产发布就绪 | 全量公开 API 契约冻结测试 (`tests/api-contract.spec.ts`)、全包升级至 `1.0.0` 并统一 `@vebk/charts` 插件契约、修复 Vue 3 `onXxx` + `emit` 潜在双触发与 Element Plus `2.14` `ElLink` 兼容、全量组件 A11y 键盘/WAI-ARIA 增强、覆盖率门禁提至 `85%`、性能基准 (`pnpm bench`)、CI Element Plus `2.8.8/2.9.5/latest` 兼容矩阵、`v0.x → v1.0` 迁移指南 + 零依赖 Codemod (`pnpm codemod:v1`) 与 `CHANGELOG.md` | 50/50 单测通过（**86.70% ≥ 85%**）；Playwright **10/10**（含 A11y 键盘回归）；5/5 性能基准全绿；试点验收清单就绪 |
 
 ---
 

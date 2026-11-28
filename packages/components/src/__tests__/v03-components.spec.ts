@@ -110,9 +110,32 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
 
     expect(splitWrapper.text()).toContain('组织架构')
     expect(splitWrapper.text()).toContain('右侧列表')
+
+    // Keyboard resize & ARIA separator semantics
+    const divider = splitWrapper.find('[role="separator"]')
+    expect(divider.attributes('aria-valuenow')).toBe('240')
+    await divider.trigger('keydown', { key: 'ArrowRight' })
+    expect(divider.attributes('aria-valuenow')).toBe('256')
+    await divider.trigger('keydown', { key: 'ArrowLeft' })
+    expect(divider.attributes('aria-valuenow')).toBe('240')
+    await divider.trigger('keydown', { key: 'Home' })
+    expect(divider.attributes('aria-valuenow')).toBe('180')
+    await divider.trigger('keydown', { key: 'End' })
+    expect(divider.attributes('aria-valuenow')).toBe('480')
+
+    // Mouse drag resize
+    await divider.trigger('mousedown', { clientX: 300 })
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 250 }))
+    window.dispatchEvent(new MouseEvent('mouseup'))
+    await nextTick()
+    expect(splitWrapper.emitted('resize')?.length).toBeGreaterThan(0)
+
     const toggleBtn = splitWrapper.find('.vebk-pro-split-layout__toggle-btn')
+    expect(toggleBtn.attributes('aria-expanded')).toBe('true')
     await toggleBtn.trigger('click')
+    expect(toggleBtn.attributes('aria-expanded')).toBe('false')
     expect(splitWrapper.emitted('collapse-change')?.[0]).toEqual([true])
+    splitWrapper.unmount()
   })
 
   it('ProFilterViews selects presets, saves custom views to localStorage, and deletes them', async () => {
@@ -126,9 +149,10 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
       },
     })
 
-    // Select preset view
+    // Select preset view via keyboard Space & check aria-pressed
     const presetPill = wrapper.findAll('.vebk-pro-filter-views__pill').find((p) => p.text().includes('在职研发'))!
-    await presetPill.trigger('click')
+    await presetPill.trigger('keydown.space')
+    expect(presetPill.attributes('aria-pressed')).toBe('true')
     expect(wrapper.emitted('select')?.[0]?.[0]).toEqual({ status: 'active', dept: 'rd' })
 
     // Save current filter view
@@ -141,6 +165,10 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
     // Delete saved view resets back to All
     await vm.deleteView(saved.id)
     expect(wrapper.emitted('delete')).toBeTruthy()
+
+    // Empty params guard returns null
+    await wrapper.setProps({ currentParams: {} })
+    expect(await vm.saveCurrentView('空条件')).toBeNull()
   })
 
   it('ProStepForm validates per step before advancing and merges final values', async () => {
@@ -182,6 +210,7 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
     // Advance and finish
     await vm.next()
     expect(await vm.submit()).toBe(true)
+    expect(onFinish).toHaveBeenCalledTimes(1)
     expect(onFinish).toHaveBeenCalledWith(expect.objectContaining({ name: '新项目', budget: 10000 }))
   })
 
@@ -218,6 +247,17 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
     await nextTick()
     expect(await vm.validate()).toBe(true)
     expect(vm.tabErrors.tab2).toBe(0)
+    expect(vm.getFieldsValue()).toMatchObject({ title: 'OK', ownerEmail: 'owner@vebk.io' })
+
+    // Submit valid multi-tab form
+    const submitBtn = wrapper.findAll('button').find((b) => b.text().includes('提交'))!
+    await submitBtn.trigger('click')
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+
+    // Reset fields clears error badges
+    vm.resetFields()
+    await nextTick()
+    expect(vm.tabErrors.tab1).toBe(0)
   })
 
   it('ProImport parses CSV, validates rules & async errors, and submits valid rows', async () => {
@@ -269,5 +309,49 @@ describe('v0.3.0 components: ProSelect, Layouts, FilterViews, Step/TabForm, ProI
     // Reset returns to upload step
     vm.reset()
     expect(vm.step).toBe(0)
+
+    // Dialog mode, custom parseFile adapter, email/pattern/validator rules, allowPartialImport=false, and downloadTemplate
+    const parseFile = vi.fn(async () => [
+      { name: '合法', email: 'ok@vebk.io', code: 'A01' },
+      { name: '非法', email: 'bad-email', code: '999' },
+    ])
+    const onDownloadTemplate = vi.fn()
+    const dialogImport = mount(ProImport, {
+      props: {
+        mode: 'dialog',
+        modelValue: true,
+        allowPartialImport: false,
+        parseFile,
+        onDownloadTemplate,
+        columns: [
+          {
+            prop: 'name',
+            label: '名称',
+            required: true,
+            validator: (val) => (val === '禁用' ? '不可用' : true),
+          },
+          { prop: 'email', label: '邮箱', type: 'email' },
+          { prop: 'code', label: '编码', pattern: /^[A-Z]\d{2}$/, patternMessage: '编码格式错误' },
+        ],
+      },
+    })
+    await nextTick()
+    const dvm = dialogImport.vm as any
+    await dvm.downloadTemplate()
+    expect(onDownloadTemplate).toHaveBeenCalledTimes(1)
+
+    const fakeFile = new File(['dummy'], 'staff.xlsx')
+    await dvm.processFile(fakeFile)
+    await nextTick()
+    expect(parseFile).toHaveBeenCalledWith(fakeFile)
+    expect(dvm.validRows).toHaveLength(1)
+    expect(dvm.invalidRows).toHaveLength(1)
+    // Partial import disabled blocks confirm when any row is invalid
+    expect(await dvm.confirmImport()).toBe(false)
+
+    // Empty CSV text returns [] without advancing
+    dvm.reset()
+    expect(await dvm.parseText('名称,邮箱,编码')).toEqual([])
+    dialogImport.unmount()
   })
 })

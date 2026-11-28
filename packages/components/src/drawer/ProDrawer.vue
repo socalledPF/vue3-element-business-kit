@@ -68,8 +68,6 @@ async function handleConfirm() {
     values = proFormRef.value.getFieldsValue(true)
   }
 
-  emit('confirm', values)
-
   if (props.onConfirm) {
     submitting.value = true
     try {
@@ -80,6 +78,8 @@ async function handleConfirm() {
     } finally {
       submitting.value = false
     }
+  } else {
+    emit('confirm', values)
   }
 }
 

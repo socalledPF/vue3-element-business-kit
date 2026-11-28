@@ -156,11 +156,12 @@ defineExpose({
 
 <template>
   <div :class="ns.b()">
-    <div :class="ns.e('list')">
+    <div :class="ns.e('list')" role="group" aria-label="Filter views">
       <button
         v-if="props.showAll"
         type="button"
         :class="[ns.e('pill'), ns.is('active', activeId === ALL_VIEW_ID)]"
+        :aria-pressed="activeId === ALL_VIEW_ID"
         @click="selectView(ALL_VIEW_ID)"
       >
         <span>{{ props.allText ?? t('proFilterViews.all') }}</span>
@@ -172,8 +173,10 @@ defineExpose({
         :class="[ns.e('pill'), ns.is('active', activeId === view.id)]"
         role="button"
         tabindex="0"
+        :aria-pressed="activeId === view.id"
         @click="selectView(view.id)"
-        @keydown.enter="selectView(view.id)"
+        @keydown.enter.prevent="selectView(view.id)"
+        @keydown.space.prevent="selectView(view.id)"
       >
         <span>{{ view.name }}</span>
         <span v-if="view.count !== undefined" :class="ns.e('count')">{{ view.count }}</span>

@@ -66,6 +66,11 @@ describe('@vebk/charts', () => {
 
     await moneyCard.trigger('click')
     expect(moneyCard.emitted('click')).toHaveLength(1)
+    expect(moneyCard.attributes('role')).toBe('button')
+    expect(moneyCard.attributes('tabindex')).toBe('0')
+    await moneyCard.trigger('keydown.enter')
+    await moneyCard.trigger('keydown.space')
+    expect(moneyCard.emitted('click')).toHaveLength(3)
 
     // Reverse trend color + bar sparkline + percent formatting
     const errorCard = mount(ProStatCard, {
@@ -116,6 +121,7 @@ describe('@vebk/charts', () => {
     })
 
     await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(1))
+    expect(wrapper.find('.vebk-pro-chart__canvas').attributes('role')).toBe('img')
     expect(instance.setOption).toHaveBeenCalledWith(
       { series: [{ type: 'bar', data: [1, 2, 3] }] },
       true,
@@ -178,6 +184,7 @@ describe('@vebk/charts', () => {
     )
 
     await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(1))
+    expect(wrapper.find('.vebk-pro-chart__canvas').attributes('role')).toBe('img')
     wrapper.unmount()
   })
 })

@@ -99,12 +99,16 @@ async function goTo(targetIndex: number): Promise<boolean> {
     if (!valid) return false
   }
   const prev = currentStep.value
-  const allowed = await props.onStepChange?.(targetIndex, prev, getFieldsValue(true))
-  if (allowed === false) return false
+  if (props.onStepChange) {
+    const allowed = await props.onStepChange(targetIndex, prev, getFieldsValue(true))
+    if (allowed === false) return false
+  }
 
   currentStep.value = targetIndex
   emit('update:current', targetIndex)
-  emit('step-change', targetIndex, prev)
+  if (!props.onStepChange) {
+    emit('step-change', targetIndex, prev)
+  }
   return true
 }
 
@@ -130,9 +134,12 @@ async function submit(): Promise<boolean> {
   const values = getFieldsValue(true)
   submitting.value = true
   try {
-    const res = await props.onFinish?.(values)
-    if (res === false) return false
-    emit('finish', values)
+    if (props.onFinish) {
+      const res = await props.onFinish(values)
+      if (res === false) return false
+    } else {
+      emit('finish', values)
+    }
     return true
   } finally {
     submitting.value = false

@@ -200,6 +200,12 @@ defineExpose({
         <ElEmpty :description="props.emptyText ?? t('common.empty')" :image-size="64" />
       </slot>
     </div>
-    <div v-show="!showEmpty" ref="containerRef" :class="ns.e('canvas')" />
+    <div
+      v-show="!showEmpty"
+      ref="containerRef"
+      :class="ns.e('canvas')"
+      role="img"
+      :aria-label="String(props.option?.title?.text || 'Data visualization chart')"
+    />
   </div>
 </template>

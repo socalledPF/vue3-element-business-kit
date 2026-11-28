@@ -1,6 +1,6 @@
 {
   "name": "@vebk/ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Enterprise Vue 3 + Element Plus business component library",
   "license": "MIT",
   "type": "module",

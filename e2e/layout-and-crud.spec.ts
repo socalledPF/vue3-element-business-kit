@@ -151,4 +151,45 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(virtualTable).toBeVisible()
     await expect(virtualTable).toContainText('TX-000001')
   })
+
+  test('v1.0 GA A11y keyboard navigation and WAI-ARIA semantics work across components', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    // 1. ProFilterViews exposes role="group", aria-pressed, and Space keyboard selection
+    const filterGroup = page.locator('.vebk-pro-filter-views__list[role="group"]')
+    await expect(filterGroup).toBeVisible()
+    const rdPill = page.locator('.vebk-pro-filter-views__pill').filter({ hasText: '在职研发' })
+    await rdPill.focus()
+    await page.keyboard.press('Space')
+    await expect(rdPill).toHaveAttribute('aria-pressed', 'true')
+
+    // 2. ProSplitLayout divider supports keyboard ArrowRight resizing & aria-expanded toggle
+    await page.getByRole('tab', { name: /页面框架与流程向导/ }).click()
+    const separator = page.locator('.vebk-pro-split-layout__divider[role="separator"]')
+    await expect(separator).toHaveAttribute('aria-orientation', 'vertical')
+    const initialVal = Number(await separator.getAttribute('aria-valuenow'))
+    await separator.focus()
+    await page.keyboard.press('ArrowRight')
+    const nextVal = Number(await separator.getAttribute('aria-valuenow'))
+    expect(nextVal).toBe(initialVal + 16)
+
+    const toggleBtn = page.locator('.vebk-pro-split-layout__toggle-btn')
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'true')
+    await toggleBtn.click()
+    await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
+
+    // 3. v0.4/v1.0 Dashboard ProStatCard keyboard activation + ProChart & Virtual Table ARIA roles
+    await page.getByRole('tab', { name: /经营看板与万级虚拟表/ }).click()
+    const clickableStat = page.locator('.vebk-pro-stat-card[role="button"]').first()
+    await expect(clickableStat).toHaveAttribute('tabindex', '0')
+    await clickableStat.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('点击了本月总营收指标卡')).toBeVisible()
+
+    await expect(page.locator('.vebk-pro-chart__canvas[role="img"]').first()).toBeVisible()
+    await expect(page.locator('.vebk-pro-table__virtual-wrap[role="region"]')).toBeVisible()
+  })
 })

@@ -130,7 +130,7 @@ async function handleCopy() {
       v-else-if="props.valueType === 'link'"
       type="primary"
       :href="props.href"
-      :underline="false"
+      underline="never"
       @click="props.onLinkClick?.()"
     >
       {{ displayedText }}
@@ -144,6 +144,7 @@ async function handleCopy() {
       v-if="!isEmpty && props.desensitize && props.desensitizeToggleable"
       type="button"
       class="vebk-icon-trigger"
+      :aria-pressed="revealed"
       :aria-label="revealed ? t('proDescriptions.hidePlaintext') : t('proDescriptions.showPlaintext')"
       :title="revealed ? t('proDescriptions.hidePlaintext') : t('proDescriptions.showPlaintext')"
       @click.stop="revealed = !revealed"

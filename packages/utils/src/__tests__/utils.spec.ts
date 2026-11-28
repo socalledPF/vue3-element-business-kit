@@ -97,10 +97,30 @@ describe('@vebk/utils', () => {
     revokeSpy.mockRestore()
   })
 
-  it('copies text via clipboard fallback and installs components/functions/directives', async () => {
+  it('copies text via clipboard API & fallback and installs components/functions/directives', async () => {
     expect(await copyToClipboard('')).toBe(false)
+
+    // Primary navigator.clipboard path
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    expect(await copyToClipboard('modern-copy')).toBe(true)
+    expect(writeText).toHaveBeenCalledWith('modern-copy')
+
+    // Rejection falls back to document.execCommand
+    writeText.mockRejectedValueOnce(new Error('denied'))
     ;(document as any).execCommand = vi.fn(() => true)
-    expect(await copyToClipboard('hello')).toBe(true)
+    expect(await copyToClipboard('fallback-copy')).toBe(true)
+    expect((document as any).execCommand).toHaveBeenCalledWith('copy')
+
+    // execCommand throws -> returns false cleanly
+    writeText.mockRejectedValueOnce(new Error('denied'))
+    ;(document as any).execCommand = vi.fn(() => {
+      throw new Error('unsupported')
+    })
+    expect(await copyToClipboard('error-copy')).toBe(false)
 
     const Dummy = withInstall(defineComponent({ name: 'DummyComp', template: '<div />' }))
     const fn = withInstallFunction(() => 'ok', '$dummy')

@@ -67,6 +67,25 @@ function startDrag(event: MouseEvent) {
   window.addEventListener('mouseup', stopDrag)
 }
 
+function handleDividerKeydown(event: KeyboardEvent) {
+  if (!props.resizable || collapsed.value) return
+  let next: number | null = null
+  if (event.key === 'ArrowLeft') {
+    next = Math.max(props.minLeftWidth, currentLeftWidth.value - 16)
+  } else if (event.key === 'ArrowRight') {
+    next = Math.min(props.maxLeftWidth, currentLeftWidth.value + 16)
+  } else if (event.key === 'Home') {
+    next = props.minLeftWidth
+  } else if (event.key === 'End') {
+    next = props.maxLeftWidth
+  }
+  if (next !== null) {
+    event.preventDefault()
+    currentLeftWidth.value = next
+    emit('resize', next)
+  }
+}
+
 onBeforeUnmount(() => {
   stopDrag()
 })
@@ -105,25 +124,35 @@ defineExpose({
 
     <div
       :class="[ns.e('divider'), props.resizable && !collapsed ? ns.is('resizable') : '']"
+      role="separator"
+      aria-orientation="vertical"
+      :aria-valuenow="currentLeftWidth"
+      :aria-valuemin="props.minLeftWidth"
+      :aria-valuemax="props.maxLeftWidth"
+      :tabindex="props.resizable && !collapsed ? 0 : undefined"
       @mousedown="startDrag"
+      @keydown="handleDividerKeydown"
     >
       <ElTooltip
         v-if="props.collapsible"
         :content="collapsed ? t('proSplitLayout.expand') : t('proSplitLayout.collapse')"
         placement="right"
       >
-        <button
-          type="button"
-          :class="ns.e('toggle-btn')"
-          :aria-label="collapsed ? t('proSplitLayout.expand') : t('proSplitLayout.collapse')"
-          @mousedown.stop
-          @click="toggleCollapse"
-        >
-          <ElIcon :size="12">
-            <ArrowRight v-if="collapsed" />
-            <ArrowLeft v-else />
-          </ElIcon>
-        </button>
+        <span style="display: inline-flex">
+          <button
+            type="button"
+            :class="ns.e('toggle-btn')"
+            :aria-expanded="!collapsed"
+            :aria-label="collapsed ? t('proSplitLayout.expand') : t('proSplitLayout.collapse')"
+            @mousedown.stop
+            @click="toggleCollapse"
+          >
+            <ElIcon :size="12">
+              <ArrowRight v-if="collapsed" />
+              <ArrowLeft v-else />
+            </ElIcon>
+          </button>
+        </span>
       </ElTooltip>
     </div>
 
