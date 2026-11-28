@@ -6,6 +6,7 @@ import type {
   DesensitizeRule,
   FormatMoneyOptions,
   FormatPercentOptions,
+  MaybePromise,
   Recordable,
 } from '@vebk/utils'
 import type { ProActionItem } from '../action-bar/types'
@@ -13,6 +14,34 @@ import type { ProDictTagMode } from '../dict-tag/types'
 import type { ProFormSchema } from '../form/types'
 import type { ProSearchProps } from '../search/types'
 import type { ProDisplayValueType } from '../shared/ProValueDisplay.vue'
+
+export type ProTableSummaryRule<TRow = any> =
+  | boolean
+  | 'sum'
+  | 'avg'
+  | 'count'
+  | ((values: number[], rows: TRow[]) => string | number)
+
+export interface ProTableEditableConfig<TRow = any> {
+  mode?: 'single' | 'multiple'
+  autoEditActions?: boolean
+  onSave?: (row: TRow, index: number, changes: Partial<TRow>) => MaybePromise<any | false>
+  onCancel?: (row: TRow, index: number) => void
+}
+
+export interface ProTableExportConfig<TRow = any> {
+  filename?: string
+  columns?: string[]
+  selectedOnly?: boolean
+  request?: (params: Recordable, selectedRows: TRow[]) => MaybePromise<void>
+  customExport?: (rows: TRow[], columns: ProTableColumn<TRow>[]) => MaybePromise<void>
+}
+
+export interface ProTableTreeProps {
+  children?: string
+  hasChildren?: string
+  checkStrictly?: boolean
+}
 
 export interface ProTableColumn<TRow = any> {
   prop?: string
@@ -49,6 +78,18 @@ export interface ProTableColumn<TRow = any> {
   actionMaxVisible?: number
   search?: boolean | (Partial<ProFormSchema> & { order?: number })
   hideInSearch?: boolean
+  /**
+   * Enable inline editing on this column (boolean, predicate, or ProFormSchema override)
+   */
+  editable?: boolean | Partial<ProFormSchema<Recordable>> | ((row: TRow, index: number) => boolean)
+  /**
+   * Column-level aggregation rule for table summary row
+   */
+  summary?: ProTableSummaryRule<TRow>
+  /**
+   * Exclude column from built-in CSV export
+   */
+  hideInExport?: boolean
   columnProps?: Recordable
 }
 
@@ -57,6 +98,7 @@ export interface ProTableToolbarConfig {
   density?: boolean
   columnSetting?: boolean
   fullscreen?: boolean
+  export?: boolean
 }
 
 export interface ProTableProps<TRow = any> {
@@ -78,7 +120,20 @@ export interface ProTableProps<TRow = any> {
   border?: boolean
   stripe?: boolean
   selection?: boolean
+  reserveSelection?: boolean
   showIndex?: boolean
+  showExpand?: boolean
+  treeProps?: ProTableTreeProps
+  lazy?: boolean
+  load?: (row: TRow, treeNode: any, resolve: (data: TRow[]) => void) => void
+  defaultExpandAll?: boolean
+  expandRowKeys?: Array<string | number>
+  showSummary?: boolean
+  sumText?: string
+  summaryMethod?: (param: { columns: any[]; data: TRow[] }) => string[]
+  editable?: boolean | ProTableEditableConfig<TRow>
+  exportable?: boolean
+  exportConfig?: ProTableExportConfig<TRow>
   defaultSize?: ComponentSize
   persistenceKey?: string
   tableConfig?: VebkTableConfig
@@ -96,5 +151,10 @@ export interface ProTableExpose<TRow = any> {
   clearSelection: () => void
   getSearchParams: () => Recordable
   setSearchParams: (params: Recordable) => void
+  startEdit: (row: TRow, index?: number) => boolean
+  cancelEdit: (row: TRow, index?: number) => void
+  saveEdit: (row: TRow, index?: number) => Promise<boolean>
+  isEditing: (row: TRow, index?: number) => boolean
+  exportData: () => Promise<void>
   tableRef: TableInstance | undefined
 }

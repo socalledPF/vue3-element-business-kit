@@ -50,6 +50,26 @@
     word-break: break-word;
   }
 
+  @include e(draft-bar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--vebk-text-primary);
+    background-color: var(--vebk-color-primary-light-9);
+    border: 1px solid var(--el-color-primary-light-7, #c6e2ff);
+    border-radius: var(--vebk-radius-sm);
+  }
+
+  @include e(draft-actions) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
   @include e(footer) {
     display: flex;
     align-items: center;

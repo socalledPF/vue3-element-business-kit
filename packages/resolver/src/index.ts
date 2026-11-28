@@ -24,6 +24,7 @@ export const VEBK_COMPONENT_STYLE_MAP: Record<string, string> = {
   ProActionBar: 'pro-action-bar',
   ProUpload: 'pro-upload',
   ProForm: 'pro-form',
+  ProFormList: 'pro-form-list',
   SchemaForm: 'pro-form',
   ProSearch: 'pro-search',
   ProDescriptions: 'pro-descriptions',

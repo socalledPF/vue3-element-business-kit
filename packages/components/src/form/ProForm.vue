@@ -12,9 +12,10 @@ import {
   ElTooltip,
 } from 'element-plus'
 import { QuestionFilled } from '@element-plus/icons-vue'
-import { useLocale, useNamespace } from '@vebk/hooks'
+import { useFormDraft, useLocale, useNamespace, usePermission } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath, isPlainObject, setByPath } from '@vebk/utils'
+import { ProFormList } from '../form-list'
 import ProFormField from './ProFormField.vue'
 import type { ColSpanConfig, ProFormProps, ProFormSchema } from './types'
 
@@ -45,6 +46,7 @@ const emit = defineEmits<{
 
 const ns = useNamespace('pro-form')
 const { t } = useLocale()
+const { hasPermission } = usePermission()
 const formRef = ref<FormInstance>()
 
 function buildInitialModel(): Recordable {
@@ -53,7 +55,7 @@ function buildInitialModel(): Recordable {
     if (schema.valueType === 'group' || schema.valueType === 'divider') continue
     if (schema.defaultValue !== undefined) {
       setByPath(base, schema.prop, deepClone(schema.defaultValue))
-    } else if (schema.valueType === 'checkbox') {
+    } else if (schema.valueType === 'checkbox' || schema.valueType === 'list') {
       setByPath(base, schema.prop, [])
     }
   }
@@ -67,6 +69,17 @@ function buildInitialModel(): Recordable {
 }
 
 const formModel = reactive<Recordable>(buildInitialModel())
+
+const { hasDraft, restoreDraft, clearDraft, saveDraft } = useFormDraft(
+  () => props.draftKey,
+  formModel,
+  {
+    storage: props.draftStorage ?? 'local',
+    onRestore: () => {
+      emit('update:modelValue', { ...formModel })
+    },
+  },
+)
 
 watch(
   () => props.modelValue,
@@ -93,6 +106,9 @@ watch(
 )
 
 function isHidden(schema: ProFormSchema): boolean {
+  if (schema.permission && !hasPermission(schema.permission, schema.permissionMode ?? 'some')) {
+    return true
+  }
   return typeof schema.hidden === 'function' ? schema.hidden(formModel) : Boolean(schema.hidden)
 }
 
@@ -247,6 +263,7 @@ function resetFields() {
   Object.keys(formModel).forEach((k) => delete formModel[k])
   Object.assign(formModel, fresh)
   formRef.value?.clearValidate()
+  clearDraft()
   emit('update:modelValue', { ...formModel })
   emit('reset', getFieldsValue(true))
 }
@@ -262,6 +279,7 @@ function scrollToField(prop: string) {
 async function handleSubmit() {
   const valid = await validate()
   if (valid) {
+    clearDraft()
     emit('submit', getFieldsValue(true))
   }
 }
@@ -274,6 +292,10 @@ defineExpose({
   getFieldsValue,
   setFieldsValue,
   scrollToField,
+  saveDraft,
+  restoreDraft,
+  clearDraft,
+  hasDraft,
   formRef,
   model: formModel,
 })
@@ -291,6 +313,18 @@ defineExpose({
     :class="ns.b()"
     @submit.prevent="handleSubmit"
   >
+    <div v-if="hasDraft && props.draftKey && !props.readonly" :class="ns.e('draft-bar')">
+      <span>{{ t('proForm.draftFound') }}</span>
+      <div :class="ns.e('draft-actions')">
+        <ElButton link type="primary" size="small" @click="restoreDraft">
+          {{ t('proForm.restoreDraft') }}
+        </ElButton>
+        <ElButton link type="info" size="small" @click="clearDraft">
+          {{ t('proForm.discardDraft') }}
+        </ElButton>
+      </div>
+    </div>
+
     <ElRow :gutter="props.gutter">
       <template v-for="schema in visibleSchemas" :key="schema.prop">
         <ElCol v-if="schema.valueType === 'group'" :span="24">
@@ -330,6 +364,21 @@ defineExpose({
               :set-value="(v: any) => handleFieldUpdate(schema.prop, v)"
               :disabled="isDisabled(schema)"
               :readonly="isReadonly(schema)"
+            />
+
+            <ProFormList
+              v-else-if="schema.valueType === 'list'"
+              :model-value="getFieldValue(schema.prop)"
+              :prop-prefix="schema.prop"
+              :schemas="schema.itemSchemas ?? []"
+              :disabled="isDisabled(schema)"
+              :readonly="isReadonly(schema)"
+              v-bind="
+                typeof schema.fieldProps === 'function'
+                  ? schema.fieldProps(formModel)
+                  : (schema.fieldProps ?? {})
+              "
+              @update:model-value="(val) => handleFieldUpdate(schema.prop, val)"
             />
 
             <ProFormField

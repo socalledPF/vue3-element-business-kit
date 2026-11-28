@@ -4,6 +4,7 @@ import {
   clearDictCache,
   setDefaultGlobalConfig,
   useDict,
+  useFormDraft,
   useModal,
   usePermission,
   useRequest,
@@ -195,5 +196,34 @@ describe('@vebk/hooks', () => {
 
     expect(modal.confirmLoading.value).toBe(false)
     expect(modal.visible.value).toBe(false)
+  })
+
+  it('useFormDraft persists, detects, restores, and clears drafts', async () => {
+    window.localStorage.clear()
+    const model1 = ref({ title: 'Initial', note: '' })
+    const scope1 = effectScope()
+    const draft1 = scope1.run(() =>
+      useFormDraft('unit-draft-key', model1, { debounceMs: 0 }),
+    )!
+
+    expect(draft1.hasDraft.value).toBe(false)
+    model1.value.title = 'Draft Title'
+    draft1.saveDraft()
+    scope1.stop()
+
+    const model2 = ref({ title: '', note: '' })
+    const scope2 = effectScope()
+    const draft2 = scope2.run(() =>
+      useFormDraft('unit-draft-key', model2, { debounceMs: 0 }),
+    )!
+
+    expect(draft2.hasDraft.value).toBe(true)
+    draft2.restoreDraft()
+    expect(model2.value.title).toBe('Draft Title')
+    expect(draft2.hasDraft.value).toBe(false)
+
+    draft2.clearDraft()
+    expect(window.localStorage.getItem('vebk:form-draft:unit-draft-key')).toBeNull()
+    scope2.stop()
   })
 })

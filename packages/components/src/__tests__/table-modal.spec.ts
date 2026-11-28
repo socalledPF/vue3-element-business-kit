@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { openProDialog, openProDrawer, ProDialog, ProTable } from '../index'
+import { openProDialog, openProDrawer, ProDialog, ProDrawer, ProTable, useProDialog, useProDrawer } from '../index'
 import type { ProTableColumn } from '../table/types'
 
 describe('ProTable, ProDialog, and ProDrawer', () => {
@@ -55,6 +55,67 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     // Trigger refresh via exposed method
     await (wrapper.vm as any).refresh()
     expect(request).toHaveBeenCalledTimes(2)
+  })
+
+  it('ProTable supports inline editing, validation, summary row, and pluggable export', async () => {
+    const onSave = vi.fn(async (_row: any, _index: number, changes: Record<string, any>) => changes)
+    const customExport = vi.fn(async (_rows: any[], _cols: ProTableColumn[]) => {})
+    const rows = [
+      { id: 1, name: '林致远', salary: 20000 },
+      { id: 2, name: '苏婉清', salary: 30000 },
+    ]
+
+    const columns: ProTableColumn[] = [
+      { prop: 'name', label: '姓名', editable: { required: true } },
+      { prop: 'salary', label: '月薪', valueType: 'money', editable: true, summary: 'sum' },
+      {
+        prop: 'actions',
+        label: '操作',
+        valueType: 'action',
+        actions: () => [{ key: 'view', label: '查看' }],
+      },
+    ]
+
+    const wrapper = mount(ProTable, {
+      props: {
+        rowKey: 'id',
+        columns,
+        data: rows,
+        pagination: false,
+        editable: { mode: 'single', onSave },
+        exportConfig: { customExport },
+      },
+    })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('林致远'))
+    const vm = wrapper.vm as any
+
+    // Start inline edit on row 0
+    expect(vm.startEdit(rows[0], 0)).toBe(true)
+    expect(vm.isEditing(rows[0], 0)).toBe(true)
+    // Single-row mode rejects editing second row simultaneously
+    expect(vm.startEdit(rows[1], 1)).toBe(false)
+
+    await nextTick()
+    expect(wrapper.text()).toContain('保存')
+    expect(wrapper.text()).toContain('取消')
+
+    // Save edit
+    const saved = await vm.saveEdit(rows[0], 0)
+    expect(saved).toBe(true)
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(vm.isEditing(rows[0], 0)).toBe(false)
+
+    // Summary row renders formatted money sum (20000 + 30000 = ¥50,000.00)
+    expect(wrapper.text()).toContain('合计')
+    expect(wrapper.text()).toContain('¥50,000.00')
+
+    // Pluggable export invokes customExport with visible data columns
+    await vm.exportData()
+    expect(customExport).toHaveBeenCalledTimes(1)
+    const [exportedRows, exportedCols] = customExport.mock.calls[0]
+    expect(exportedRows).toHaveLength(2)
+    expect(exportedCols.map((c: ProTableColumn) => c.prop)).toEqual(['name', 'salary'])
   })
 
   it('ProDialog validates built-in form and handles async onConfirm', async () => {
@@ -119,5 +180,35 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     await nextTick()
     expect(document.body.textContent).toContain('命令式抽屉')
     expect(drawerPromise).toBeInstanceOf(Promise)
+
+    // Declarative ProDrawer form validation + confirm + cancel
+    const onDrawerConfirm = vi.fn(async (values?: Record<string, any>) => values)
+    const drawerWrapper = mount(ProDrawer, {
+      props: {
+        modelValue: true,
+        title: '配置抽屉',
+        appendToBody: false,
+        formSchemas: [{ prop: 'title', label: '标题', required: true }],
+        initialValues: { title: '工单A' },
+        onConfirm: onDrawerConfirm,
+      },
+    })
+    await nextTick()
+    await (drawerWrapper.vm as any).confirm()
+    expect(onDrawerConfirm).toHaveBeenCalledWith({ title: '工单A' })
+    expect(drawerWrapper.emitted('update:modelValue')?.pop()).toEqual([false])
+
+    // useProDialog / useProDrawer hook capture inside component setup
+    let dialogHook!: ReturnType<typeof useProDialog>
+    let drawerHook!: ReturnType<typeof useProDrawer>
+    mount({
+      setup() {
+        dialogHook = useProDialog()
+        drawerHook = useProDrawer()
+        return () => null
+      },
+    })
+    expect(typeof dialogHook.open).toBe('function')
+    expect(typeof drawerHook.open).toBe('function')
   })
 })

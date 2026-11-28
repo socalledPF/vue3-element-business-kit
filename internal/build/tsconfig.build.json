@@ -19,6 +19,7 @@
     "../../packages/ui/src/**/*.ts"
   ],
   "exclude": [
+    "../../packages/**/__tests__/**",
     "**/__tests__/**"
   ]
 }

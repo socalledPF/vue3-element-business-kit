@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { gzipSync } from 'node:zlib'
 import vue from '@vitejs/plugin-vue'
 import fg from 'fast-glob'
 import * as sass from 'sass'
@@ -51,6 +52,7 @@ const COMPONENT_NAMES = [
   'ProActionBar',
   'ProUpload',
   'ProForm',
+  'ProFormList',
   'SchemaForm',
   'ProSearch',
   'ProDescriptions',
@@ -316,6 +318,45 @@ export {}
   await writeFile(resolve(uiDir, 'global.d.ts'), globalDts, 'utf8')
 }
 
+interface BundleBudgetRule {
+  relPath: string
+  maxGzipKb: number
+}
+
+const BUNDLE_BUDGETS: BundleBudgetRule[] = [
+  { relPath: 'es/index.mjs', maxGzipKb: 60 },
+  { relPath: 'dist/index.full.mjs', maxGzipKb: 45 },
+  { relPath: 'dist/index.full.umd.js', maxGzipKb: 45 },
+  { relPath: 'dist/index.css', maxGzipKb: 8 },
+]
+
+async function checkBundleBudgets() {
+  const violations: string[] = []
+  console.log('[vebk/build] Bundle size & gzip budget report:')
+
+  for (const rule of BUNDLE_BUDGETS) {
+    const absPath = resolve(uiDir, rule.relPath)
+    const buf = await readFile(absPath)
+    const rawKb = buf.byteLength / 1024
+    const gzipKb = gzipSync(buf, { level: 9 }).byteLength / 1024
+    const passed = gzipKb <= rule.maxGzipKb
+    const status = passed ? 'OK' : 'EXCEEDED'
+
+    console.log(
+      `  ${status.padEnd(8)} ${rule.relPath.padEnd(26)} raw: ${rawKb.toFixed(2).padStart(7)} kB | gzip: ${gzipKb.toFixed(2).padStart(6)} kB / ${rule.maxGzipKb} kB`,
+    )
+    if (!passed) {
+      violations.push(
+        `${rule.relPath} gzip size (${gzipKb.toFixed(2)} kB) exceeds budget (${rule.maxGzipKb} kB)`,
+      )
+    }
+  }
+
+  if (violations.length > 0) {
+    throw new Error(`Bundle size budget exceeded:\n- ${violations.join('\n- ')}`)
+  }
+}
+
 async function run() {
   const start = Date.now()
   console.log('[vebk/build] Cleaning previous outputs...')
@@ -332,6 +373,8 @@ async function run() {
 
   console.log('[vebk/build] Generating TypeScript declarations & Volar global.d.ts...')
   await buildTypes()
+
+  await checkBundleBudgets()
 
   const elapsed = ((Date.now() - start) / 1000).toFixed(2)
   console.log(`[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')}`)

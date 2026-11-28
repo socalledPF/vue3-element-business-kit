@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, reactive, ref, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
@@ -9,6 +9,7 @@ import {
   ElDropdownItem,
   ElDropdownMenu,
   ElIcon,
+  ElMessage,
   ElPagination,
   ElPopover,
   ElTable,
@@ -19,6 +20,7 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  Download,
   FullScreen,
   Operation,
   Refresh,
@@ -26,13 +28,23 @@ import {
 } from '@element-plus/icons-vue'
 import { useGlobalConfig, useLocale, useNamespace, useTable } from '@vebk/hooks'
 import type { ComponentSize, Recordable } from '@vebk/utils'
-import { getByPath } from '@vebk/utils'
+import {
+  deepClone,
+  downloadCsv,
+  formatDate,
+  formatMoney,
+  formatPercent,
+  getByPath,
+  isEmptyValue,
+  setByPath,
+} from '@vebk/utils'
 import { ProActionBar } from '../action-bar'
 import type { ProActionItem } from '../action-bar/types'
+import ProFormField from '../form/ProFormField.vue'
 import type { ProFormSchema, ProFormValueType } from '../form/types'
 import { ProSearch } from '../search'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
-import type { ProTableColumn, ProTableProps } from './types'
+import type { ProTableColumn, ProTableEditableConfig, ProTableProps } from './types'
 
 defineOptions({
   name: 'ProTable',
@@ -68,6 +80,10 @@ const props = withDefaults(defineProps<ProTableProps>(), {
   stripe: false,
   selection: false,
   showIndex: false,
+  showExpand: false,
+  defaultExpandAll: false,
+  showSummary: false,
+  exportable: false,
 })
 
 const emit = defineEmits<{
@@ -76,6 +92,9 @@ const emit = defineEmits<{
   (e: 'load-error', error: Error): void
   (e: 'search', params: Recordable): void
   (e: 'reset'): void
+  (e: 'row-save', row: any, index: number, changes: Recordable): void
+  (e: 'row-cancel-edit', row: any, index: number): void
+  (e: 'export', payload: { rows: any[]; params: Recordable }): void
 }>()
 
 const ns = useNamespace('pro-table')
@@ -87,13 +106,41 @@ const searchRef = ref<InstanceType<typeof ProSearch>>()
 const density = ref<ComponentSize>(props.defaultSize ?? globalConfig.value.size ?? 'default')
 const isFullscreen = ref(false)
 const selectedRows = ref<Recordable[]>([])
+const exporting = ref(false)
+
+// Inline editing state
+const editingMap = reactive<Record<string, Recordable>>({})
+const savingMap = reactive<Record<string, boolean>>({})
+const cellErrorMap = reactive<Record<string, Record<string, string>>>({})
+
+const editableConfig = computed<ProTableEditableConfig | null>(() => {
+  if (!props.editable) return null
+  if (props.editable === true) {
+    return { mode: 'single', autoEditActions: true }
+  }
+  return {
+    mode: props.editable.mode ?? 'single',
+    autoEditActions: props.editable.autoEditActions ?? true,
+    onSave: props.editable.onSave,
+    onCancel: props.editable.onCancel,
+  }
+})
 
 const toolbarOptions = computed(() => ({
   refresh: props.toolbar?.refresh ?? true,
   density: props.toolbar?.density ?? true,
   columnSetting: props.toolbar?.columnSetting ?? true,
   fullscreen: props.toolbar?.fullscreen ?? true,
+  export: props.toolbar?.export ?? Boolean(props.exportable || props.exportConfig),
 }))
+
+const resolvedReserveSelection = computed(() => {
+  if (props.reserveSelection !== undefined) return props.reserveSelection
+  return Boolean(props.rowKey)
+})
+
+const hasColumnSummary = computed(() => props.columns.some((col) => Boolean(col.summary)))
+const resolvedShowSummary = computed(() => Boolean(props.showSummary || hasColumnSummary.value))
 
 // Derive search schemas from columns or explicit searchSchemas prop
 const resolvedSearchSchemas = computed<ProFormSchema[]>(() => {
@@ -159,6 +206,174 @@ const {
   onLoadSuccess: (list, count) => emit('load-success', list, count),
   onLoadError: (err) => emit('load-error', err),
 })
+
+// Row key resolution
+function resolveRowKey(row: Recordable, index = 0): string {
+  if (typeof props.rowKey === 'function') {
+    return String(props.rowKey(row))
+  }
+  if (typeof props.rowKey === 'string') {
+    const val = getByPath(row, props.rowKey)
+    if (val !== undefined && val !== null) return String(val)
+  }
+  if (row?.id !== undefined && row?.id !== null) return String(row.id)
+  if (row?.key !== undefined && row?.key !== null) return String(row.key)
+  return `__row_${index}`
+}
+
+function isEditing(row: Recordable, index = 0): boolean {
+  return Boolean(editingMap[resolveRowKey(row, index)])
+}
+
+function isColumnEditable(col: ProTableColumn, row: Recordable, index: number): boolean {
+  if (!col.prop || !col.editable) return false
+  if (typeof col.editable === 'function') return col.editable(row, index)
+  return true
+}
+
+function buildEditFieldSchema(col: ProTableColumn): ProFormSchema {
+  const override = typeof col.editable === 'object' ? col.editable : {}
+  let defaultValueType: ProFormValueType = 'input'
+  if (col.dictType || col.dictOptions) {
+    defaultValueType = 'select'
+  } else if (col.valueType === 'money' || col.valueType === 'percent') {
+    defaultValueType = 'number'
+  } else if (col.valueType === 'date') {
+    defaultValueType = 'date'
+  } else if (col.valueType === 'datetime') {
+    defaultValueType = 'datetime'
+  }
+
+  return {
+    prop: col.prop ?? '',
+    label: col.label,
+    valueType: override.valueType ?? defaultValueType,
+    dictType: override.dictType ?? col.dictType,
+    options:
+      override.options ??
+      col.dictOptions?.map((item) => ({
+        label: item.label,
+        value: item.value,
+        disabled: item.disabled,
+      })),
+    clearable: false,
+    ...override,
+  }
+}
+
+function startEdit(row: Recordable, index = 0): boolean {
+  const key = resolveRowKey(row, index)
+  if (editingMap[key]) return true
+
+  const mode = editableConfig.value?.mode ?? 'single'
+  if (mode === 'single' && Object.keys(editingMap).length > 0) {
+    ElMessage.warning(t('proTable.singleEditTip'))
+    return false
+  }
+
+  editingMap[key] = deepClone(row)
+  cellErrorMap[key] = {}
+  return true
+}
+
+function cancelEdit(row: Recordable, index = 0): void {
+  const key = resolveRowKey(row, index)
+  delete editingMap[key]
+  delete cellErrorMap[key]
+  delete savingMap[key]
+  editableConfig.value?.onCancel?.(row, index)
+  emit('row-cancel-edit', row, index)
+}
+
+function updateEditCell(row: Recordable, index: number, prop: string, val: any) {
+  const key = resolveRowKey(row, index)
+  const draft = editingMap[key]
+  if (!draft) return
+  setByPath(draft, prop, val)
+  if (cellErrorMap[key]?.[prop]) {
+    delete cellErrorMap[key][prop]
+  }
+}
+
+function validateEditRow(row: Recordable, index: number): boolean {
+  const key = resolveRowKey(row, index)
+  const draft = editingMap[key]
+  if (!draft) return true
+
+  const errors: Record<string, string> = {}
+  for (const col of visibleColumns.value) {
+    if (!col.prop || !isColumnEditable(col, draft, index)) continue
+    const schema = buildEditFieldSchema(col)
+    const val = getByPath(draft, col.prop)
+    const isRequired =
+      typeof schema.required === 'function' ? schema.required(draft) : Boolean(schema.required)
+
+    if (isRequired && isEmptyValue(val, { emptyArrayIsEmpty: true })) {
+      errors[col.prop] = t('proForm.requiredInput', { label: col.label ?? col.prop })
+      continue
+    }
+
+    if (schema.rules?.length) {
+      for (const rule of schema.rules) {
+        if (rule.required && isEmptyValue(val, { emptyArrayIsEmpty: true })) {
+          errors[col.prop] =
+            typeof rule.message === 'string'
+              ? rule.message
+              : t('proForm.requiredInput', { label: col.label ?? col.prop })
+          break
+        }
+        if (rule.pattern && val !== undefined && val !== null && val !== '') {
+          const regex = rule.pattern instanceof RegExp ? rule.pattern : new RegExp(rule.pattern)
+          if (!regex.test(String(val))) {
+            errors[col.prop] =
+              typeof rule.message === 'string'
+                ? rule.message
+                : t('proForm.requiredInput', { label: col.label ?? col.prop })
+            break
+          }
+        }
+      }
+    }
+  }
+
+  cellErrorMap[key] = errors
+  return Object.keys(errors).length === 0
+}
+
+async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
+  const key = resolveRowKey(row, index)
+  const draft = editingMap[key]
+  if (!draft || savingMap[key]) return false
+
+  if (!validateEditRow(row, index)) {
+    return false
+  }
+
+  const changes: Recordable = {}
+  for (const col of visibleColumns.value) {
+    if (!col.prop || !isColumnEditable(col, draft, index)) continue
+    const nextVal = getByPath(draft, col.prop)
+    const prevVal = getByPath(row, col.prop)
+    if (nextVal !== prevVal) {
+      changes[col.prop] = nextVal
+    }
+  }
+
+  savingMap[key] = true
+  try {
+    const res = await editableConfig.value?.onSave?.(draft, index, changes)
+    if (res === false) {
+      return false
+    }
+    Object.assign(row, deepClone(draft))
+    delete editingMap[key]
+    delete cellErrorMap[key]
+    emit('row-save', row, index, changes)
+    return true
+  } finally {
+    savingMap[key] = false
+  }
+}
 
 // Column settings with optional localStorage persistence
 interface ColumnStateItem {
@@ -268,6 +483,10 @@ const visibleColumns = computed(() =>
     })),
 )
 
+const hasLeftFixedColumn = computed(() =>
+  visibleColumns.value.some((col) => col.fixed === true || col.fixed === 'left'),
+)
+
 function toggleColumnVisible(key: string, visible: boolean) {
   const target = columnStates.value.find((s) => s.key === key)
   if (target) {
@@ -337,8 +556,162 @@ function getCellValue(row: Recordable, col: ProTableColumn, index: number): any 
 }
 
 function resolveRowActions(col: ProTableColumn, row: Recordable, index: number): ProActionItem[] {
+  const key = resolveRowKey(row, index)
+  if (editableConfig.value?.autoEditActions !== false && editingMap[key]) {
+    return [
+      {
+        key: '__vebk_save',
+        label: t('proTable.save'),
+        type: 'primary',
+        loading: Boolean(savingMap[key]),
+        onClick: async () => {
+          await saveEdit(row, index)
+        },
+      },
+      {
+        key: '__vebk_cancel',
+        label: t('proTable.cancelEdit'),
+        type: 'info',
+        disabled: Boolean(savingMap[key]),
+        onClick: () => {
+          cancelEdit(row, index)
+        },
+      },
+    ]
+  }
   if (!col.actions) return []
   return typeof col.actions === 'function' ? col.actions(row, index) : col.actions
+}
+
+// Summary calculation
+function formatSummaryValue(col: ProTableColumn, value: number): string {
+  if (col.valueType === 'money') {
+    return formatMoney(value, col.moneyOptions)
+  }
+  if (col.valueType === 'percent') {
+    return formatPercent(value, col.percentOptions)
+  }
+  return Number.isInteger(value) ? String(value) : value.toFixed(2)
+}
+
+function defaultSummaryMethod(param: { columns: any[]; data: Recordable[] }): string[] {
+  const { columns, data } = param
+  const sums: string[] = []
+  let labeled = false
+
+  columns.forEach((elCol, idx) => {
+    if (elCol.type === 'selection' || elCol.type === 'expand') {
+      sums[idx] = ''
+      return
+    }
+    if (!labeled) {
+      labeled = true
+      sums[idx] = props.sumText ?? t('proTable.summary')
+      return
+    }
+    const schema = visibleColumns.value.find((c) => c.prop && c.prop === elCol.property)
+    if (!schema || !schema.summary) {
+      sums[idx] = ''
+      return
+    }
+
+    const numericValues = data
+      .map((row) => Number(getByPath(row, schema.prop!)))
+      .filter((num) => Number.isFinite(num))
+
+    if (typeof schema.summary === 'function') {
+      sums[idx] = String(schema.summary(numericValues, data))
+      return
+    }
+    if (schema.summary === 'count') {
+      sums[idx] = String(data.length)
+      return
+    }
+    if (!numericValues.length) {
+      sums[idx] = globalConfig.value.emptyText ?? '-'
+      return
+    }
+    const totalVal = numericValues.reduce((acc, n) => acc + n, 0)
+    if (schema.summary === 'avg') {
+      sums[idx] = formatSummaryValue(schema, totalVal / numericValues.length)
+      return
+    }
+    sums[idx] = formatSummaryValue(schema, totalVal)
+  })
+
+  return sums
+}
+
+const resolvedSummaryMethod = computed(() => {
+  if (props.summaryMethod) return props.summaryMethod
+  if (resolvedShowSummary.value) return defaultSummaryMethod
+  return undefined
+})
+
+// Pluggable export (CSV fallback or custom adapter)
+function formatExportCell(row: Recordable, col: ProTableColumn, index: number): string {
+  const val = getCellValue(row, col, index)
+  if (isEmptyValue(val, { emptyArrayIsEmpty: true })) return ''
+  if (col.valueType === 'dict' && col.dictOptions?.length) {
+    const found = col.dictOptions.find((d) => String(d.value) === String(val))
+    return found ? found.label : String(val)
+  }
+  if (col.valueType === 'money') {
+    return formatMoney(val, col.moneyOptions)
+  }
+  if (col.valueType === 'percent') {
+    return formatPercent(val, col.percentOptions)
+  }
+  if (col.valueType === 'date') {
+    return formatDate(val, col.dateFormat ?? 'YYYY-MM-DD', '')
+  }
+  if (col.valueType === 'datetime') {
+    return formatDate(val, col.dateFormat ?? 'YYYY-MM-DD HH:mm:ss', '')
+  }
+  return String(val)
+}
+
+async function exportData(): Promise<void> {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    const cfg = props.exportConfig
+    const params = getSearchParams()
+    const selectionList = getSelectionRows()
+    const targetRows =
+      cfg?.selectedOnly && selectionList.length > 0 ? selectionList : tableData.value
+
+    if (cfg?.request) {
+      await cfg.request(params, selectionList)
+      emit('export', { rows: targetRows, params })
+      return
+    }
+
+    const exportCols = visibleColumns.value.filter((col) => {
+      if (col.hideInExport || col.valueType === 'action' || col.actions) return false
+      if (col.type === 'selection' || col.type === 'index' || col.type === 'expand') return false
+      if (!col.prop) return false
+      if (cfg?.columns?.length && !cfg.columns.includes(col.prop)) return false
+      return true
+    })
+
+    if (cfg?.customExport) {
+      await cfg.customExport(targetRows, exportCols)
+      emit('export', { rows: targetRows, params })
+      return
+    }
+
+    const headers = exportCols.map((c) => c.label ?? c.prop ?? '')
+    const rows = targetRows.map((row, idx) =>
+      exportCols.map((col) => formatExportCell(row, col, idx)),
+    )
+    const filename = cfg?.filename ?? props.title ?? 'table-export'
+    downloadCsv(filename, headers, rows)
+    ElMessage.success(t('proTable.exportSuccess'))
+    emit('export', { rows: targetRows, params })
+  } finally {
+    exporting.value = false
+  }
 }
 
 function getSearchParams(): Recordable {
@@ -368,6 +741,11 @@ defineExpose({
   clearSelection,
   getSearchParams,
   setSearchParams,
+  startEdit,
+  cancelEdit,
+  saveEdit,
+  isEditing,
+  exportData,
   tableRef,
   searchRef,
   data: tableData,
@@ -412,6 +790,7 @@ defineExpose({
 
           <div
             v-if="
+              toolbarOptions.export ||
               toolbarOptions.refresh ||
               toolbarOptions.density ||
               toolbarOptions.columnSetting ||
@@ -419,6 +798,18 @@ defineExpose({
             "
             :class="ns.e('tools')"
           >
+            <ElTooltip v-if="toolbarOptions.export" :content="t('proTable.export')" placement="top">
+              <button
+                type="button"
+                :class="ns.e('tool-btn')"
+                :disabled="exporting"
+                :aria-label="t('proTable.export')"
+                @click="exportData()"
+              >
+                <ElIcon :size="16"><Download /></ElIcon>
+              </button>
+            </ElTooltip>
+
             <ElTooltip v-if="toolbarOptions.refresh" :content="t('proTable.refresh')" placement="top">
               <button
                 type="button"
@@ -577,28 +968,69 @@ defineExpose({
         :size="density"
         :border="props.border"
         :stripe="props.stripe"
+        :tree-props="props.treeProps"
+        :lazy="props.lazy"
+        :load="props.load"
+        :default-expand-all="props.defaultExpandAll"
+        :expand-row-keys="(props.expandRowKeys as any)"
+        :show-summary="resolvedShowSummary"
+        :sum-text="props.sumText ?? t('proTable.summary')"
+        :summary-method="resolvedSummaryMethod"
         :empty-text="props.emptyText ?? t('common.empty')"
         v-bind="props.tableProps"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
       >
-        <ElTableColumn v-if="props.selection" type="selection" width="48" align="center" />
+        <ElTableColumn
+          v-if="props.showExpand || $slots.expand"
+          type="expand"
+          width="44"
+          :fixed="hasLeftFixedColumn ? 'left' : undefined"
+        >
+          <template #default="expandScope">
+            <slot name="expand" :row="expandScope.row" :index="expandScope.$index" />
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn
+          v-if="props.selection"
+          type="selection"
+          width="48"
+          align="center"
+          :fixed="hasLeftFixedColumn ? 'left' : undefined"
+          :reserve-selection="resolvedReserveSelection"
+        />
+
         <ElTableColumn
           v-if="props.showIndex"
           type="index"
           :label="t('proTable.index')"
           width="60"
           align="center"
+          :fixed="hasLeftFixedColumn ? 'left' : undefined"
         />
 
         <template v-for="col in visibleColumns" :key="col._key">
           <ElTableColumn
-            v-if="col.type === 'selection' || col.type === 'index'"
+            v-if="col.type === 'expand'"
+            type="expand"
+            :width="col.width ?? 44"
+            :fixed="col.fixed"
+            v-bind="col.columnProps"
+          >
+            <template #default="expandScope">
+              <slot name="expand" :row="expandScope.row" :index="expandScope.$index" />
+            </template>
+          </ElTableColumn>
+
+          <ElTableColumn
+            v-else-if="col.type === 'selection' || col.type === 'index'"
             :type="col.type"
             :label="col.label"
             :width="col.width"
             :fixed="col.fixed"
             :align="col.align ?? 'center'"
+            :reserve-selection="col.type === 'selection' ? resolvedReserveSelection : undefined"
             v-bind="col.columnProps"
           />
 
@@ -615,7 +1047,11 @@ defineExpose({
             :sortable="col.sortable"
             :show-overflow-tooltip="
               col.showOverflowTooltip ??
-              (col.valueType !== 'action' && col.valueType !== 'dict' && !col.copyable && !col.desensitize)
+              (!col.editable &&
+                col.valueType !== 'action' &&
+                col.valueType !== 'dict' &&
+                !col.copyable &&
+                !col.desensitize)
             "
             v-bind="col.columnProps"
           >
@@ -631,13 +1067,41 @@ defineExpose({
             </template>
 
             <template #default="scope">
+              <div
+                v-if="
+                  col.prop &&
+                  isEditing(scope.row, scope.$index) &&
+                  isColumnEditable(col, editingMap[resolveRowKey(scope.row, scope.$index)], scope.$index)
+                "
+                :class="[
+                  ns.e('edit-cell'),
+                  ns.is('error', Boolean(cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop])),
+                ]"
+              >
+                <ProFormField
+                  :schema="buildEditFieldSchema(col)"
+                  :model="editingMap[resolveRowKey(scope.row, scope.$index)]"
+                  :model-value="getByPath(editingMap[resolveRowKey(scope.row, scope.$index)], col.prop)"
+                  :disabled="Boolean(savingMap[resolveRowKey(scope.row, scope.$index)])"
+                  @update:model-value="(val) => updateEditCell(scope.row, scope.$index, col.prop!, val)"
+                  @enter="saveEdit(scope.row, scope.$index)"
+                />
+                <div
+                  v-if="cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop]"
+                  :class="ns.e('edit-error')"
+                >
+                  {{ cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop] }}
+                </div>
+              </div>
+
               <slot
-                v-if="col.slot || (col.prop && $slots[`cell-${col.prop}`])"
+                v-else-if="col.slot || (col.prop && $slots[`cell-${col.prop}`])"
                 :name="col.slot ?? `cell-${col.prop}`"
                 :row="scope.row"
                 :index="scope.$index"
                 :value="getCellValue(scope.row, col, scope.$index)"
                 :column="col"
+                :editing="isEditing(scope.row, scope.$index)"
               />
 
               <RenderVNode

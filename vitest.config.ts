@@ -50,6 +50,10 @@ export default defineConfig({
         'packages/resolver/src/**/*.ts',
       ],
       exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts'],
+      thresholds: {
+        statements: 80,
+        lines: 80,
+      },
     },
   },
 })

@@ -115,21 +115,30 @@ const tableColumns: ProTableColumn<UserRecord>[] = [
     valueType: 'link',
     onLinkClick: (row) => openUserDetail(row),
   },
-  { prop: 'department', label: '部门', minWidth: 120, valueType: 'dict', dictType: 'department', search: true },
+  { prop: 'department', label: '部门', minWidth: 120, valueType: 'dict', dictType: 'department', search: true, editable: true },
   { prop: 'role', label: '角色', minWidth: 120, valueType: 'dict', dictType: 'role_type', search: true },
-  { prop: 'status', label: '状态', width: 110, valueType: 'dict', dictType: 'user_status', dictMode: 'dot', search: true },
+  { prop: 'status', label: '状态', width: 110, valueType: 'dict', dictType: 'user_status', dictMode: 'dot', search: true, editable: true },
   { prop: 'phone', label: '手机号', width: 155, desensitize: 'phone', copyable: true },
-  { prop: 'salary', label: '月薪', width: 130, valueType: 'money', sortable: 'custom', align: 'right' },
-  { prop: 'kpiRate', label: '绩效达标', width: 110, valueType: 'percent', align: 'right' },
+  { prop: 'salary', label: '月薪', width: 140, valueType: 'money', sortable: 'custom', align: 'right', editable: true, summary: 'sum' },
+  { prop: 'kpiRate', label: '绩效达标', width: 110, valueType: 'percent', align: 'right', summary: 'avg' },
   { prop: 'createdAt', label: '入职时间', width: 165, valueType: 'datetime' },
   {
     prop: 'actions',
     label: '操作',
-    width: 210,
+    width: 230,
     fixed: 'right',
     valueType: 'action',
     actionMaxVisible: 2,
-    actions: (row) => [
+    actions: (row, index) => [
+      {
+        key: 'inline-edit',
+        label: '行内编辑',
+        icon: Edit,
+        permission: 'user:edit',
+        onClick: () => {
+          tableRef.value?.startEdit(row, index)
+        },
+      },
       {
         key: 'view',
         label: '详情',
@@ -139,7 +148,7 @@ const tableColumns: ProTableColumn<UserRecord>[] = [
       },
       {
         key: 'edit',
-        label: '编辑',
+        label: '弹窗编辑',
         icon: Edit,
         permission: 'user:edit',
         onClick: () => {
@@ -268,6 +277,40 @@ const labFormSchemas: ProFormSchema[] = [
         ? { startDate: val[0], endDate: val[1] }
         : { startDate: null, endDate: null },
   },
+  {
+    prop: 'ownerPhone',
+    label: '负责人手机',
+    defaultValue: '13810204100',
+    desensitize: 'phone',
+    tooltip: '切换到只读预览时自动脱敏，支持小眼睛明文切换',
+  },
+  {
+    prop: 'internalBudget',
+    label: '内部审批预算',
+    valueType: 'number',
+    defaultValue: 100000,
+    permission: 'user:delete',
+    tooltip: '字段级权限演示：仅管理员角色可见',
+  },
+  { prop: 'g_list', label: '里程碑拆解 (ProFormList)', valueType: 'group' },
+  {
+    prop: 'milestones',
+    label: '里程碑',
+    valueType: 'list',
+    colSpan: 24,
+    defaultValue: [{ name: '需求评审', owner: '林致远', days: 5 }],
+    itemSchemas: [
+      { prop: 'name', label: '阶段', required: true },
+      { prop: 'owner', label: '负责人', required: true },
+      { prop: 'days', label: '人天', valueType: 'number', defaultValue: 3 },
+    ],
+    fieldProps: {
+      min: 1,
+      max: 5,
+      itemTitle: '阶段',
+      creatorButtonText: '新增里程碑阶段',
+    },
+  },
   { prop: 'g2', label: '附件资料', valueType: 'group' },
   {
     prop: 'attachments',
@@ -339,15 +382,33 @@ function handleLabSubmit(values: Record<string, any>) {
             <ProTable
               ref="tableRef"
               title="企业员工花名册"
-              subtitle="支持列配置持久化、密度切换、脱敏复制与权限操作栏"
+              subtitle="支持行内编辑、展开子表、自动汇总、CSV 导出、列持久化与权限操作栏"
               row-key="id"
               :columns="tableColumns"
               :request="mockFetchUsers"
               :pagination="{ pageSize: 8, pageSizes: [8, 15, 30] }"
+              :editable="{
+                mode: 'single',
+                onSave: async (row) => {
+                  await mockSaveUser(row, row.id)
+                  ElMessage.success(`行内保存成功：${row.name}`)
+                },
+              }"
               selection
+              reserve-selection
               show-index
+              show-expand
+              exportable
+              :export-config="{ filename: 'enterprise-staff' }"
               persistence-key="playground-user-table"
             >
+              <template #expand="{ row }">
+                <div style="padding: 8px 20px; font-size: 13px; color: var(--el-text-color-regular)">
+                  <strong>邮箱：</strong>{{ row.email }} &nbsp;|&nbsp;
+                  <strong>备注：</strong>{{ row.remark || '暂无备注' }}
+                </div>
+              </template>
+
               <template #toolbar-right>
                 <ElButton
                   v-permission="'user:create'"
@@ -406,6 +467,7 @@ function handleLabSubmit(values: Record<string, any>) {
                   :schemas="labFormSchemas"
                   :columns="2"
                   :readonly="labFormReadonly"
+                  draft-key="playground-lab-form"
                   show-footer
                   @submit="handleLabSubmit"
                 />

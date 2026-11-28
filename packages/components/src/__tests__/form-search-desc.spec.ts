@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { ProDescriptions, ProForm, ProSearch } from '../index'
+import { ProConfigProvider, ProDescriptions, ProForm, ProFormList, ProSearch } from '../index'
 import type { ProFormSchema } from '../form/types'
 
 describe('ProForm, ProSearch, and ProDescriptions', () => {
@@ -193,5 +193,113 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     const eyeBtn = wrapper.find('button[aria-label="查看明文"]')
     await eyeBtn.trigger('click')
     expect(wrapper.text()).toContain('13812348000')
+  })
+
+  it('ProFormList supports add, copy, reorder, remove, min/max and integrates with ProForm', async () => {
+    window.localStorage.clear()
+    const wrapper = mount(ProFormList, {
+      props: {
+        modelValue: [{ name: '阶段一', owner: 'Alice' }],
+        min: 1,
+        max: 2,
+        schemas: [
+          { prop: 'name', label: '名称', required: true },
+          { prop: 'owner', label: '负责人' },
+        ],
+      },
+    })
+
+    // Cannot remove when at min=1
+    const vm = wrapper.vm as any
+    vm.remove(0)
+    expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+
+    // Add item -> reaches max=2
+    vm.add()
+    const afterAdd = wrapper.emitted('update:modelValue')?.[0]?.[0] as any[]
+    expect(afterAdd).toHaveLength(2)
+    await wrapper.setProps({ modelValue: afterAdd })
+
+    // Move item down -> swaps order
+    vm.move(0, 1)
+    const afterMove = wrapper.emitted('update:modelValue')?.[1]?.[0] as any[]
+    expect(afterMove[1].name).toBe('阶段一')
+
+    // ProForm field-level permission + readonly desensitize + draft restore
+    window.localStorage.setItem(
+      'vebk:form-draft:test-v02-draft',
+      JSON.stringify({
+        data: { phone: '13987654321' },
+        updatedAt: Date.now(),
+        expiresAt: Date.now() + 60000,
+      }),
+    )
+
+    const formWrapper = mount({
+      render() {
+        return h(
+          ProConfigProvider,
+          {
+            useElConfigProvider: false,
+            permission: {
+              hasPermission: (code) => code !== 'secret:field',
+            },
+          },
+          {
+            default: () =>
+              h(ProForm, {
+                draftKey: 'test-v02-draft',
+                readonly: false,
+                initialValues: { phone: '13800001111', secretBudget: '99999' },
+                schemas: [
+                  { prop: 'phone', label: '联系电话', desensitize: 'phone' },
+                  { prop: 'secretBudget', label: '机密预算', permission: 'secret:field' },
+                ],
+              }),
+          },
+        )
+      },
+    })
+
+    expect(formWrapper.text()).toContain('检测到本地暂存草稿')
+    expect(formWrapper.text()).not.toContain('机密预算')
+    const restoreBtn = formWrapper.findAll('button').find((b) => b.text().includes('恢复草稿'))!
+    await restoreBtn.trigger('click')
+    await nextTick()
+    expect(formWrapper.text()).not.toContain('检测到本地暂存草稿')
+
+    // Render broad field valueTypes (textarea, number, radio, checkbox, switch, date, slider, rate, group, divider)
+    const kitchenSink = mount(ProForm, {
+      props: {
+        showFooter: true,
+        initialValues: {
+          bio: 'hello',
+          age: 28,
+          gender: 'm',
+          tags: ['a'],
+          enabled: true,
+          birth: '2026-01-01',
+          score: 50,
+          rating: 4,
+        },
+        schemas: [
+          { prop: 'g1', label: '分组一', valueType: 'group' },
+          { prop: 'bio', label: '简介', valueType: 'textarea' },
+          { prop: 'age', label: '年龄', valueType: 'number' },
+          { prop: 'gender', label: '性别', valueType: 'radio', options: [{ label: '男', value: 'm' }] },
+          { prop: 'tags', label: '标签', valueType: 'checkbox', options: [{ label: 'A', value: 'a' }] },
+          { prop: 'enabled', label: '启用', valueType: 'switch' },
+          { prop: 'birth', label: '生日', valueType: 'date' },
+          { prop: 'score', label: '评分', valueType: 'slider' },
+          { prop: 'rating', label: '星级', valueType: 'rate' },
+          { prop: 'd1', label: '分割线', valueType: 'divider' },
+        ],
+      },
+    })
+    expect(kitchenSink.text()).toContain('分组一')
+    expect(kitchenSink.text()).toContain('分割线')
+    await kitchenSink.setProps({ readonly: true })
+    expect(kitchenSink.text()).toContain('是')
+    expect(kitchenSink.text()).toContain('男')
   })
 })

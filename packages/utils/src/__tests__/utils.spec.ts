@@ -1,16 +1,26 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { createApp, defineComponent } from 'vue'
 import {
+  buildCsvContent,
+  copyToClipboard,
   deepClone,
   deepMerge,
   desensitizeValue,
+  downloadCsv,
+  escapeCsvCell,
   formatDate,
   formatMoney,
   formatPercent,
   getByPath,
+  getInstalledAppContext,
+  makeInstaller,
   omitEmpty,
   setByPath,
   toKebabCase,
   toPascalCase,
+  withInstall,
+  withInstallDirective,
+  withInstallFunction,
 } from '../index'
 
 describe('@vebk/utils', () => {
@@ -61,5 +71,38 @@ describe('@vebk/utils', () => {
     expect(omitEmpty({ a: '', b: null, c: [], d: 0 }, { removeEmptyArray: true })).toEqual({ d: 0 })
     expect(toKebabCase('ProActionBar')).toBe('pro-action-bar')
     expect(toPascalCase('pro-dict-tag')).toBe('ProDictTag')
+  })
+
+  it('builds RFC-4180 compliant CSV with UTF-8 BOM and triggers download', () => {
+    expect(escapeCsvCell('hello, "world"')).toBe('"hello, ""world"""')
+    expect(escapeCsvCell(null)).toBe('')
+    const csv = buildCsvContent(['姓名', '备注'], [['张三', '第一行\n第二行']])
+    expect(csv.startsWith('\uFEFF姓名,备注\r\n')).toBe(true)
+    expect(csv).toContain('"第一行\n第二行"')
+
+    const createObjSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+    const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    downloadCsv('report', ['A'], [[1]])
+    expect(createObjSpy).toHaveBeenCalledTimes(1)
+    expect(revokeSpy).toHaveBeenCalledWith('blob:mock')
+    createObjSpy.mockRestore()
+    revokeSpy.mockRestore()
+  })
+
+  it('copies text via clipboard fallback and installs components/functions/directives', async () => {
+    expect(await copyToClipboard('')).toBe(false)
+    ;(document as any).execCommand = vi.fn(() => true)
+    expect(await copyToClipboard('hello')).toBe(true)
+
+    const Dummy = withInstall(defineComponent({ name: 'DummyComp', template: '<div />' }))
+    const fn = withInstallFunction(() => 'ok', '$dummy')
+    const dir = withInstallDirective({ mounted() {} }, 'dummy')
+    const installer = makeInstaller([Dummy, fn], { dummy: dir })
+
+    const app = createApp(defineComponent({ template: '<div />' }))
+    app.use(installer)
+    app.use(installer) // idempotent
+    expect(getInstalledAppContext()).toBe(app._context)
+    expect(app.config.globalProperties.$dummy()).toBe('ok')
   })
 })

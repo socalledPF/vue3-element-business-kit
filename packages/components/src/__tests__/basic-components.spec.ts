@@ -112,7 +112,7 @@ describe('Basic components & v-permission', () => {
     expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
-  it('ProUpload validates file type & size and supports readonly mode', () => {
+  it('ProUpload validates file type & size, handles custom upload, and supports multiple modes', async () => {
     const wrapper = mount(ProUpload, {
       props: {
         modelValue: ['https://example.com/a.png', 'https://example.com/doc.pdf'],
@@ -123,6 +123,71 @@ describe('Basic components & v-permission', () => {
 
     expect(wrapper.find('img.vebk-pro-upload__readonly-thumb').exists()).toBe(true)
     expect(wrapper.find('a.vebk-pro-upload__readonly-link').text()).toBe('doc.pdf')
+
+    const customReq = vi.fn(async ({ file, onProgress }) => {
+      onProgress?.(100)
+      return { url: `https://cdn.example.com/${file.name}`, name: file.name }
+    })
+
+    const dragWrapper = mount(ProUpload, {
+      props: {
+        modelValue: 'https://example.com/init.png',
+        valueFormat: 'string',
+        listType: 'drag',
+        accept: '.png,image/*',
+        maxSize: 1,
+        limit: 2,
+        request: customReq,
+      },
+    })
+
+    const elUpload = dragWrapper.findComponent({ name: 'ElUpload' })
+    const beforeUpload = elUpload.props('beforeUpload') as (f: File) => boolean
+    const onExceed = elUpload.props('onExceed') as (files: File[]) => void
+    const httpRequest = elUpload.props('httpRequest') as (opt: any) => Promise<void>
+    const onSuccess = elUpload.props('onSuccess') as (res: any, file: any, list: any[]) => void
+
+    const badTypeFile = new File(['abc'], 'bad.exe', { type: 'application/octet-stream' })
+    expect(beforeUpload(badTypeFile)).toBe(false)
+    expect(dragWrapper.emitted('validation-error')?.[0]?.[0]).toMatchObject({ reason: 'type' })
+
+    const bigFile = new File([new Uint8Array(2 * 1024 * 1024)], 'huge.png', { type: 'image/png' })
+    expect(beforeUpload(bigFile)).toBe(false)
+    expect(dragWrapper.emitted('validation-error')?.[1]?.[0]).toMatchObject({ reason: 'size' })
+
+    const goodFile = new File(['ok'], 'good.png', { type: 'image/png' })
+    expect(beforeUpload(goodFile)).toBe(true)
+
+    onExceed([goodFile])
+    expect(dragWrapper.emitted('validation-error')?.[2]?.[0]).toMatchObject({ reason: 'limit' })
+
+    let uploadedRes: any
+    await httpRequest({
+      file: goodFile,
+      onProgress: vi.fn(),
+      onSuccess: (res: any) => {
+        uploadedRes = res
+      },
+      onError: vi.fn(),
+    })
+    expect(customReq).toHaveBeenCalledTimes(1)
+    expect(uploadedRes.url).toBe('https://cdn.example.com/good.png')
+
+    const uploadedFile = { uid: 99, name: 'good.png', url: '' }
+    onSuccess(uploadedRes, uploadedFile, [uploadedFile])
+    expect(dragWrapper.emitted('update:modelValue')?.pop()).toEqual([
+      'https://cdn.example.com/good.png',
+    ])
+
+    // Avatar mode rendering
+    const avatarWrapper = mount(ProUpload, {
+      props: {
+        modelValue: 'https://example.com/avatar.png',
+        valueFormat: 'string',
+        listType: 'avatar',
+      },
+    })
+    expect(avatarWrapper.find('img.vebk-pro-upload__avatar-img').exists()).toBe(true)
   })
 
   it('v-permission hides and restores DOM element reactively', async () => {

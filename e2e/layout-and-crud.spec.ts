@@ -1,0 +1,94 @@
+import { expect, test } from '@playwright/test'
+
+const VIEWPORTS = [
+  { name: 'narrow-390', width: 390, height: 844, expectedCols: 1 },
+  { name: 'split-640', width: 640, height: 900, expectedCols: 1 },
+  { name: 'docs-720', width: 720, height: 900, expectedCols: 2 },
+  { name: 'sidebar-1024', width: 1024, height: 900, expectedCols: 3 },
+  { name: 'wide-1440', width: 1440, height: 900, expectedCols: 4 },
+]
+
+test.describe('@vebk/ui layout & E2E regression', () => {
+  for (const vp of VIEWPORTS) {
+    test(`ProSearch aligns with ProTable card and keeps buttons single-line at ${vp.name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.goto('/')
+
+      const searchCard = page.locator('.vebk-pro-search--card').first()
+      const tableCard = page.locator('.vebk-pro-table__card').first()
+      await expect(searchCard).toBeVisible()
+      await expect(tableCard).toBeVisible()
+
+      // Wait for ResizeObserver column layout to settle
+      await page.waitForTimeout(150)
+
+      const searchBox = await searchCard.boundingBox()
+      const tableBox = await tableCard.boundingBox()
+      expect(searchBox).not.toBeNull()
+      expect(tableBox).not.toBeNull()
+
+      // Regression guard: search card must never overflow table card width
+      expect(Math.abs(searchBox!.width - tableBox!.width)).toBeLessThanOrEqual(2)
+
+      // Regression guard: ProSearch action buttons stay on a single horizontal row
+      const actionButtons = searchCard.locator('.vebk-pro-search__actions button')
+      const count = await actionButtons.count()
+      expect(count).toBeGreaterThanOrEqual(2)
+      const firstBtnBox = await actionButtons.nth(0).boundingBox()
+      const lastBtnBox = await actionButtons.nth(count - 1).boundingBox()
+      expect(Math.abs(firstBtnBox!.y - lastBtnBox!.y)).toBeLessThanOrEqual(6)
+
+      // Verify responsive CSS Grid column track count adapts to container width
+      const trackCount = await searchCard.locator('.vebk-pro-search__grid').evaluate((el) => {
+        const cols = window.getComputedStyle(el).gridTemplateColumns.trim()
+        return cols ? cols.split(/\s+/).length : 0
+      })
+      expect(trackCount).toBe(vp.expectedCols)
+    })
+  }
+
+  test('ProTable supports inline edit, expand sub-row, summary row, and dark mode', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    await expect(page.getByText('林致远')).toBeVisible()
+    // Summary row renders formatted currency sum
+    await expect(page.locator('.el-table__footer-wrapper')).toContainText('合计')
+
+    // Expand first row
+    await page.locator('.el-table__expand-icon').first().click()
+    await expect(page.locator('.el-table__expanded-cell').first()).toContainText('user1@vebk-enterprise.io')
+
+    // Inline edit flow
+    await page.getByRole('button', { name: '行内编辑' }).first().click()
+    await expect(page.getByRole('button', { name: '保存' }).first()).toBeVisible()
+    await page.getByRole('button', { name: '保存' }).first().click()
+    await expect(page.getByText(/行内保存成功/)).toBeVisible()
+
+    // Toggle dark mode
+    const darkSwitch = page.locator('.pg-controls .el-switch').last()
+    await darkSwitch.click()
+    await expect(page.locator('html')).toHaveClass(/dark/)
+  })
+
+  test('ProFormList and field-level permission react to role switch', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    await page.getByRole('tab', { name: /动态表单与上传实验室/ }).click()
+    await expect(page.getByText('内部审批预算')).toBeVisible()
+    await expect(page.getByText('阶段 #1')).toBeVisible()
+
+    // Add milestone row in ProFormList
+    await page.getByRole('button', { name: '新增里程碑阶段' }).click()
+    await expect(page.getByText('阶段 #2')).toBeVisible()
+
+    // Switch role to viewer -> admin-only field hides automatically
+    await page.locator('.pg-controls').getByText('访客').click()
+    await expect(page.getByText('内部审批预算')).toBeHidden()
+  })
+})

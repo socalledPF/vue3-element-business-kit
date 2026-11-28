@@ -38,6 +38,14 @@ export interface VebkLocale {
     clearSelection: string
     action: string
     index: string
+    export: string
+    exportSuccess: string
+    summary: string
+    edit: string
+    save: string
+    cancelEdit: string
+    saveSuccess: string
+    singleEditTip: string
   }
   proSearch: {
     search: string
@@ -52,6 +60,17 @@ export interface VebkLocale {
     selectPlaceholder: string
     submit: string
     reset: string
+    draftFound: string
+    restoreDraft: string
+    discardDraft: string
+  }
+  proFormList: {
+    add: string
+    copy: string
+    remove: string
+    moveUp: string
+    moveDown: string
+    empty: string
   }
   proDialog: {
     confirm: string

@@ -26,31 +26,31 @@
 | 阶段 | 状态 | 阶段主题 | 核心能力与工程交付 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
 | **`v0.1.0`** | ✅ 已完成 | 工程基线与 CRUD 基础套件 | 10 个核心 `Pro*` 组件、8 个无头 Hooks、`v-permission`、容器响应式 `ProSearch`、ESM/CJS/UMD/CSS/`.d.ts`/Volar 构建、`VebkResolver`、Vitest 27 用例、VitePress 交互文档与 Playground | 全链路构建与校验通过 |
-| **`v0.2.0`** | 🚧 下一阶段 | 质量防线 + 表格/表单核心深化 | Playwright 四档视口 E2E 回归、覆盖率与体积预算门禁；`ProTable` 行内编辑/树表与子表/导出适配器/跨页多选与汇总行；`ProFormList`、字段级权限脱敏与 `useFormDraft` | 核心包覆盖率 ≥ 80%；Playwright 真实浏览器回归全绿；复杂 CRUD 录入零样板 |
-| **`v0.3.0`** | 📋 规划中 | 高频通用控件 + 标准页面框架 | `ProSelect`（远程分页/虚拟列表）、`ProPageLayout` / `ProSplitLayout`、`ProFilterViews`（保存筛选视图）、`ProStepForm` / `ProTabForm`、`ProImport` 批量导入向导；私有 npm 源自动发版指引 | 标准列表/详情/导入页研发代码量降低 ≥ 50%；全量新组件配齐单测、E2E 与文档 |
+| **`v0.2.0`** | ✅ 已完成 | 质量防线 + 表格/表单核心深化 | Playwright 五档视口 E2E 回归、80%+ 覆盖率与 gzip 体积预算门禁；`ProTable` 行内编辑/树表与展开子表/CSV 与可插拔导出/跨页多选与汇总行；`ProFormList`、字段级权限脱敏与 `useFormDraft` | 核心包覆盖率 81.34% ≥ 80%；Playwright 真实浏览器 7/7 通过；体积预算全绿 |
+| **`v0.3.0`** | 🚧 下一阶段 | 高频通用控件 + 标准页面框架 | `ProSelect`（远程分页/虚拟列表）、`ProPageLayout` / `ProSplitLayout`、`ProFilterViews`（保存筛选视图）、`ProStepForm` / `ProTabForm`、`ProImport` 批量导入向导；私有 npm 源自动发版指引 | 标准列表/详情/导入页研发代码量降低 ≥ 50%；全量新组件配齐单测、E2E 与文档 |
 | **`v0.4.0`** | 📋 规划中 | 经营看板 + 品牌主题 + AI-Native | 独立子包 `@vebk/charts`（`ProStatCard`、`ProChart`）、`ProTable` 万级数据虚拟滚动；多品牌 Design Token 主题预设；`llms.txt`、组件 Schema 清单与 `@vebk/ui` Coding Agent Skill | `@vebk/ui` 主包体积不因图表增长；基于 Agent Skill 生成标准业务页首轮编译通过率 ≥ 90% |
 | **`v1.0.0 GA`** | 📋 规划中 | 稳定契约 + 业务线规模化验收 | 全量 API 一致性审查与冻结、A11y 键盘/ARIA 审计、Element Plus `2.8–2.14+` 兼容矩阵验证、`v0.x → v1.0` 迁移指南与 Codemod、2+ 内部核心业务线试点验收 | 0 P0/P1 缺陷；覆盖率 ≥ 85%；≥ 2 条核心业务线生产稳定运行 ≥ 2 周 |
 
 ---
 
-## `v0.2.0` 细粒度任务拆解
+## `v0.2.0` 细粒度任务拆解（已完成）
 
 ### Epic A：分层质量防线与构建预算
-- [ ] 引入 Playwright 测试工程 (`e2e/`)，覆盖 `ProSearch` 四档容器宽度响应式、`ProTable` 卡片对齐与列持久化、`ProDialog` / `ProDrawer` 异步确认锁及暗黑主题视觉验证
-- [ ] 在 `vitest.config.ts` 启用核心包覆盖率门槛（Statements / Lines ≥ 80%）
-- [ ] 在 `internal/build` 新增产物体积统计与 gzip 预算阈值告警
-- [ ] 激活 `.github/workflows/ci.yml` 中的 Playwright 真实浏览器回归 Job
+- [x] 引入 Playwright 测试工程 (`e2e/`)，覆盖 `ProSearch` 五档容器宽度响应式、`ProTable` 卡片对齐与行内编辑/展开/汇总及暗黑主题真实浏览器验证
+- [x] 在 `vitest.config.ts` 启用核心包覆盖率门槛（Statements / Lines ≥ 80%，当前 81.34%）
+- [x] 在 `internal/build` 新增产物体积统计与 gzip 预算阈值告警
+- [x] 激活 `.github/workflows/ci.yml` 中的 Playwright 真实浏览器回归 Job
 
 ### Epic B：`ProTable` 复杂业务表格深化
-- [ ] **行内编辑 (`editable`)**：支持单行/多行编辑切换，复用 `ProFormField` 控件与校验规则，支持 `onSave` 异步保存 loading 锁
-- [ ] **树形与展开子表**：完整透传树表懒加载配置并提供 `#expand` 子表语义化插槽
-- [ ] **跨页多选与汇总行**：基于 `rowKey` 持久化跨页选择状态 (`reserveSelection`) 并支持底部汇总行 (`showSummary` / `summaryMethod`)
-- [ ] **可插拔导出**：工具栏新增导出入口，内置轻量 CSV 导出并支持接入服务端异步导出或外部 Excel 适配器
+- [x] **行内编辑 (`editable`)**：支持单行/多行编辑切换，复用 `ProFormField` 控件与校验规则，支持 `onSave` 异步保存 loading 锁及自动切换保存/取消操作栏
+- [x] **树形与展开子表**：完整透传树表懒加载配置并提供 `#expand` 子表语义化插槽
+- [x] **跨页多选与汇总行**：基于 `rowKey` 持久化跨页选择状态 (`reserveSelection`) 并支持列级 `summary: 'sum' | 'avg' | 'count'` 智能汇总行
+- [x] **可插拔导出**：工具栏新增导出入口，内置 UTF-8 BOM CSV 导出并支持接入服务端异步导出或外部 Excel 适配器
 
 ### Epic C：`ProForm` 复杂录入深化
-- [ ] **`ProFormList` 动态数组子表单**：支持新增、复制、删除、上下排序、最小/最大条数约束与行内联动校验
-- [ ] **字段级权限与只读脱敏**：`ProFormSchema` 增加 `permission` 字段自动联动 `usePermission()`，只读预览支持敏感字段脱敏展示
-- [ ] **`useFormDraft` 草稿暂存 Hook**：自动防抖持久化未提交表单至 `localStorage` / `sessionStorage`，提供草稿恢复与清理能力
+- [x] **`ProFormList` 动态数组子表单**：支持新增、复制、删除、上下排序、最小/最大条数约束与行内嵌套校验，并接入 `@vebk/ui` / `VebkResolver` / Volar
+- [x] **字段级权限与只读脱敏**：`ProFormSchema` 增加 `permission` 字段自动联动 `usePermission()`，只读预览支持敏感字段脱敏展示与明文切换
+- [x] **`useFormDraft` 草稿暂存 Hook**：自动防抖持久化未提交表单至 `localStorage` / `sessionStorage`，提供草稿恢复提示栏与提交后自动清理能力
 
 ---
 

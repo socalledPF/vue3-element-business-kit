@@ -8,18 +8,28 @@
 pro-table/basic
 :::
 
+## 行内编辑、展开子表、汇总行与导出
+
+:::demo 点击「行内编辑」进入行编辑并自动切换为保存/取消操作，支持展开子表、自动汇总行及工具栏一键 CSV/自定义导出
+pro-table/advanced
+:::
+
 ## Props
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| `columns` | 列配置（支持统一配置表格与搜索） | `ProTableColumn[]` | `[]` |
+| `columns` | 列配置（支持统一配置表格、搜索、`editable` 与 `summary`） | `ProTableColumn[]` | `[]` |
 | `request` | 远程分页请求函数 | `(params) => Promise<any>` | - |
 | `data` | 静态数据源（无 `request` 时生效） | `TRow[]` | - |
 | `rowKey` | 行数据唯一键 | `string \| ((row) => string)` | - |
 | `title` / `subtitle` | 工具栏标题与副标题 | `string` | - |
 | `pagination` | 分页开关或初始分页配置 | `boolean \| TablePaginationOption` | `true` |
 | `search` | 是否展示顶部搜索栏 | `boolean` | `true` |
-| `selection` / `showIndex` | 快捷开启勾选列 / 序号列 | `boolean` | `false` |
+| `selection` / `reserveSelection` | 快捷开启勾选列 / 跨页保持多选状态 | `boolean` | `false` / 有 `rowKey` 时自动开启 |
+| `showIndex` / `showExpand` | 快捷开启序号列 / 展开子表列（配合 `#expand` 插槽） | `boolean` | `false` |
+| `editable` | 行内编辑配置（单行/多行、`onSave`/`onCancel`） | `boolean \| ProTableEditableConfig` | `false` |
+| `showSummary` / `summaryMethod` | 开启汇总行（列配置 `summary: 'sum' \| 'avg' \| 'count'` 自动聚合格式化） | `boolean` / `Function` | `false` |
+| `exportable` / `exportConfig` | 开启工具栏导出（内置 UTF-8 CSV 或注入异步服务端/Excel 导出器） | `boolean` / `ProTableExportConfig` | `false` |
 | `persistenceKey` | 列显隐/顺序/固定配置的本地持久化键 | `string` | - |
 
 ## Expose
@@ -29,5 +39,6 @@ pro-table/basic
 | `refresh()` | 保持当前页码刷新数据 |
 | `reload()` | 重置至第 1 页并重新请求 |
 | `reset()` | 重置搜索条件、排序与页码并刷新 |
-| `getSelectionRows()` | 获取当前已选行数组 |
-| `clearSelection()` | 清空勾选状态 |
+| `getSelectionRows()` / `clearSelection()` | 获取或清空当前已选行数组 |
+| `startEdit(row, idx)` / `saveEdit(row, idx)` / `cancelEdit(row, idx)` / `isEditing(row, idx)` | 控制行内编辑生命周期 |
+| `exportData()` | 手动触发数据导出 |

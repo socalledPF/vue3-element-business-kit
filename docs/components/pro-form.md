@@ -8,17 +8,24 @@
 pro-form/basic
 :::
 
+## 动态数组子表单 (`ProFormList`)、只读脱敏与草稿暂存
+
+:::demo 配置 valueType: 'list' 自动渲染 ProFormList（支持增删/复制/上下移与嵌套校验），同时支持字段级 permission、只读脱敏与 draftKey 自动草稿暂存
+pro-form/form-list
+:::
+
 ## Props
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| `schemas` | 表单字段 Schema 列表 | `ProFormSchema[]` | `[]` |
+| `schemas` | 表单字段 Schema 列表（支持 `permission`、`desensitize`、`valueType: 'list'`） | `ProFormSchema[]` | `[]` |
 | `modelValue` | 受控双向绑定对象 | `Recordable` | - |
 | `initialValues` | 非受控模式初始值 | `Recordable` | - |
 | `columns` | 默认每行列数 | `number` | `1` |
-| `readonly` | 一键切换只读预览态 | `boolean` | `false` |
+| `readonly` | 一键切换只读预览态（敏感字段支持脱敏与明文切换） | `boolean` | `false` |
+| `draftKey` / `draftStorage` | 开启表单草稿自动暂存与恢复提示栏 | `string` / `'local' \| 'session'` | - |
 | `showFooter` | 是否展示底部提交/重置按钮 | `boolean` | `false` |
 
 ## Expose
 
-`validate`、`validateField`、`resetFields`、`clearValidate`、`getFieldsValue(applyTransform?)`、`setFieldsValue`、`scrollToField`。
+`validate`、`validateField`、`resetFields`、`clearValidate`、`getFieldsValue(applyTransform?)`、`setFieldsValue`、`scrollToField`、`saveDraft`、`restoreDraft`、`clearDraft`。

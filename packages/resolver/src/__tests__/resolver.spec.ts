@@ -18,6 +18,12 @@ describe('@vebk/resolver', () => {
       sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-form.css'],
     })
 
+    expect(resolveFn('ProFormList')).toEqual({
+      name: 'ProFormList',
+      from: '@vebk/ui',
+      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-form-list.css'],
+    })
+
     expect(resolveFn('ElButton')).toBeUndefined()
   })
 

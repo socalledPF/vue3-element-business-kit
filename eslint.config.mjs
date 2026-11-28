@@ -16,6 +16,8 @@ export default tseslint.config(
       'docs/.vitepress/cache/**',
       'docs/.vitepress/dist/**',
       'coverage/**',
+      'playwright-report/**',
+      'test-results/**',
     ],
   },
   js.configs.recommended,

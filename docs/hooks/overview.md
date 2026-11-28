@@ -11,6 +11,7 @@
 | `useDict` | 业务字典加载器 | 全局 TTL 缓存、**并发请求去重**、`getLabel`/`getTagType`/`refresh` |
 | `usePermission` | 细粒度权限判定 | 绑定 `ProConfigProvider.permission`，支持 `some`/`every` 组合模式 |
 | `useModal` | 弹窗状态控制 | 管理 `visible`/`payload`/`confirmLoading` 与异步防连点 `runConfirm` |
+| `useFormDraft` | 表单草稿暂存 | 自动防抖持久化至 `localStorage`/`sessionStorage`，支持 TTL 过期与一键恢复 |
 | `useProDialog` / `useProDrawer` | 命令式容器调用 | 自动继承当前组件树上下文与嵌套 `ProConfigProvider` |
 | `useLocale` | 响应式国际化 | `t(path, params)` 支持 `{key}` 参数插值 |
 

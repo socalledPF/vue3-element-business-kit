@@ -173,4 +173,29 @@
     align-items: center;
     gap: 2px;
   }
+
+  @include e(edit-cell) {
+    width: 100%;
+
+    .el-input,
+    .el-select,
+    .el-input-number,
+    .el-date-editor {
+      width: 100%;
+    }
+
+    &.is-error {
+      .el-input__wrapper,
+      .el-select__wrapper {
+        box-shadow: 0 0 0 1px var(--vebk-color-danger) inset;
+      }
+    }
+  }
+
+  @include e(edit-error) {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--vebk-color-danger);
+  }
 }

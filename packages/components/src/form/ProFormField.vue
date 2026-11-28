@@ -21,6 +21,7 @@ import {
 import { useDict, useGlobalConfig, useLocale } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { getByPath, isEmptyValue } from '@vebk/utils'
+import ProValueDisplay from '../shared/ProValueDisplay.vue'
 import { ProUpload } from '../upload'
 import type { ProFormOption, ProFormSchema } from './types'
 
@@ -202,6 +203,12 @@ const readonlyText = computed(() => {
       :model-value="props.modelValue"
       readonly
       v-bind="resolvedFieldProps"
+    />
+    <ProValueDisplay
+      v-else-if="props.schema.desensitize"
+      :value="readonlyText"
+      :desensitize="props.schema.desensitize"
+      :desensitize-toggleable="props.schema.desensitizeToggleable ?? true"
     />
     <span v-else class="vebk-pro-form__readonly-value">{{ readonlyText }}</span>
   </template>
