@@ -17,7 +17,7 @@ import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath, isPlainObject, setByPath } from '@vebk/utils'
 import { ProFormList } from '../form-list'
 import ProFormField from './ProFormField.vue'
-import type { ColSpanConfig, ProFormProps, ProFormSchema } from './types'
+import type { ColSpanConfig, ProFormLabelOverflow, ProFormProps, ProFormSchema } from './types'
 
 defineOptions({
   name: 'ProForm',
@@ -29,6 +29,7 @@ const props = withDefaults(defineProps<ProFormProps>(), {
   gutter: 16,
   labelWidth: '100px',
   labelPosition: 'right',
+  labelOverflow: 'wrap',
   disabled: false,
   readonly: false,
   showFooter: false,
@@ -48,6 +49,21 @@ const ns = useNamespace('pro-form')
 const { t } = useLocale()
 const { hasPermission } = usePermission()
 const formRef = ref<FormInstance>()
+const labelOverflowMap = reactive<Record<string, boolean>>({})
+
+function resolveLabelOverflow(schema: ProFormSchema): ProFormLabelOverflow {
+  return schema.labelOverflow ?? props.labelOverflow
+}
+
+function checkLabelOverflow(schema: ProFormSchema, event: Event) {
+  const el = event.currentTarget as HTMLElement | null
+  if (!el) return
+  const mode = resolveLabelOverflow(schema)
+  labelOverflowMap[schema.prop] =
+    mode === 'ellipsis'
+      ? el.scrollWidth > el.clientWidth + 1
+      : el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1
+}
 
 function buildInitialModel(): Recordable {
   const base: Recordable = {}
@@ -346,9 +362,21 @@ defineExpose({
           >
             <template v-if="schema.label" #label>
               <span :class="ns.e('label-wrap')">
-                <span>{{ schema.label }}</span>
+                <ElTooltip
+                  :content="schema.label"
+                  placement="top"
+                  :disabled="!labelOverflowMap[schema.prop]"
+                >
+                  <span
+                    :class="[ns.e('label-text'), ns.is(resolveLabelOverflow(schema))]"
+                    @mouseenter="checkLabelOverflow(schema, $event)"
+                    @focus="checkLabelOverflow(schema, $event)"
+                  >
+                    {{ schema.label }}
+                  </span>
+                </ElTooltip>
                 <ElTooltip v-if="schema.tooltip" :content="schema.tooltip" placement="top">
-                  <ElIcon :class="ns.e('tooltip-icon')">
+                  <ElIcon :class="ns.e('tooltip-icon')" tabindex="0" :aria-label="schema.tooltip">
                     <QuestionFilled />
                   </ElIcon>
                 </ElTooltip>

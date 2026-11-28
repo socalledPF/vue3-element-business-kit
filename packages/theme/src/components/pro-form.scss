@@ -32,13 +32,67 @@
     background-color: var(--vebk-color-primary);
   }
 
+  &:not(.el-form--label-top) {
+    .el-form-item__label {
+      height: auto;
+      min-height: var(--el-component-size, 32px);
+      line-height: 1.35;
+      align-items: center;
+      min-width: 0;
+    }
+  }
+
+  &.el-form--label-top {
+    .el-form-item__label {
+      height: auto;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    @include e(label-text) {
+      text-align: left;
+    }
+  }
+
+  &.el-form--label-left {
+    @include e(label-text) {
+      text-align: left;
+    }
+  }
+
   @include e(label-wrap) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @include e(label-text) {
+    min-width: 0;
+    text-align: right;
+
+    &.is-ellipsis {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &.is-wrap {
+      /* stylelint-disable-next-line value-no-vendor-prefix */
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      word-break: break-word;
+      text-wrap: balance;
+    }
   }
 
   @include e(tooltip-icon) {
+    flex-shrink: 0;
     color: var(--vebk-text-secondary);
     cursor: help;
     font-size: 14px;

@@ -41,7 +41,7 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     package: '@vebk/ui',
     category: 'Data Entry',
     summary: 'Schema-driven enterprise form (also exported as SchemaForm) with 20+ field valueTypes, dynamic hidden/disabled/required, async dependencies, field-level permission, readonly desensitize, transform, ProFormList, and draftKey persistence.',
-    keyProps: ['schemas', 'modelValue', 'initialValues', 'columns', 'readonly', 'draftKey', 'draftStorage', 'showFooter'],
+    keyProps: ['schemas', 'modelValue', 'initialValues', 'columns', 'labelWidth', 'labelPosition', 'labelOverflow', 'readonly', 'draftKey', 'draftStorage', 'showFooter'],
     keySlots: ['field-<prop>', 'footer'],
     keyExpose: ['validate', 'resetFields', 'getFieldsValue', 'setFieldsValue', 'saveDraft', 'restoreDraft', 'clearDraft'],
   },

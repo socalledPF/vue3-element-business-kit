@@ -83,6 +83,25 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(page.getByText('内部审批预算')).toBeVisible()
     await expect(page.getByText('阶段 #1')).toBeVisible()
 
+    // Regression guard: compact 2-line wrap keeps long label compact and never overlaps next group divider
+    const budgetLabelText = page.locator('.vebk-pro-form__label-text').filter({ hasText: '内部审批预算' })
+    await expect(budgetLabelText).toHaveClass(/is-wrap/)
+    const wrapBox = await budgetLabelText.boundingBox()
+    const nextGroupBox = await page.locator('.vebk-pro-form__group').filter({ hasText: '里程碑拆解' }).boundingBox()
+    expect(wrapBox).not.toBeNull()
+    expect(nextGroupBox).not.toBeNull()
+    expect(wrapBox!.height).toBeLessThanOrEqual(46)
+    expect(wrapBox!.y + wrapBox!.height).toBeLessThan(nextGroupBox!.y)
+
+    // Switch label strategy to single-line ellipsis -> strictly single-line height & horizontal truncation
+    await page.locator('.pg-card-head-ops').getByText('单行省略').click()
+    await expect(budgetLabelText).toHaveClass(/is-ellipsis/)
+    const ellipsisBox = await budgetLabelText.boundingBox()
+    expect(ellipsisBox).not.toBeNull()
+    expect(ellipsisBox!.height).toBeLessThanOrEqual(26)
+    const isTruncated = await budgetLabelText.evaluate((el) => el.scrollWidth > el.clientWidth)
+    expect(isTruncated).toBe(true)
+
     // Add milestone row in ProFormList
     await page.getByRole('button', { name: '新增里程碑阶段' }).click()
     await expect(page.getByText('阶段 #2')).toBeVisible()

@@ -39,9 +39,15 @@ export type ColSpanConfig =
   | number
   | Partial<Record<'span' | 'xs' | 'sm' | 'md' | 'lg' | 'xl', number>>
 
+export type ProFormLabelOverflow = 'wrap' | 'ellipsis'
+
 export interface ProFormSchema<TModel extends Recordable = Recordable> {
   prop: string
   label?: string
+  /**
+   * Override form-level labelOverflow for this specific field
+   */
+  labelOverflow?: ProFormLabelOverflow
   valueType?: ProFormValueType
   colSpan?: ColSpanConfig
   defaultValue?: unknown
@@ -86,6 +92,12 @@ export interface ProFormProps<TModel extends Recordable = Recordable> {
   gutter?: number
   labelWidth?: string | number
   labelPosition?: 'left' | 'right' | 'top'
+  /**
+   * Long label overflow handling strategy:
+   * - 'wrap' (default): compact balanced wrapping up to 2 lines, clamping + tooltip if still overflowing
+   * - 'ellipsis': single-line truncation with auto tooltip when actually truncated
+   */
+  labelOverflow?: ProFormLabelOverflow
   size?: ComponentSize
   disabled?: boolean
   readonly?: boolean

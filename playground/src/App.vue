@@ -352,6 +352,7 @@ const detailItems: ProDescriptionItem<UserRecord>[] = [
 
 // ======================== Tab 2: Schema Form + Linkage + Upload Lab ========================
 const labFormReadonly = ref(false)
+const labLabelOverflow = ref<'wrap' | 'ellipsis'>('wrap')
 const labFormRef = ref<InstanceType<typeof ProForm>>()
 const submittedJson = ref<Record<string, any> | null>(null)
 const dragFiles = ref<string[]>([])
@@ -720,6 +721,11 @@ const virtualLedgerColumns: ProTableColumn[] = [
                   <div class="pg-card-head">
                     <span>Schema 联动表单</span>
                     <div class="pg-card-head-ops">
+                      <span class="pg-control-label">长标签</span>
+                      <ElRadioGroup v-model="labLabelOverflow" size="small">
+                        <ElRadioButton value="wrap">紧凑双行</ElRadioButton>
+                        <ElRadioButton value="ellipsis">单行省略</ElRadioButton>
+                      </ElRadioGroup>
                       <span class="pg-control-label">只读预览</span>
                       <ElSwitch v-model="labFormReadonly" size="small" />
                     </div>
@@ -730,6 +736,7 @@ const virtualLedgerColumns: ProTableColumn[] = [
                   ref="labFormRef"
                   :schemas="labFormSchemas"
                   :columns="2"
+                  :label-overflow="labLabelOverflow"
                   :readonly="labFormReadonly"
                   draft-key="playground-lab-form"
                   show-footer

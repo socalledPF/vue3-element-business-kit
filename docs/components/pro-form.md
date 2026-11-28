@@ -22,6 +22,8 @@ pro-form/form-list
 | `modelValue` | 受控双向绑定对象 | `Recordable` | - |
 | `initialValues` | 非受控模式初始值 | `Recordable` | - |
 | `columns` | 默认每行列数 | `number` | `1` |
+| `labelWidth` / `labelPosition` | 标签宽度与对齐位置 | `string \| number` / `'left' \| 'right' \| 'top'` | `'100px'` / `'right'` |
+| `labelOverflow` | 长标签溢出处理策略（`wrap` 紧凑平衡双行，超 2 行截断并提示；`ellipsis` 单行省略 + 溢出自动 Tooltip；也支持在单条 `schema` 上独立覆写） | `'wrap' \| 'ellipsis'` | `'wrap'` |
 | `readonly` | 一键切换只读预览态（敏感字段支持脱敏与明文切换） | `boolean` | `false` |
 | `draftKey` / `draftStorage` | 开启表单草稿自动暂存与恢复提示栏 | `string` / `'local' \| 'session'` | - |
 | `showFooter` | 是否展示底部提交/重置按钮 | `boolean` | `false` |

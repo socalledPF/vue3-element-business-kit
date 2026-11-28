@@ -301,5 +301,31 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     await kitchenSink.setProps({ readonly: true })
     expect(kitchenSink.text()).toContain('是')
     expect(kitchenSink.text()).toContain('男')
+
+    // ProForm labelOverflow ('wrap' default, 'ellipsis', per-field override, and overflow detection)
+    const overflowForm = mount(ProForm, {
+      props: {
+        labelOverflow: 'wrap',
+        schemas: [
+          { prop: 'longWrap', label: '企业内部跨部门财务审批预算上限', tooltip: '说明' },
+          { prop: 'singleEllipsis', label: '强制单行省略超长字段', labelOverflow: 'ellipsis' },
+        ],
+      },
+    })
+    const labelTexts = overflowForm.findAll('.vebk-pro-form__label-text')
+    expect(labelTexts[0].classes()).toContain('is-wrap')
+    expect(labelTexts[1].classes()).toContain('is-ellipsis')
+
+    // Simulate real overflow on mouseenter -> enables ElTooltip without error
+    Object.defineProperty(labelTexts[0].element, 'scrollHeight', { value: 60, configurable: true })
+    Object.defineProperty(labelTexts[0].element, 'clientHeight', { value: 38, configurable: true })
+    await labelTexts[0].trigger('mouseenter')
+
+    Object.defineProperty(labelTexts[1].element, 'scrollWidth', { value: 180, configurable: true })
+    Object.defineProperty(labelTexts[1].element, 'clientWidth', { value: 70, configurable: true })
+    await labelTexts[1].trigger('mouseenter')
+
+    await overflowForm.setProps({ labelOverflow: 'ellipsis' })
+    expect(overflowForm.findAll('.vebk-pro-form__label-text')[0].classes()).toContain('is-ellipsis')
   })
 })
