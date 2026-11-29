@@ -12,6 +12,10 @@ packages/charts/es
 packages/charts/lib
 packages/charts/dist
 packages/charts/global.d.ts
+packages/screen/es
+packages/screen/lib
+packages/screen/dist
+packages/screen/global.d.ts
 packages/ui/llms.txt
 packages/ui/component-schema.json
 docs/public/llms.txt

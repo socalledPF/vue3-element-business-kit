@@ -53,6 +53,12 @@
   - 落地 `pnpm bench` 性能基准套件与 CI Element Plus `2.8.8 / 2.9.5 / latest` 兼容矩阵。
 - **迁移与业务试点支持**：提供 [v1.0 升级迁移指南与稳定契约](/guide/migration-v1)、零依赖 Codemod CLI (`pnpm codemod:v1`)、`CHANGELOG.md` 及内部业务线灰度试点验收清单。
 
+### `@vebk/screen` Phase 1 MVP — 企业级大屏可视化双轨套件（✅ 已完成）
+
+- **独立可选包 `@vebk/screen`**：与 `@vebk/ui` / `@vebk/charts` 完全解耦，零重依赖隔离 GIS / 3D / 视频引擎（ESM gzip `19.71 kB` / CSS `2.84 kB`）。
+- **双模舞台 + 7×24 运行时**：提供 `ScreenContainer`（`fit`/`fill`/`scroll-y`/`responsive` + 非缩放 `#backdrop`/`#overlay` 层与 `toCanvasPoint` 坐标反算）、`useScreenData`（轮询/WS/SSE/息屏暂停/断网保留末次数据 `stale`/演示态）、`useScreenLinkage` 跨卡下钻与 3 套企业大屏视觉主题。
+- **Pro-Code + Schema JSON 双轨**：内置 11 个高频大屏组件（翻牌器、指标卡、滚动告警榜、进度排行、联动图表卡、IOC 地图舞台与多宫格视频墙）及 `ScreenRenderer` + `registerScreenWidget()` 注册表，配套 `VebkScreenResolver` 与 `skills/vebk-screen/SKILL.md`（详见 [@vebk/screen 大屏套件文档](/components/pro-screen)）。
+
 ---
 
 ## 远期 Backlog（`v1.x+` 按需孵化）

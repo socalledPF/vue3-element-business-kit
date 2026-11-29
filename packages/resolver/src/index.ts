@@ -103,4 +103,38 @@ export function VebkChartsResolver(
   }
 }
 
+export const VEBK_SCREEN_COMPONENTS = new Set([
+  'ScreenContainer',
+  'ScreenHeader',
+  'ScreenGrid',
+  'ScreenPanel',
+  'ScreenNumberFlip',
+  'ScreenMetricCard',
+  'ScreenScrollBoard',
+  'ScreenRankBar',
+  'ScreenChartCard',
+  'ScreenMapStage',
+  'ScreenVideoWall',
+  'ScreenRenderer',
+])
+
+export function VebkScreenResolver(
+  options: Pick<VebkResolverOptions, 'importStyle' | 'packageName'> = {},
+): ComponentResolver {
+  const packageName = options.packageName ?? '@vebk/screen'
+  const importStyle = options.importStyle ?? 'css'
+
+  return {
+    type: 'component',
+    resolve(componentName: string) {
+      if (!VEBK_SCREEN_COMPONENTS.has(componentName)) return undefined
+      return {
+        name: componentName,
+        from: packageName,
+        sideEffects: importStyle ? [`${packageName}/dist/index.css`] : undefined,
+      }
+    },
+  }
+}
+
 export default VebkResolver

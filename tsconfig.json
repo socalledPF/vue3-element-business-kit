@@ -26,6 +26,8 @@
     "packages/ui/theme",
     "packages/charts/es",
     "packages/charts/lib",
+    "packages/screen/es",
+    "packages/screen/lib",
     "docs/.vitepress/cache",
     "docs/.vitepress/dist"
   ]

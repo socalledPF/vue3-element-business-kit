@@ -39,6 +39,8 @@ let resizeObserver: ResizeObserver | null = null
 let darkObserver: MutationObserver | null = null
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
 let cachedECharts: EChartsLikeModule | null = null
+let initSeq = 0
+let initializing = false
 
 const containerStyle = computed(() => ({
   width: typeof props.width === 'number' ? `${props.width}px` : props.width,
@@ -88,17 +90,23 @@ function disposeChart() {
 
 async function initChart() {
   if (!containerRef.value || showEmpty.value) return
-  const echartsMod = await resolveECharts()
-  if (!echartsMod || !containerRef.value) return
+  const seq = ++initSeq
+  initializing = true
+  try {
+    const echartsMod = await resolveECharts()
+    if (seq !== initSeq || !echartsMod || !containerRef.value || showEmpty.value) return
 
-  disposeChart()
-  const inst = echartsMod.init(containerRef.value, resolveTheme(), {
-    renderer: props.renderer,
-  })
-  chartInstance.value = inst
-  inst.on?.('click', (params: any) => emit('chart-click', params))
-  applyOption(props.option)
-  emit('ready', inst)
+    disposeChart()
+    const inst = echartsMod.init(containerRef.value, resolveTheme(), {
+      renderer: props.renderer,
+    })
+    chartInstance.value = inst
+    inst.on?.('click', (params: any) => emit('chart-click', params))
+    applyOption(props.option)
+    emit('ready', inst)
+  } finally {
+    if (seq === initSeq) initializing = false
+  }
 }
 
 function resize() {
@@ -132,7 +140,9 @@ watch(
       return
     }
     if (!chartInstance.value) {
-      void initChart()
+      if (!initializing) {
+        void initChart()
+      }
     } else {
       applyOption(next)
     }

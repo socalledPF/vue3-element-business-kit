@@ -17,11 +17,16 @@ const rootDir = resolve(__dirname, '../../..')
 const packagesDir = resolve(rootDir, 'packages')
 const uiDir = resolve(packagesDir, 'ui')
 const chartsDir = resolve(packagesDir, 'charts')
+const screenDir = resolve(packagesDir, 'screen')
 const themeSrcDir = resolve(packagesDir, 'theme/src')
 
 const workspaceAliases = [
   { find: /^@vebk\/ui\/resolver$/, replacement: resolve(packagesDir, 'resolver/src/index.ts') },
   { find: /^@vebk\/ui$/, replacement: resolve(packagesDir, 'ui/src/index.ts') },
+  { find: /^@vebk\/charts$/, replacement: resolve(packagesDir, 'charts/src/index.ts') },
+  { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(packagesDir, 'charts/src/$1') },
+  { find: /^@vebk\/screen$/, replacement: resolve(packagesDir, 'screen/src/index.ts') },
+  { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(packagesDir, 'screen/src/$1') },
   { find: /^@vebk\/components$/, replacement: resolve(packagesDir, 'components/src/index.ts') },
   { find: /^@vebk\/components\/(.+)$/, replacement: resolve(packagesDir, 'components/src/$1') },
   { find: /^@vebk\/hooks$/, replacement: resolve(packagesDir, 'hooks/src/index.ts') },
@@ -75,9 +80,11 @@ const COMPONENT_NAMES = [
 async function cleanOutputs() {
   const uiTargets = ['es', 'lib', 'dist', 'theme', 'global.d.ts', 'llms.txt', 'component-schema.json']
   const chartTargets = ['es', 'lib', 'dist', 'global.d.ts']
+  const screenTargets = ['es', 'lib', 'dist', 'global.d.ts']
   await Promise.all([
     ...uiTargets.map((target) => rm(resolve(uiDir, target), { recursive: true, force: true })),
     ...chartTargets.map((target) => rm(resolve(chartsDir, target), { recursive: true, force: true })),
+    ...screenTargets.map((target) => rm(resolve(screenDir, target), { recursive: true, force: true })),
   ])
 }
 
@@ -345,6 +352,8 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.css', maxGzipKb: 10 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'es/index.mjs', maxGzipKb: 15 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'dist/index.css', maxGzipKb: 4 },
+  { baseDir: screenDir, label: '@vebk/screen', relPath: 'es/index.mjs', maxGzipKb: 25 },
+  { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 6 },
 ]
 
 async function buildChartsPackage() {
@@ -464,6 +473,144 @@ export {}
   )
 }
 
+const SCREEN_COMPONENT_NAMES = [
+  'ScreenContainer',
+  'ScreenHeader',
+  'ScreenGrid',
+  'ScreenPanel',
+  'ScreenNumberFlip',
+  'ScreenMetricCard',
+  'ScreenScrollBoard',
+  'ScreenRankBar',
+  'ScreenChartCard',
+  'ScreenMapStage',
+  'ScreenVideoWall',
+  'ScreenRenderer',
+]
+
+async function buildScreenPackage() {
+  await Promise.all([
+    mkdir(resolve(screenDir, 'es'), { recursive: true }),
+    mkdir(resolve(screenDir, 'lib'), { recursive: true }),
+    mkdir(resolve(screenDir, 'dist'), { recursive: true }),
+  ])
+
+  const screenExternalDeps = [...externalDeps, '@vebk/charts', /^@vebk\/charts\/.*/]
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(screenDir, 'es'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(screenDir, 'src/index.ts'),
+        formats: ['es'],
+      },
+      rollupOptions: {
+        external: screenExternalDeps,
+        output: {
+          entryFileNames: 'index.mjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(screenDir, 'lib'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(screenDir, 'src/index.ts'),
+        formats: ['cjs'],
+      },
+      rollupOptions: {
+        external: screenExternalDeps,
+        output: {
+          entryFileNames: 'index.cjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  const compiledCss = sass.compile(resolve(screenDir, 'src/styles/index.scss'), {
+    style: 'compressed',
+  })
+  await writeFile(resolve(screenDir, 'dist/index.css'), compiledCss.css, 'utf8')
+
+  const tsconfigPath = resolve(__dirname, '../tsconfig.screen.json')
+  const vueTscBin = resolve(
+    rootDir,
+    process.platform === 'win32' ? 'node_modules/.bin/vue-tsc.cmd' : 'node_modules/.bin/vue-tsc',
+  )
+  await execFileAsync(vueTscBin, ['-p', tsconfigPath], {
+    cwd: rootDir,
+    shell: process.platform === 'win32',
+  })
+
+  const typesRoot = resolve(screenDir, 'es/_types')
+  const dtsFiles = await fg('**/*.d.ts', { cwd: typesRoot, absolute: true })
+  const pkgTargets: Record<string, string> = {
+    '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
+    '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
+    '@vebk/hooks': resolve(typesRoot, 'hooks/src/index'),
+    '@vebk/charts': resolve(typesRoot, 'charts/src/index'),
+    '@vebk/screen': resolve(typesRoot, 'screen/src/index'),
+  }
+
+  for (const filePath of dtsFiles) {
+    const content = await readFile(filePath, 'utf8')
+    const fileDir = dirname(filePath)
+    const rewritten = content.replace(
+      /(from\s+['"])(@vebk\/[^'"]+)(['"])/g,
+      (_, pre: string, spec: string, post: string) => {
+        if (!pkgTargets[spec]) return `${pre}${spec}${post}`
+        let rel = relative(fileDir, pkgTargets[spec]).replace(/\\/g, '/')
+        if (!rel.startsWith('.')) rel = `./${rel}`
+        return `${pre}${rel}${post}`
+      },
+    )
+    if (rewritten !== content) {
+      await writeFile(filePath, rewritten, 'utf8')
+    }
+  }
+
+  await writeFile(
+    resolve(screenDir, 'es/index.d.ts'),
+    `export * from './_types/screen/src/index'\nexport { default } from './_types/screen/src/index'\n`,
+    'utf8',
+  )
+
+  const globalEntries = SCREEN_COMPONENT_NAMES.map(
+    (name) => `    ${name}: typeof import('@vebk/screen')['${name}']`,
+  ).join('\n')
+  await writeFile(
+    resolve(screenDir, 'global.d.ts'),
+    `// Auto-generated Volar global component declarations for @vebk/screen
+declare module 'vue' {
+  export interface GlobalComponents {
+${globalEntries}
+  }
+}
+
+export {}
+`,
+    'utf8',
+  )
+}
+
 async function checkBundleBudgets() {
   const violations: string[] = []
   console.log('[vebk/build] Bundle size & gzip budget report:')
@@ -512,13 +659,18 @@ async function run() {
   console.log('[vebk/build] Building independent @vebk/charts package...')
   await buildChartsPackage()
 
+  console.log('[vebk/build] Building independent @vebk/screen package...')
+  await buildScreenPackage()
+
   console.log('[vebk/build] Generating AI-Native llms.txt & component-schema.json...')
   await generateAiArtifacts(rootDir)
 
   await checkBundleBudgets()
 
   const elapsed = ((Date.now() - start) / 1000).toFixed(2)
-  console.log(`[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')} & ${posix.normalize('packages/charts')}`)
+  console.log(
+    `[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')}, ${posix.normalize('packages/charts')} & ${posix.normalize('packages/screen')}`,
+  )
 }
 
 run().catch((err) => {

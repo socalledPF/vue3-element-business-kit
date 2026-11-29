@@ -57,6 +57,7 @@ import {
   zhCn,
 } from '@vebk/ui'
 import { ProChart, ProStatCard } from '@vebk/charts'
+import BigScreenShowcase from './views/BigScreenShowcase.vue'
 import type { UserRecord } from './mock/service'
 import {
   mockDeleteUsers,
@@ -621,7 +622,7 @@ const virtualLedgerColumns: ProTableColumn[] = [
         </div>
       </header>
 
-      <main class="pg-main">
+      <main class="pg-main" :class="{ 'is-screen-full': activeTab === 'screen' }">
         <ElTabs v-model="activeTab">
           <ElTabPane label="用户管理 CRUD (ProTable + Dialog + Drawer)" name="crud">
             <ProTable
@@ -1007,6 +1008,10 @@ const virtualLedgerColumns: ProTableColumn[] = [
               />
             </div>
           </ElTabPane>
+
+          <ElTabPane label="企业大屏可视化 (@vebk/screen)" name="screen" lazy>
+            <BigScreenShowcase />
+          </ElTabPane>
         </ElTabs>
       </main>
     </div>
@@ -1085,6 +1090,11 @@ const virtualLedgerColumns: ProTableColumn[] = [
   max-width: 1440px;
   margin: 0 auto;
   padding: 20px 24px 40px;
+
+  &.is-screen-full {
+    max-width: 100%;
+    padding: 12px 16px 24px;
+  }
 }
 
 .pg-grid-2 {

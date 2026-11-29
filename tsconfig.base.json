@@ -31,6 +31,8 @@
       "@vebk/resolver": ["packages/resolver/src/index.ts"],
       "@vebk/charts": ["packages/charts/src/index.ts"],
       "@vebk/charts/*": ["packages/charts/src/*"],
+      "@vebk/screen": ["packages/screen/src/index.ts"],
+      "@vebk/screen/*": ["packages/screen/src/*"],
       "@vebk/ui": ["packages/ui/src/index.ts"],
       "@vebk/ui/resolver": ["packages/resolver/src/index.ts"],
       "@vebk/ui/locale/*": ["packages/locale/src/lang/*"],

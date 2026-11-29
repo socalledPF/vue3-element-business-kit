@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { VebkChartsResolver, VebkResolver } from '../index'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '../index'
 
 describe('@vebk/resolver', () => {
   it('resolves Pro* components and SchemaForm alias with css side effects', () => {
@@ -90,6 +90,32 @@ describe('@vebk/resolver', () => {
     expect(resolveNoCss('ProChart')).toEqual({
       name: 'ProChart',
       from: '@corp/charts',
+      sideEffects: undefined,
+    })
+  })
+
+  it('VebkScreenResolver resolves Screen* components with optional styles', () => {
+    const screenResolver = VebkScreenResolver()
+    const resolveScreen =
+      typeof screenResolver === 'function' ? screenResolver : screenResolver.resolve
+
+    expect(resolveScreen('ScreenContainer')).toEqual({
+      name: 'ScreenContainer',
+      from: '@vebk/screen',
+      sideEffects: ['@vebk/screen/dist/index.css'],
+    })
+    expect(resolveScreen('ScreenRenderer')).toEqual({
+      name: 'ScreenRenderer',
+      from: '@vebk/screen',
+      sideEffects: ['@vebk/screen/dist/index.css'],
+    })
+    expect(resolveScreen('ProTable')).toBeUndefined()
+
+    const noCss = VebkScreenResolver({ importStyle: false, packageName: '@corp/screen' })
+    const resolveNoCss = typeof noCss === 'function' ? noCss : noCss.resolve
+    expect(resolveNoCss('ScreenMapStage')).toEqual({
+      name: 'ScreenMapStage',
+      from: '@corp/screen',
       sideEffects: undefined,
     })
   })

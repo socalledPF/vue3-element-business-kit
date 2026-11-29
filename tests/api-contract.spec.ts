@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createApp, defineComponent } from 'vue'
 import VebkUI, * as UIExports from '@vebk/ui'
 import VebkCharts, * as ChartsExports from '@vebk/charts'
-import { VebkChartsResolver, VebkResolver } from '@vebk/ui/resolver'
+import VebkScreen, * as ScreenExports from '@vebk/screen'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
 
 const FROZEN_UI_COMPONENTS = [
   'ProConfigProvider',
@@ -70,6 +71,32 @@ const FROZEN_CHARTS_EXPORTS = [
   'version',
 ] as const
 
+const FROZEN_SCREEN_COMPONENTS = [
+  'ScreenContainer',
+  'ScreenHeader',
+  'ScreenGrid',
+  'ScreenPanel',
+  'ScreenNumberFlip',
+  'ScreenMetricCard',
+  'ScreenScrollBoard',
+  'ScreenRankBar',
+  'ScreenChartCard',
+  'ScreenMapStage',
+  'ScreenVideoWall',
+  'ScreenRenderer',
+] as const
+
+const FROZEN_SCREEN_RUNTIME = [
+  'useScreenScale',
+  'useScreenData',
+  'useScreenLinkage',
+  'useScreenTheme',
+  'VEBK_SCREEN_THEMES',
+  'registerScreenWidget',
+  'getScreenWidget',
+  'listScreenWidgets',
+] as const
+
 describe('v1.0.0 GA public API contract freeze', () => {
   it('exposes consistent v1.0.0 plugin contract for @vebk/ui and @vebk/charts', () => {
     expect(VebkUI.version).toBe('1.0.0')
@@ -80,15 +107,23 @@ describe('v1.0.0 GA public API contract freeze', () => {
     expect(ChartsExports.version).toBe('1.0.0')
     expect(typeof VebkCharts.install).toBe('function')
 
+    expect(VebkScreen.version).toBe('1.0.0')
+    expect(ScreenExports.version).toBe('1.0.0')
+    expect(typeof VebkScreen.install).toBe('function')
+
     const app = createApp(defineComponent({ template: '<div />' }))
     app.use(VebkUI)
     app.use(VebkCharts)
+    app.use(VebkScreen)
 
     for (const compName of FROZEN_UI_COMPONENTS) {
       expect(app.component(compName), `${compName} must be globally registered`).toBeTruthy()
     }
     expect(app.component('ProStatCard')).toBeTruthy()
     expect(app.component('ProChart')).toBeTruthy()
+    for (const screenComp of FROZEN_SCREEN_COMPONENTS) {
+      expect(app.component(screenComp), `${screenComp} must be globally registered`).toBeTruthy()
+    }
     expect(app.directive('permission')).toBeTruthy()
   })
 
@@ -129,5 +164,18 @@ describe('v1.0.0 GA public API contract freeze', () => {
       typeof chartsResolver === 'function' ? chartsResolver : chartsResolver.resolve
     expect(resolveCharts('ProStatCard')).toBeTruthy()
     expect(resolveCharts('ProChart')).toBeTruthy()
+
+    const screenMap = ScreenExports as Record<string, any>
+    const screenResolver = VebkScreenResolver()
+    const resolveScreen =
+      typeof screenResolver === 'function' ? screenResolver : screenResolver.resolve
+    for (const compName of FROZEN_SCREEN_COMPONENTS) {
+      expect(screenMap[compName], `Missing @vebk/screen component: ${compName}`).toBeDefined()
+      expect(screenMap[compName].name).toBe(compName)
+      expect(resolveScreen(compName), `VebkScreenResolver must resolve ${compName}`).toBeTruthy()
+    }
+    for (const sym of FROZEN_SCREEN_RUNTIME) {
+      expect(screenMap[sym], `Missing @vebk/screen runtime symbol: ${sym}`).toBeDefined()
+    }
   })
 })

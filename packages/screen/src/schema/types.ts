@@ -1,0 +1,63 @@
+import type { Component } from 'vue'
+import type { EChartsLikeModule } from '@vebk/charts'
+import type { Recordable } from '@vebk/utils'
+import type { ScreenHeaderVariant } from '../components/types'
+import type { ScreenScaleMode, ScreenThemeKey, UseScreenDataOptions } from '../runtime'
+
+export type ScreenWidgetCategory = 'metric' | 'chart' | 'list' | 'stage' | 'media' | 'custom'
+
+export interface ScreenWidgetMeta {
+  type: string
+  label: string
+  category: ScreenWidgetCategory
+  defaultSize: { colSpan: number; rowSpan: number }
+  defaultProps?: Recordable
+}
+
+export interface ScreenWidgetDefinition {
+  component: Component
+  meta: ScreenWidgetMeta
+}
+
+export interface ScreenNodeSchema {
+  id: string
+  type: string
+  title?: string
+  /** Grid layout coordinates when schema.layoutMode === 'grid' */
+  grid?: { colSpan: number; rowSpan?: number }
+  /** Free-canvas absolute coordinates for 1:1 Figma layout & Phase 3 designer */
+  rect?: { x: number; y: number; w: number; h: number; zIndex?: number }
+  props?: Recordable
+  /** Reference key into ScreenRenderer.dataSources */
+  dataSourceKey?: string
+  /** Wrap widget inside ScreenPanel automatically when true */
+  panel?: boolean
+  /** Named slot override (`#widget-<id>` or explicit `slot`) for hybrid Pro-Code escape hatch */
+  slot?: string
+}
+
+export interface ScreenSchema {
+  id: string
+  title: string
+  subtitle?: string
+  designWidth?: number
+  designHeight?: number
+  scaleMode?: ScreenScaleMode
+  theme?: ScreenThemeKey
+  headerVariant?: ScreenHeaderVariant
+  layoutMode?: 'grid' | 'canvas'
+  gridColumns?: number
+  gridGap?: number
+  gridRowTemplate?: string
+  initialFilters?: Recordable
+  nodes: ScreenNodeSchema[]
+}
+
+export interface ScreenRendererProps {
+  schema: ScreenSchema
+  dataSources?: Record<string, UseScreenDataOptions<any>>
+  echarts?: EChartsLikeModule
+  height?: string | number
+  demoMode?: boolean
+  showHeader?: boolean
+}

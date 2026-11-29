@@ -1,0 +1,66 @@
+# `@vebk/screen` 企业大屏可视化套件
+
+面向 **BI 经营指挥舱**、**7×24 实时运维监控** 与 **IOC 智慧园区（GIS/3D/视频）** 的企业级大屏可视化 SDK 与 Schema JSON 渲染引擎。采用独立扩展包发布，不污染 `@vebk/ui` 核心主包体积，且对 GIS 地图、3D 引擎与流媒体播放器保持零重依赖隔离。
+
+## 安装与按需引入
+
+```bash
+pnpm add @vebk/screen @vebk/charts echarts
+```
+
+全局注册或配合 `VebkScreenResolver` 按需引入：
+
+```ts
+import * as echarts from 'echarts'
+import VebkScreen from '@vebk/screen'
+import '@vebk/charts/dist/index.css'
+import '@vebk/screen/dist/index.css'
+
+app.use(VebkScreen, { echarts })
+```
+
+```ts
+// vite.config.ts
+import Components from 'unplugin-vue-components/vite'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
+
+export default {
+  plugins: [
+    Components({
+      resolvers: [VebkResolver(), VebkChartsResolver(), VebkScreenResolver()],
+    }),
+  ],
+}
+```
+
+## Schema JSON 双轨渲染与下钻联动示例
+
+:::demo 通过 ScreenRenderer 一份 JSON 声明即可渲染指标卡、联动图表卡与排行下钻；支持一键切换 3 套企业大屏主题与汇报演示模式
+pro-screen/basic
+:::
+
+## 四大无头运行时 Hooks
+
+| Hook | 核心职责 |
+| --- | --- |
+| `useScreenScale()` | 读取当前画布 `mode` / `scaleX` / `scaleY`，提供 `toCanvasPoint(clientX, clientY)` 反向坐标补偿，消除缩放后的地图/WebGL 拾取偏移 |
+| `useScreenData(options)` | 统一托管 HTTP 定时轮询 + WebSocket/SSE 实时订阅 + `visibilitychange` 息屏自动暂停 + 断网保留末次有效数据 (`stale` 状态) + `demoMode` 汇报兜底数据 |
+| `useScreenLinkage()` | 全局筛选维度 (`filters`)、演示开关 (`demoMode`) 与跨卡片点击下钻事件总线 (`emitDrill` / `onDrill`) |
+| `useScreenTheme()` | 3 套企业级大屏视觉主题（`cyber-dark` 科技深海暗夜、`ops-graphite` 运维石墨高对比、`executive-light` 政企极简亮色）与统一图表调色板 |
+
+## 核心组件清单
+
+| 组件 | 定位与关键能力 |
+| --- | --- |
+| `ScreenContainer` | 双模舞台容器（`fit` / `fill` / `scroll-y` / `responsive`），提供非缩放 `#backdrop`（GIS/3D 底层）与 `#overlay`（高清弹窗层） |
+| `ScreenHeader` | 大屏顶栏，支持 `tech`（中央倒梯形冠座 + 无形变斜边与双翼导轨）、`bordered`（全景精密边框 + 顶部高光与底部锚线）与 `minimal`（极简渐隐底线）三种形态，内置实时时钟、`demoMode` 徽标、两侧扩展槽与全屏切换 |
+| `ScreenGrid` | 12/24 列 Bento 大屏网格编排器 |
+| `ScreenPanel` | 科技切角 (`tech`) / 玻璃拟态 (`glass`) / 极简 (`clean`) 卡片框，内置 `live`/`stale`/`demo` 状态呼吸灯、更新时间与局部放大 (`Esc` 退出) |
+| `ScreenNumberFlip` | `tabular-nums` 平滑翻牌计数器，支持电子翻牌格 (`tileMode`) |
+| `ScreenMetricCard` | 大屏 KPI 指标卡：翻牌数字 + 同比趋势 + SVG 迷你图 + 阈值告警色 |
+| `ScreenScrollBoard` | 7×24 自动循环滚动告警/榜单流，支持鼠标悬停暂停、告警等级徽章与行点击下钻 |
+| `ScreenRankBar` | 胶囊渐变排行榜，支持 Top-3 勋章与 `linkageDimension` 自动触发下钻 |
+| `ScreenChartCard` | 四合一联动图表卡：组合 `ScreenPanel` + `ProChart` + `useScreenData` + 主题色板同步 + 点击图表联动 |
+| `ScreenMapStage` | IOC GIS / 3D 标准化舞台适配器容器（`ScreenStageAdapter`），无外部引擎时内置可交互 SVG 雷达点位示意 |
+| `ScreenVideoWall` | IOC 1/4/9 路多宫格视频墙骨架，支持原生 `<video>` 与可插拔 `ScreenVideoAdapter` (HLS/WebRTC/FLV) |
+| `ScreenRenderer` | Schema JSON 渲染引擎 + `registerScreenWidget()` 注册表，支持 `grid` / `canvas` 双布局及 `#widget-<id>` 混编插槽 |

@@ -83,9 +83,10 @@ export default defineConfig({
           ],
         },
         {
-          text: '经营看板 (@vebk/charts)',
+          text: '经营看板与大屏 (@vebk/charts & @vebk/screen)',
           items: [
             { text: 'ProStatCard / ProChart 图表看板', link: '/components/pro-charts' },
+            { text: '@vebk/screen 企业大屏可视化套件', link: '/components/pro-screen' },
           ],
         },
       ],
@@ -117,6 +118,8 @@ export default defineConfig({
         { find: /^@vebk\/ui$/, replacement: resolve(rootDir, 'packages/ui/src/index.ts') },
         { find: /^@vebk\/charts$/, replacement: resolve(rootDir, 'packages/charts/src/index.ts') },
         { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
+        { find: /^@vebk\/screen$/, replacement: resolve(rootDir, 'packages/screen/src/index.ts') },
+        { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(rootDir, 'packages/screen/src/$1') },
         { find: /^@vebk\/components$/, replacement: resolve(rootDir, 'packages/components/src/index.ts') },
         { find: /^@vebk\/components\/(.+)$/, replacement: resolve(rootDir, 'packages/components/src/$1') },
         { find: /^@vebk\/hooks$/, replacement: resolve(rootDir, 'packages/hooks/src/index.ts') },

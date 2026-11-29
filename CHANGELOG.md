@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2026-11-28 (GA)
 
+### Big-Screen Visualization Suite (`@vebk/screen` Phase 1 MVP)
+- Added independent optional package **`@vebk/screen`** (`v1.0.0`) with zero GIS/3D/Video core dependency bloat (ESM gzip `19.71 kB`, CSS `2.84 kB`):
+  - **Runtime & Theme**: `useScreenScale` (4 scale modes + `toCanvasPoint` coordinate anti-scaling), `useScreenData` (HTTP polling + WS/SSE + visibility auto-pause + stale-data preservation on network failure + demo fallback), `useScreenLinkage` (global filters + drill-down bus), and `useScreenTheme` (`cyber-dark`, `ops-graphite`, `executive-light`).
+  - **Components & IOC Adapters**: `ScreenContainer` (with unscaled `#backdrop` & `#overlay` layers), `ScreenHeader`, `ScreenGrid`, `ScreenPanel`, `ScreenNumberFlip`, `ScreenMetricCard`, `ScreenScrollBoard`, `ScreenRankBar`, `ScreenChartCard`, `ScreenMapStage` (`ScreenStageAdapter`), and `ScreenVideoWall` (`ScreenVideoAdapter`).
+  - **Dual-Track Schema Engine**: `ScreenRenderer` + `registerScreenWidget()` registry (`grid` / `canvas` layout modes + `#widget-<id>` Pro-Code slot overrides), `VebkScreenResolver`, `skills/vebk-screen/SKILL.md`, and 3-scenario Playground showcase (BI Command Center, 7x24 Ops Monitoring, IOC Smart Park).
+- Enhanced `ProForm` with configurable `labelOverflow` (`'wrap' | 'ellipsis'`) compact balanced 2-line fallback and auto overflow tooltip.
+- Fixed `ProChart` async concurrent initialization race condition and `ScreenVideoWall` layout-switch stream re-attach prevention.
+
 ### Highlights & Production Stability Contract
 - **Frozen Public API Contract**: Locked all 18 `@vebk/ui` components, 9 headless hooks, `v-permission`, `VebkResolver`, and `@vebk/charts` (`ProStatCard`, `ProChart`, `VebkChartsResolver`, unified `{ version, install }` plugin signature) under automated contract test `tests/api-contract.spec.ts`.
 - **A11y Keyboard & WAI-ARIA Audit**:

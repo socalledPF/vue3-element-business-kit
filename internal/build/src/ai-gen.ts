@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 export interface ComponentSchemaCatalogEntry {
   name: string
-  package: '@vebk/ui' | '@vebk/charts'
+  package: '@vebk/ui' | '@vebk/charts' | '@vebk/screen'
   category: string
   summary: string
   keyProps: string[]
@@ -167,6 +167,80 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     keyProps: ['option', 'echarts', 'height', 'autoDarkTheme', 'autoResize', 'renderer', 'loading', 'empty'],
     keyExpose: ['getInstance', 'resize', 'setOption', 'exportImage'],
   },
+  {
+    name: 'ScreenContainer',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Dual-mode big-screen stage (fit/fill/scroll-y/responsive) providing scale, theme, linkage context and unscaled #backdrop/#overlay layers for GIS/3D.',
+    keyProps: ['designWidth', 'designHeight', 'mode', 'theme', 'initialFilters', 'demoMode', 'height'],
+    keySlots: ['backdrop', 'default', 'overlay'],
+    keyExpose: ['toggleFullscreen', 'isFullscreen', 'scale', 'theme', 'linkage'],
+  },
+  {
+    name: 'ScreenHeader',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Big-screen top bar with centered title/subtitle, live digital clock, demo mode badge, wing slots, and fullscreen button.',
+    keyProps: ['title', 'subtitle', 'variant', 'showClock', 'showFullscreen', 'showDemoBadge'],
+    keySlots: ['left', 'right'],
+  },
+  {
+    name: 'ScreenPanel',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Standard big-screen card shell (tech/glass/clean variants) with live/stale/demo data status dot, timestamp, and local fullscreen zoom.',
+    keyProps: ['title', 'subtitle', 'variant', 'status', 'updatedAt', 'expandable', 'loading'],
+    keySlots: ['extra', 'default'],
+  },
+  {
+    name: 'ScreenMetricCard',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'KPI stat card combining ScreenNumberFlip rolling digits, trend arrow, SVG sparkline, and severity accent border.',
+    keyProps: ['title', 'value', 'decimals', 'unit', 'trend', 'sparkline', 'severity', 'tileMode', 'clickable'],
+  },
+  {
+    name: 'ScreenScrollBoard',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: '7x24 auto-scrolling alert & ranking feed with hover-pause, severity badges, and row drill-down click.',
+    keyProps: ['columns', 'data', 'rowHeight', 'visibleRows', 'autoScroll', 'scrollInterval', 'pauseOnHover'],
+  },
+  {
+    name: 'ScreenRankBar',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Capsule progress ranking bar with Top-3 medal badges and built-in useScreenLinkage drill-down emission.',
+    keyProps: ['items', 'max', 'unit', 'showRankBadge', 'clickable', 'linkageDimension'],
+  },
+  {
+    name: 'ScreenChartCard',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'All-in-one big-screen chart card combining ScreenPanel, ProChart, useScreenData polling/stale fallback, theme palette sync, and drill linkage.',
+    keyProps: ['title', 'option', 'buildOption', 'dataSource', 'echarts', 'height', 'linkageDimension'],
+  },
+  {
+    name: 'ScreenMapStage',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Zero-heavy-dep IOC GIS/3D stage adapter container with anti-scale coordinate context and interactive SVG node fallback.',
+    keyProps: ['title', 'adapter', 'data', 'points', 'height', 'linkageDimension'],
+  },
+  {
+    name: 'ScreenVideoWall',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'IOC multi-grid CCTV/WebRTC/HLS monitor wall supporting 1/4/9 split switching and pluggable ScreenVideoAdapter.',
+    keyProps: ['streams', 'layout', 'adapter', 'muted', 'showLayoutSwitch'],
+  },
+  {
+    name: 'ScreenRenderer',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Schema JSON declarative big-screen rendering engine backed by registerScreenWidget() registry and #widget-<id> Pro-Code slot overrides.',
+    keyProps: ['schema', 'dataSources', 'echarts', 'height', 'demoMode', 'showHeader'],
+  },
 ]
 
 export const HOOKS_CATALOG = [
@@ -179,6 +253,8 @@ export const HOOKS_CATALOG = [
   { name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, and dark mode hook.' },
   { name: 'useProDialog / useProDrawer', summary: 'Imperative modal/drawer launchers inheriting current Vue component provides & ProConfigProvider.' },
   { name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
+  { name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens (@vebk/screen).' },
+  { name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage (@vebk/screen).' },
 ]
 
 export const ANTI_PATTERNS = [
@@ -196,6 +272,7 @@ function buildLlmsTxt(): string {
     '> Enterprise Vue 3 + TypeScript + Element Plus business component suite.',
     '> Core package: `@vebk/ui` (18 Pro* components, 9 headless hooks, v-permission directive, VebkResolver).',
     '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
+    '> Optional big-screen package: `@vebk/screen` (12 Screen* components + ScreenRenderer JSON engine + 4 realtime/scale/linkage/theme hooks).',
     '',
     '## Quick Install & Global Setup',
     '',
@@ -276,7 +353,7 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
       name: '@vebk/ui',
       version,
       generatedAt: new Date().toISOString().slice(0, 10),
-      packages: ['@vebk/ui', '@vebk/charts'],
+      packages: ['@vebk/ui', '@vebk/charts', '@vebk/screen'],
       components: COMPONENT_CATALOG,
       hooks: HOOKS_CATALOG,
       antiPatterns: ANTI_PATTERNS,

@@ -211,4 +211,58 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(page.locator('.vebk-pro-chart__canvas[role="img"]').first()).toBeVisible()
     await expect(page.locator('.vebk-pro-table__virtual-wrap[role="region"]')).toBeVisible()
   })
+
+  test('@vebk/screen big-screen dual-track renderer, linkage drill-down, stale fault-tolerance, and 3 themes work end-to-end', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    await page.getByRole('tab', { name: /企业大屏可视化/ }).click()
+
+    // 1. BI Command Center (Schema JSON ScreenRenderer) renders KPI cards, 4 ECharts canvases, live deals & rank linkage
+    await expect(page.getByRole('heading', { name: '集团经营决策指挥舱' })).toBeVisible()
+    await expect(page.locator('.vebk-screen-container')).toHaveAttribute('data-screen-theme', 'cyber-dark')
+    await expect(page.locator('.vebk-screen-metric-card')).toHaveCount(4)
+    await expect(page.locator('.vebk-pro-chart canvas')).toHaveCount(4)
+
+    // Click rank item -> drill linkage updates header filter tag
+    await page.locator('.vebk-screen-rank-bar__item').filter({ hasText: '华东大区' }).click()
+    await expect(page.getByText('筛选维度：east')).toBeVisible()
+
+    // Switch big-screen theme -> data-screen-theme updates to executive-light
+    await page.locator('.pg-screen-bar').getByText('政企亮色').click()
+    await expect(page.locator('.vebk-screen-container')).toHaveAttribute('data-screen-theme', 'executive-light')
+
+    // 2. Switch to 7x24 Ops Monitoring -> verify stale-data preservation on simulated disconnect
+    await page.locator('.pg-screen-bar').getByText(/7×24 运维监控/).click()
+    await expect(page.getByRole('heading', { name: '生产集群 7×24 运行监控大屏' })).toBeVisible()
+    await expect(page.locator('.vebk-screen-scroll-board__row').first()).toBeVisible()
+
+    // Toggle simulated disconnect -> chart panels show `数据延迟` (stale) while all 3 canvases remain intact
+    await page.locator('.pg-screen-bar .el-switch').last().click()
+    await expect(page.locator('.vebk-screen-panel__status.is-stale').first()).toContainText('数据延迟')
+    await expect(page.locator('.vebk-pro-chart canvas')).toHaveCount(3)
+
+    // 3. Switch to IOC Smart Park -> verify interactive map stage + 9-ch video wall + 2 telemetry charts
+    await page.locator('.pg-screen-bar').getByText(/IOC 智慧园区/).click()
+    await expect(page.getByRole('heading', { name: 'IOC 智慧园区综合运营中心' })).toBeVisible()
+    await expect(page.locator('.vebk-pro-chart canvas')).toHaveCount(2)
+    await page.locator('.vebk-screen-map-stage__point').filter({ hasText: 'B 栋数据中心' }).click()
+    await expect(page.getByText('当前聚焦：B 栋数据中心')).toBeVisible()
+    await page.locator('.vebk-screen-video-wall__layout-btn').filter({ hasText: '9 路' }).click()
+    await expect(page.locator('.vebk-screen-video-wall__layout-btn.is-active')).toContainText('9 路')
+    await expect(page.locator('.vebk-screen-video-wall__tile')).toHaveCount(9)
+
+    // 4. Fullscreen height-fill guard: on 1920x1080 fullscreen viewport, 3-row grid fills >= 90% of screen height
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await page.locator('.pg-screen-bar').getByRole('button', { name: '全屏满屏放映' }).click()
+    await page.waitForTimeout(180)
+    const containerBox = await page.locator('.vebk-screen-container').boundingBox()
+    const gridBox = await page.locator('.vebk-screen-grid').boundingBox()
+    expect(containerBox).not.toBeNull()
+    expect(gridBox).not.toBeNull()
+    const bottomCoverage = (gridBox!.y + gridBox!.height - containerBox!.y) / containerBox!.height
+    expect(bottomCoverage).toBeGreaterThanOrEqual(0.9)
+  })
 })

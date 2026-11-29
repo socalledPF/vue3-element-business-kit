@@ -59,6 +59,9 @@ jobs:
           test -f packages/charts/es/index.mjs
           test -f packages/charts/dist/index.css
           test -f packages/charts/global.d.ts
+          test -f packages/screen/es/index.mjs
+          test -f packages/screen/dist/index.css
+          test -f packages/screen/global.d.ts
 
       - name: Run Performance Benchmarks
         run: pnpm bench

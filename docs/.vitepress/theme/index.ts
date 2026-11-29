@@ -5,8 +5,10 @@ import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import VebkUI from '@vebk/ui'
 import VebkCharts from '@vebk/charts'
+import VebkScreen from '@vebk/screen'
 import '@vebk/theme/index.scss'
 import '@vebk/charts/styles/index.scss'
+import '@vebk/screen/styles/index.scss'
 import DemoBlock from './DemoBlock.vue'
 import './custom.css'
 
@@ -17,6 +19,7 @@ const theme: Theme = {
     app.use(ElementPlus)
     app.use(VebkUI)
     app.use(VebkCharts)
+    app.use(VebkScreen)
     app.component('DemoBlock', DemoBlock)
   },
 }

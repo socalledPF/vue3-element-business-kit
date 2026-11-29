@@ -1,0 +1,402 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, effectScope, h, nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
+import type { EChartsLikeInstance, EChartsLikeModule } from '@vebk/charts'
+import VebkScreen, {
+  computeScaleFactors,
+  getScreenWidget,
+  listScreenWidgets,
+  registerScreenWidget,
+  ScreenChartCard,
+  ScreenContainer,
+  ScreenGrid,
+  ScreenHeader,
+  ScreenMapStage,
+  ScreenMetricCard,
+  ScreenNumberFlip,
+  ScreenPanel,
+  ScreenRankBar,
+  ScreenRenderer,
+  ScreenScrollBoard,
+  ScreenVideoWall,
+  unregisterScreenWidget,
+  useScreenData,
+  useScreenLinkage,
+  useScreenScale,
+  useScreenTheme,
+} from '../index'
+import type { ScreenSchema, ScreenStageAdapter, ScreenVideoAdapter } from '../index'
+
+function createMockECharts(): { mod: EChartsLikeModule; instance: EChartsLikeInstance; triggerClick: (p: any) => void } {
+  let clickCb: ((p: any) => void) | null = null
+  const instance: EChartsLikeInstance = {
+    setOption: vi.fn(),
+    resize: vi.fn(),
+    dispose: vi.fn(),
+    isDisposed: vi.fn(() => false),
+    on: vi.fn((ev, cb) => {
+      if (ev === 'click') clickCb = cb
+    }),
+  }
+  return {
+    mod: { init: vi.fn(() => instance) },
+    instance,
+    triggerClick: (p) => clickCb?.(p),
+  }
+}
+
+describe('@vebk/screen runtime & components', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('computes scale factors accurately for fit, fill, scroll-y, and responsive modes', () => {
+    expect(computeScaleFactors('fit', 960, 1080, 1920, 1080)).toEqual({ scaleX: 0.5, scaleY: 0.5 })
+    expect(computeScaleFactors('fill', 960, 540, 1920, 1080)).toEqual({ scaleX: 0.5, scaleY: 0.5 })
+    expect(computeScaleFactors('fill', 1920, 540, 1920, 1080)).toEqual({ scaleX: 1, scaleY: 0.5 })
+    expect(computeScaleFactors('scroll-y', 960, 400, 1920, 1080)).toEqual({ scaleX: 0.5, scaleY: 0.5 })
+    expect(computeScaleFactors('responsive', 800, 600, 1920, 1080)).toEqual({ scaleX: 1, scaleY: 1 })
+  })
+
+  it('useScreenData handles polling, stale-data fault tolerance, stream merge, demo fallback, and visibility pause', async () => {
+    vi.useFakeTimers()
+    let failNext = false
+    const fetcher = vi.fn(async () => {
+      if (failNext) throw new Error('network down')
+      return [1, 2, 3]
+    })
+
+    let pushStream!: (val: number[]) => void
+    let setConnected!: (ok: boolean) => void
+    const unsub = vi.fn()
+
+    const scope = effectScope()
+    const state = scope.run(() =>
+      useScreenData<number[]>({
+        fetcher,
+        pollInterval: 1000,
+        mockData: () => [9, 9, 9],
+        subscribe: (onMsg, onStatus) => {
+          pushStream = onMsg
+          setConnected = onStatus
+          return unsub
+        },
+        merge: (prev, incoming) => [...(prev ?? []), ...incoming].slice(-5),
+      }),
+    )!
+
+    await vi.waitFor(() => expect(state.status.value).toBe('live'))
+    expect(state.data.value).toEqual([1, 2, 3])
+
+    // Realtime stream push merges cleanly
+    pushStream([4, 5])
+    expect(state.data.value).toEqual([1, 2, 3, 4, 5])
+    setConnected(false)
+    expect(state.status.value).toBe('stale')
+    setConnected(true)
+    expect(state.status.value).toBe('live')
+
+    // Network failure preserves last valid data as `stale` (never blanks screen)
+    failNext = true
+    await state.refresh()
+    expect(state.status.value).toBe('stale')
+    expect(state.data.value).toEqual([1, 2, 3, 4, 5])
+
+    // Polling ticks when visible and pauses when stopped
+    failNext = false
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(fetcher.mock.calls.length).toBeGreaterThanOrEqual(3)
+
+    state.stop()
+    expect(unsub).toHaveBeenCalled()
+    expect(state.paused.value).toBe(true)
+
+    scope.stop()
+
+    // Demo mode uses mockData directly
+    const demoScope = effectScope()
+    const demoState = demoScope.run(() =>
+      useScreenData({
+        demoMode: true,
+        mockData: { ok: true },
+      }),
+    )!
+    expect(demoState.status.value).toBe('demo')
+    expect(demoState.data.value).toEqual({ ok: true })
+    demoScope.stop()
+  })
+
+  it('ScreenContainer provides scale, theme, linkage, unscaled layers, and coordinate anti-scaling', async () => {
+    let capturedScale!: ReturnType<typeof useScreenScale>
+    let capturedTheme!: ReturnType<typeof useScreenTheme>
+    let capturedLinkage!: ReturnType<typeof useScreenLinkage>
+
+    const Probe = defineComponent({
+      setup() {
+        capturedScale = useScreenScale()
+        capturedTheme = useScreenTheme()
+        capturedLinkage = useScreenLinkage()
+        return () => h('div', { class: 'probe' }, capturedTheme.themeKey.value)
+      },
+    })
+
+    const wrapper = mount(ScreenContainer, {
+      props: {
+        designWidth: 1920,
+        designHeight: 1080,
+        mode: 'fit',
+        theme: 'ops-graphite',
+        height: 600,
+        initialFilters: { region: 'east' },
+      },
+      slots: {
+        backdrop: '<div class="gis-backdrop">GIS Layer</div>',
+        default: () => h(Probe),
+        overlay: '<div class="hud-overlay">Overlay Layer</div>',
+      },
+    })
+
+    expect(wrapper.find('[data-screen-layer="backdrop"]').text()).toContain('GIS Layer')
+    expect(wrapper.find('[data-screen-layer="overlay"]').text()).toContain('Overlay Layer')
+    expect(capturedTheme.themeKey.value).toBe('ops-graphite')
+    expect(capturedLinkage.filters.region).toBe('east')
+
+    const onDrill = vi.fn()
+    const off = capturedLinkage.onDrill(onDrill)
+    capturedLinkage.emitDrill({ sourceId: 'map', dimension: 'region', value: 'south', label: '华南' })
+    expect(onDrill).toHaveBeenCalledTimes(1)
+    expect(capturedLinkage.filters.region).toBe('south')
+    off()
+
+    capturedLinkage.resetFilters()
+    expect(capturedLinkage.filters.region).toBe('east')
+
+    const pt = capturedScale.toCanvasPoint(100, 200)
+    expect(typeof pt.x).toBe('number')
+
+    await wrapper.setProps({ theme: 'executive-light', demoMode: true })
+    expect(capturedTheme.themeKey.value).toBe('executive-light')
+    expect(capturedLinkage.demoMode.value).toBe(true)
+
+    await (wrapper.vm as any).toggleFullscreen()
+    wrapper.unmount()
+  })
+
+  it('renders ScreenHeader, ScreenGrid, ScreenPanel, ScreenNumberFlip, ScreenMetricCard, ScreenScrollBoard, and ScreenRankBar', async () => {
+    const header = mount(ScreenHeader, {
+      props: { title: '大屏总控', subtitle: '副标题', variant: 'tech', showClock: true, showFullscreen: true },
+    })
+    expect(header.text()).toContain('大屏总控')
+    expect(header.find('.vebk-screen-header__crown-bg').exists()).toBe(true)
+    expect(header.findAll('.vebk-screen-header__crown-edge')).toHaveLength(2)
+    expect(header.find('.vebk-screen-header__crown-base').exists()).toBe(true)
+    await header.setProps({ variant: 'bordered' })
+    expect(header.classes()).toContain('vebk-screen-header--bordered')
+    expect(header.find('.vebk-screen-header__crown-bg').exists()).toBe(false)
+    await header.setProps({ variant: 'minimal' })
+    expect(header.classes()).toContain('vebk-screen-header--minimal')
+    await header.find('button[aria-label="切换全屏"]').trigger('click')
+    expect(header.emitted('fullscreen')).toHaveLength(1)
+    header.unmount()
+
+    const grid = mount(ScreenGrid, {
+      props: { columns: 12, gap: 12, rowHeight: 120 },
+      slots: { default: '<div class="cell">A</div>' },
+    })
+    expect(grid.attributes('style')).toContain('repeat(12')
+
+    const panel = mount(ScreenPanel, {
+      props: { title: '实时状态', status: 'stale', updatedAt: Date.now(), expandable: true, bodyPadding: 16 },
+      slots: { default: '<span>内容</span>' },
+    })
+    expect(panel.text()).toContain('数据延迟')
+    await panel.find('.vebk-screen-panel__expand-btn').trigger('click')
+    expect(panel.classes()).toContain('is-expanded')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    expect(panel.classes()).not.toContain('is-expanded')
+    panel.unmount()
+
+    const flip = mount(ScreenNumberFlip, {
+      props: { value: 12345, duration: 0, tileMode: true, prefix: '¥', suffix: '元' },
+    })
+    expect(flip.text()).toContain('¥')
+    expect(flip.findAll('.vebk-screen-number-flip__tile').length).toBeGreaterThanOrEqual(5)
+    await flip.setProps({ value: 67890 })
+    expect(flip.text()).toContain('6')
+
+    const metric = mount(ScreenMetricCard, {
+      props: {
+        title: '异常率',
+        value: 1.2,
+        decimals: 1,
+        trend: -2.4,
+        reverseTrendColor: true,
+        sparkline: [3, 2, 1.2],
+        severity: 'warning',
+        clickable: true,
+      },
+    })
+    expect(metric.find('.vebk-screen-metric-card__trend').classes()).toContain('is-positive')
+    await metric.trigger('keydown.enter')
+    expect(metric.emitted('click')).toHaveLength(1)
+
+    vi.useFakeTimers()
+    const board = mount(ScreenScrollBoard, {
+      props: {
+        columns: [
+          { prop: 'level', label: '级别', badge: true, width: 80 },
+          { prop: 'msg', label: '内容' },
+        ],
+        data: [
+          { level: 'P1 严重', msg: 'A' },
+          { level: 'P2 告警', msg: 'B' },
+          { level: 'P3 正常', msg: 'C' },
+        ],
+        visibleRows: 2,
+        scrollInterval: 500,
+      },
+    })
+    await vi.advanceTimersByTimeAsync(500)
+    expect((board.vm as any).offsetIndex).toBe(1)
+    await board.trigger('mouseenter')
+    await vi.advanceTimersByTimeAsync(500)
+    expect((board.vm as any).offsetIndex).toBe(1) // paused on hover
+    await board.find('.vebk-screen-scroll-board__row').trigger('click')
+    expect(board.emitted('row-click')).toHaveLength(1)
+    board.unmount()
+    vi.useRealTimers()
+
+    const rank = mount(ScreenRankBar, {
+      props: {
+        unit: '万',
+        linkageDimension: 'region',
+        items: [
+          { id: 'east', label: '华东', value: 1200, extra: '+10%' },
+          { id: 'south', label: '华南', value: 900 },
+        ],
+      },
+    })
+    await rank.find('.vebk-screen-rank-bar__item').trigger('click')
+    expect(rank.emitted('select')).toHaveLength(1)
+    expect(rank.find('.vebk-screen-rank-bar__item').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('ScreenChartCard, ScreenMapStage adapter, ScreenVideoWall, and ScreenRenderer work end-to-end', async () => {
+    const { mod, triggerClick } = createMockECharts()
+
+    const chartCard = mount(ScreenChartCard, {
+      props: {
+        title: '吞吐趋势',
+        echarts: mod,
+        linkageDimension: 'hour',
+        dataSource: {
+          fetcher: async () => [10, 20, 30],
+        },
+        buildOption: (vals) => ({ series: [{ type: 'bar', data: vals ?? [] }] }),
+      },
+    })
+    await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(1))
+    triggerClick({ name: '10:00', value: 20 })
+    expect(chartCard.emitted('chart-click')).toHaveLength(1)
+    chartCard.unmount()
+
+    // ScreenMapStage fallback interactive points + custom adapter lifecycle
+    const mapFallback = mount(ScreenMapStage, {
+      props: {
+        points: [{ id: 'p1', label: '东门', x: 50, y: 50, value: 10, severity: 'warning' }],
+        linkageDimension: 'zone',
+      },
+    })
+    await mapFallback.find('.vebk-screen-map-stage__point').trigger('click')
+    expect(mapFallback.emitted('point-click')).toHaveLength(1)
+
+    const adapter: ScreenStageAdapter = {
+      mount: vi.fn(),
+      update: vi.fn(),
+      resize: vi.fn(),
+      dispose: vi.fn(),
+    }
+    const mapAdapter = mount(ScreenMapStage, {
+      props: { adapter, data: { nodes: 4 } },
+    })
+    await nextTick()
+    expect(adapter.mount).toHaveBeenCalledTimes(1)
+    expect(adapter.update).toHaveBeenCalledTimes(1)
+    mapAdapter.unmount()
+    expect(adapter.dispose).toHaveBeenCalledTimes(1)
+
+    // ScreenVideoWall layout switcher & custom video adapter cleanup
+    const teardown = vi.fn()
+    const videoAdapter: ScreenVideoAdapter = {
+      attach: vi.fn(() => teardown),
+    }
+    const videoWall = mount(ScreenVideoWall, {
+      props: {
+        layout: 4,
+        adapter: videoAdapter,
+        streams: [
+          { id: 'v1', title: '东门', url: 'https://example.com/live.m3u8', status: 'online' },
+          { id: 'v2', title: '西门', status: 'offline', location: 'B1' },
+        ],
+      },
+    })
+    expect(videoAdapter.attach).toHaveBeenCalledTimes(1)
+    await videoWall.findAll('.vebk-screen-video-wall__layout-btn')[2].trigger('click')
+    expect(videoWall.emitted('update:layout')?.[0]).toEqual([9])
+    videoWall.unmount()
+    expect(teardown).toHaveBeenCalledTimes(1)
+
+    // ScreenRenderer grid + canvas mode + custom widget registration + slot override
+    const CustomWidget = defineComponent({
+      props: { text: String },
+      setup(p) {
+        return () => h('div', { class: 'custom-registered' }, p.text)
+      },
+    })
+    registerScreenWidget('custom-demo', CustomWidget, {
+      label: '自定义卡',
+      category: 'custom',
+      defaultSize: { colSpan: 12, rowSpan: 1 },
+    })
+    expect(getScreenWidget('custom-demo')).toBeTruthy()
+    expect(listScreenWidgets().some((m) => m.type === 'custom-demo')).toBe(true)
+
+    const schema: ScreenSchema = {
+      id: 'unit-screen',
+      title: '测试大屏',
+      layoutMode: 'grid',
+      nodes: [
+        { id: 'n1', type: 'custom-demo', props: { text: 'Hello Custom' } },
+        { id: 'n2', type: 'metric-card', slot: 'override-slot', props: { title: '被覆写' } },
+        { id: 'n3', type: 'missing-widget' },
+      ],
+    }
+
+    const renderer = mount(ScreenRenderer, {
+      props: { schema, echarts: mod },
+      slots: {
+        'override-slot': '<div class="slot-override">Slot Override OK</div>',
+      },
+      global: { plugins: [[VebkScreen, { echarts: mod }]] },
+    })
+    expect(renderer.text()).toContain('测试大屏')
+    expect(renderer.text()).toContain('Hello Custom')
+    expect(renderer.text()).toContain('Slot Override OK')
+    expect(renderer.text()).toContain('未注册的大屏组件类型')
+
+    // Switch to absolute canvas mode
+    await renderer.setProps({
+      schema: {
+        ...schema,
+        layoutMode: 'canvas',
+        nodes: [{ id: 'c1', type: 'custom-demo', rect: { x: 20, y: 30, w: 300, h: 150 }, props: { text: 'Canvas Node' } }],
+      },
+    })
+    expect(renderer.find('.vebk-screen-renderer__canvas').exists()).toBe(true)
+    expect(renderer.text()).toContain('Canvas Node')
+
+    expect(unregisterScreenWidget('custom-demo')).toBe(true)
+    renderer.unmount()
+  })
+})
