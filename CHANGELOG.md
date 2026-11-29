@@ -3,6 +3,20 @@
 All notable changes to `@vebk/ui`, `@vebk/charts`, and `@vebk/screen` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [@vebk/ui 1.1.0] - 2026-11-29
+
+### Added
+- **Business Utility Kit (`@vebk/ui/utils`)**: Added a zero-dependency, tree-shakeable ESM/CJS/DTS subpath (`6.92 kB` gzip) covering 5 enterprise admin modules:
+  - **Tree (`tree`)**: `listToTree`, `treeToList`, `filterTree`, `findTreePath`, and `mapTree` with cycle protection and `MappedTreeNode` custom children typing.
+  - **Validators (`validators`)**: `isChinesePhone`, `isChineseIdCard` (leap year & ISO 7064 MOD 11-2), `isUnifiedSocialCreditCode` (GB 32100 MOD 31), `isBankCardLuhn`, `isEmail`, `checkPasswordStrength`, Element Plus `FormItemRule` factories, and `createBusinessValidators`.
+  - **File & Download (`file`)**: `formatFileSize`, `parseContentDisposition` (RFC 5987 + basename path-traversal sanitization), `downloadBlob`, and XSS-sanitized `downloadByUrl`.
+  - **Finance & Formatting (`finance`)**: Exact `BigInt`-scaled `safeAdd` / `safeSub` / `safeMul` / `safeDiv` / `safeSum`, `moneyToChinese` (Chinese financial uppercase), `formatDuration`, and `formatRelativeTime`.
+  - **Storage & Query (`storage` / `query`)**: Namespaced TTL `createStorage` with private-mode memory fallback, plus prototype-safe `parseQuery` and `stringifyQuery`.
+- **Docs & AI Artifacts**: Added VitePress guide (`docs/guide/utils.md`), API contract assertions (`tests/api-contract.spec.ts`), and `@vebk/ui/utils` metadata in `llms.txt` & `component-schema.json`.
+
+### Improved
+- **`ProTable`**: Upgraded numeric summary aggregation (`sum` / `avg`) to use exact `safeSum` arithmetic, eliminating IEEE-754 floating-point drift on monetary columns.
+
 ## [@vebk/screen 1.0.1] - 2026-11-29
 
 ### Fixed
