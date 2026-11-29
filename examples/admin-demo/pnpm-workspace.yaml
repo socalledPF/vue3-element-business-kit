@@ -1,0 +1,7 @@
+packages: []
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@vebk/charts@1.0.0'
+  - '@vebk/screen@1.0.0'
+  - '@vebk/ui@1.0.0'

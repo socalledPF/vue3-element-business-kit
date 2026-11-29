@@ -22,6 +22,8 @@ docs/public/llms.txt
 docs/.vitepress/cache
 docs/.vitepress/dist
 playground/dist
+examples/admin-demo/dist
+examples/admin-demo/components.d.ts
 playwright-report
 test-results
 *.local

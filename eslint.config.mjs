@@ -23,6 +23,7 @@ export default tseslint.config(
       'packages/screen/global.d.ts',
       'docs/.vitepress/cache/**',
       'docs/.vitepress/dist/**',
+      'examples/admin-demo/components.d.ts',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',

@@ -1,0 +1,23 @@
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    Components({
+      dts: 'components.d.ts',
+      resolvers: [
+        ElementPlusResolver({ importStyle: false }),
+        VebkResolver({ importStyle: 'css' }),
+        VebkChartsResolver({ importStyle: 'css' }),
+        VebkScreenResolver({ importStyle: 'css' }),
+      ],
+    }),
+  ],
+  server: {
+    port: 5180,
+  },
+})
