@@ -3,6 +3,24 @@
   "version": "1.0.0",
   "description": "Enterprise big-screen visualization SDK & Schema JSON renderer for @vebk/ui",
   "license": "MIT",
+  "homepage": "https://github.com/socalledPF/vue3-element-business-kit#readme",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/screen"
+  },
+  "keywords": [
+    "vue3",
+    "element-plus",
+    "big-screen",
+    "dashboard",
+    "visualization",
+    "ioc",
+    "vebk"
+  ],
   "publishConfig": {
     "access": "public"
   },

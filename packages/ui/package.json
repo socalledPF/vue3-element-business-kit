@@ -3,6 +3,25 @@
   "version": "1.0.0",
   "description": "Enterprise Vue 3 + Element Plus business component library",
   "license": "MIT",
+  "homepage": "https://github.com/socalledPF/vue3-element-business-kit#readme",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/ui"
+  },
+  "keywords": [
+    "vue3",
+    "element-plus",
+    "typescript",
+    "pro-table",
+    "pro-form",
+    "enterprise",
+    "components",
+    "vebk"
+  ],
   "publishConfig": {
     "access": "public"
   },

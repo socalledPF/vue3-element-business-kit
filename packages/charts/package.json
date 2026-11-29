@@ -3,6 +3,24 @@
   "version": "1.0.0",
   "description": "Optional enterprise KPI & ECharts visualization package for @vebk/ui",
   "license": "MIT",
+  "homepage": "https://github.com/socalledPF/vue3-element-business-kit#readme",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/charts"
+  },
+  "keywords": [
+    "vue3",
+    "element-plus",
+    "echarts",
+    "charts",
+    "stat-card",
+    "dashboard",
+    "vebk"
+  ],
   "publishConfig": {
     "access": "public"
   },
