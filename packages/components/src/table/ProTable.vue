@@ -40,6 +40,7 @@ import {
   getByPath,
   isEmptyValue,
   isPlainObject,
+  safeSum,
   setByPath,
 } from '@vebk/utils'
 import { ProActionBar } from '../action-bar'
@@ -807,7 +808,7 @@ function defaultSummaryMethod(param: { columns: any[]; data: Recordable[] }): st
       sums[idx] = globalConfig.value.emptyText ?? '-'
       return
     }
-    const totalVal = numericValues.reduce((acc, n) => acc + n, 0)
+    const totalVal = safeSum(numericValues)
     if (schema.summary === 'avg') {
       sums[idx] = formatSummaryValue(schema, totalVal / numericValues.length)
       return

@@ -6,6 +6,7 @@
 - **核心包保持轻量**：`@vebk/ui` 不直接引入 `echarts` 或 `xlsx` 等重型依赖；经营看板图表独立为可选包 `@vebk/charts`，Excel 导出与导入解析采用可插拔适配器。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下均呈现最佳排版。
 - **低迁移成本承诺**：进入 `v1.0.0 GA` 后严格遵循 SemVer，任何废弃 API 至少保留 2 个 Minor 版本的兼容过渡期并提供迁移指南 / Codemod。
+- **业务工具克制边界**：只沉淀与中后台组件强协同、零重依赖的高频业务工具（通过 `@vebk/ui/utils` 子路径按需 Tree-Shaking），拒绝做成另一个 `lodash-es` 或 `dayjs`。
 :::
 
 ## 当前基线：`v0.1.0`（已交付）
@@ -16,7 +17,7 @@
 
 ---
 
-## 里程碑规划 (`v0.2` → `v1.0 GA`)
+## 里程碑规划 (`v0.2` → `v1.1`)
 
 ### `v0.2.0` — 质量防线与表格/表单核心深化（✅ 已完成）
 
@@ -58,6 +59,26 @@
 - **独立可选包 `@vebk/screen`**：与 `@vebk/ui` / `@vebk/charts` 完全解耦，零重依赖隔离 GIS / 3D / 视频引擎（ESM gzip `19.71 kB` / CSS `2.84 kB`）。
 - **双模舞台 + 7×24 运行时**：提供 `ScreenContainer`（`fit`/`fill`/`scroll-y`/`responsive` + 非缩放 `#backdrop`/`#overlay` 层与 `toCanvasPoint` 坐标反算）、`useScreenData`（轮询/WS/SSE/息屏暂停/断网保留末次数据 `stale`/演示态）、`useScreenLinkage` 跨卡下钻与 3 套企业大屏视觉主题。
 - **Pro-Code + Schema JSON 双轨**：内置 11 个高频大屏组件（翻牌器、指标卡、滚动告警榜、进度排行、联动图表卡、IOC 地图舞台与多宫格视频墙）及 `ScreenRenderer` + `registerScreenWidget()` 注册表，配套 `VebkScreenResolver` 与 `skills/vebk-screen/SKILL.md`（详见 [@vebk/screen 大屏套件文档](/components/pro-screen)）。
+
+### `v1.1.0` — 高频中后台业务工具集 (`@vebk/ui/utils`)（✅ 已完成）
+
+面向企业中后台高频重复代码，在现有金额/百分比/日期/脱敏/CSV 工具基础上，新增零重依赖业务工具模块并通过 `@vebk/ui/utils` 独立子路径导出（支持按需 Tree-Shaking，子路径 gzip 仅 `6.92 kB / 10 kB`，详见 [企业业务工具集文档](/guide/utils)；未来有跨框架需求时可独立发布纯 TS 包 `@vebk/utils`）：
+
+| 模块 | 规划能力 | 与组件的协同场景 |
+| --- | --- | --- |
+| **树结构 (`tree`)** | `listToTree`、`treeToList`、`filterTree`、`findTreePath`、`mapTree` | 组织架构树、权限菜单树、`ProSplitLayout` 左树与 `ProTable` 树表 |
+| **业务校验器 (`validators`)** | 手机号、18 位身份证校验位、统一社会信用代码、银行卡 Luhn、邮箱、金额区间、密码强度（返回 Element Plus `FormItemRule`） | `ProForm`、`ProStepForm`、`ProTable` 行内编辑免手写正则 |
+| **文件与下载 (`file`)** | `downloadBlob`、`downloadByUrl`、`parseContentDisposition`、`formatFileSize` | `ProTable` 服务端导出、`ProUpload` 文件校验与大小展示 |
+| **财务精度与展示 (`format`)** | `safeAdd` / `safeSum`（防浮点漂移）、`formatDuration`、`formatRelativeTime`、`moneyToChinese`（人民币大写） | `ProTable` 金额汇总行与财务/审批单据 |
+| **存储与查询 (`storage` / `query`)** | 带前缀与 TTL 过期的安全 `createStorage`、`parseQuery` / `stringifyQuery` | 反哺 `useFormDraft` / `ProFilterViews` 及列表页刷新保留筛选态 |
+
+::: warning 刻意不纳入的工具边界
+以下能力与专业生态库重叠或强耦合宿主协议，原则上**不进入** `@vebk/ui/utils`：
+- 通用集合/函数工具（`debounce`/`throttle`/`groupBy`/`uniqBy`/`omit`/`pick` 等）→ 建议使用 `es-toolkit` 或 `lodash-es`；
+- 复杂日期与时区计算（农历、跨月加减、时区）→ 建议使用 `dayjs`；
+- HTTP / Axios 拦截器与登录鉴权封装 → 属于业务脚手架层；
+- 对称/非对称/国密加解密算法（AES / RSA / SM2 / SM4）→ 应由独立安全 SDK 负责。
+:::
 
 ---
 

@@ -35,6 +35,7 @@
       "@vebk/screen/*": ["packages/screen/src/*"],
       "@vebk/ui": ["packages/ui/src/index.ts"],
       "@vebk/ui/resolver": ["packages/resolver/src/index.ts"],
+      "@vebk/ui/utils": ["packages/utils/src/kit.ts"],
       "@vebk/ui/locale/*": ["packages/locale/src/lang/*"],
       "@vebk/ui/theme/*": ["packages/theme/src/*"]
     }

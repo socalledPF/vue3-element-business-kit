@@ -22,6 +22,7 @@ const themeSrcDir = resolve(packagesDir, 'theme/src')
 
 const workspaceAliases = [
   { find: /^@vebk\/ui\/resolver$/, replacement: resolve(packagesDir, 'resolver/src/index.ts') },
+  { find: /^@vebk\/ui\/utils$/, replacement: resolve(packagesDir, 'utils/src/kit.ts') },
   { find: /^@vebk\/ui$/, replacement: resolve(packagesDir, 'ui/src/index.ts') },
   { find: /^@vebk\/charts$/, replacement: resolve(packagesDir, 'charts/src/index.ts') },
   { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(packagesDir, 'charts/src/$1') },
@@ -51,6 +52,7 @@ const externalDeps = [
 const multiEntries = {
   index: resolve(packagesDir, 'ui/src/index.ts'),
   'resolver/index': resolve(packagesDir, 'resolver/src/index.ts'),
+  'utils/index': resolve(packagesDir, 'utils/src/kit.ts'),
   'locale/lang/zh-cn': resolve(packagesDir, 'locale/src/lang/zh-cn.ts'),
   'locale/lang/en': resolve(packagesDir, 'locale/src/lang/en.ts'),
 }
@@ -93,9 +95,11 @@ async function buildModules() {
   await Promise.all([
     mkdir(resolve(uiDir, 'es/locale/lang'), { recursive: true }),
     mkdir(resolve(uiDir, 'es/resolver'), { recursive: true }),
+    mkdir(resolve(uiDir, 'es/utils'), { recursive: true }),
     mkdir(resolve(uiDir, 'es/chunks'), { recursive: true }),
     mkdir(resolve(uiDir, 'lib/locale/lang'), { recursive: true }),
     mkdir(resolve(uiDir, 'lib/resolver'), { recursive: true }),
+    mkdir(resolve(uiDir, 'lib/utils'), { recursive: true }),
     mkdir(resolve(uiDir, 'lib/chunks'), { recursive: true }),
   ])
 
@@ -333,6 +337,12 @@ async function buildTypes() {
     `export * from '../_types/resolver/src/index'\nexport { default } from '../_types/resolver/src/index'\n`,
     'utf8',
   )
+  await mkdir(resolve(uiDir, 'es/utils'), { recursive: true })
+  await writeFile(
+    resolve(uiDir, 'es/utils/index.d.ts'),
+    `export * from '../_types/utils/src/kit'\n`,
+    'utf8',
+  )
   await mkdir(resolve(uiDir, 'es/locale/lang'), { recursive: true })
   await writeFile(
     resolve(uiDir, 'es/locale/lang/zh-cn.d.ts'),
@@ -374,6 +384,7 @@ interface BundleBudgetRule {
 
 const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/index.mjs', maxGzipKb: 75 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/utils/index.mjs', maxGzipKb: 10 },
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.mjs', maxGzipKb: 60 },
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.umd.js', maxGzipKb: 55 },
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.css', maxGzipKb: 10 },

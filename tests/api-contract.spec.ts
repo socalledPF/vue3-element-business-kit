@@ -7,6 +7,7 @@ import VebkUI, * as UIExports from '@vebk/ui'
 import VebkCharts, * as ChartsExports from '@vebk/charts'
 import VebkScreen, * as ScreenExports from '@vebk/screen'
 import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
+import * as UtilsKit from '@vebk/ui/utils'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readPkgVersion = (rel: string) =>
@@ -187,6 +188,47 @@ describe('v1.x GA public API contract freeze', () => {
     }
     for (const sym of FROZEN_SCREEN_RUNTIME) {
       expect(screenMap[sym], `Missing @vebk/screen runtime symbol: ${sym}`).toBeDefined()
+    }
+
+    const FROZEN_UTILS_SUBPATH = [
+      'listToTree',
+      'treeToList',
+      'filterTree',
+      'findTreePath',
+      'mapTree',
+      'isChinesePhone',
+      'isChineseIdCard',
+      'isUnifiedSocialCreditCode',
+      'isBankCardLuhn',
+      'isEmail',
+      'checkPasswordStrength',
+      'createPhoneRule',
+      'createIdCardRule',
+      'createCreditCodeRule',
+      'createBankCardRule',
+      'createEmailRule',
+      'createMoneyRangeRule',
+      'createPasswordStrengthRule',
+      'createBusinessValidators',
+      'formatFileSize',
+      'parseContentDisposition',
+      'downloadBlob',
+      'downloadByUrl',
+      'safeAdd',
+      'safeSub',
+      'safeMul',
+      'safeDiv',
+      'safeSum',
+      'moneyToChinese',
+      'formatDuration',
+      'formatRelativeTime',
+      'createStorage',
+      'parseQuery',
+      'stringifyQuery',
+    ] as const
+    const utilsMap = UtilsKit as Record<string, any>
+    for (const fn of FROZEN_UTILS_SUBPATH) {
+      expect(typeof utilsMap[fn], `Missing @vebk/ui/utils export: ${fn}`).toBe('function')
     }
   })
 })

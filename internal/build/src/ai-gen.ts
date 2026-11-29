@@ -273,6 +273,34 @@ export const HOOKS_CATALOG = [
   { package: '@vebk/screen' as const, name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage.' },
 ]
 
+export const UTILS_CATALOG = [
+  {
+    package: '@vebk/ui/utils' as const,
+    name: 'tree (listToTree / treeToList / filterTree / findTreePath / mapTree)',
+    summary: 'Zero-dep O(n) tree construction, preorder/BFS flattening, ancestor-retaining search filter, path lookup, and immutable recursive mapping with cycle protection.',
+  },
+  {
+    package: '@vebk/ui/utils' as const,
+    name: 'validators (isChinesePhone / isChineseIdCard / isUnifiedSocialCreditCode / isBankCardLuhn / createBusinessValidators)',
+    summary: 'Strict Chinese enterprise validators (GB 11643-1999 ID checksum, GB 32100-2015 credit code, Luhn bank card, ReDoS-safe email, password strength) and Element Plus FormItemRule factories.',
+  },
+  {
+    package: '@vebk/ui/utils' as const,
+    name: 'file (formatFileSize / parseContentDisposition / downloadBlob / downloadByUrl)',
+    summary: 'Human-readable byte formatting, RFC 5987 Content-Disposition filename parsing with traversal sanitization, Blob downloads, and XSS-safe URL downloads.',
+  },
+  {
+    package: '@vebk/ui/utils' as const,
+    name: 'finance (safeAdd / safeSub / safeMul / safeDiv / safeSum / moneyToChinese / formatDuration / formatRelativeTime)',
+    summary: 'Exact BigInt-scaled decimal arithmetic eliminating IEEE-754 float drift, standard Chinese financial uppercase currency, duration, and zh-cn/en relative time formatting.',
+  },
+  {
+    package: '@vebk/ui/utils' as const,
+    name: 'storage & query (createStorage / parseQuery / stringifyQuery)',
+    summary: 'Namespaced WebStorage wrapper with TTL expiration & private-mode memory fallback, plus prototype-safe URL query parsing/serialization.',
+  },
+]
+
 export const ANTI_PATTERNS = [
   'Do NOT manually assemble ElForm + ElTable + ElPagination for standard CRUD pages — use ProTable with unified columns (search + valueType + actions).',
   'Do NOT manually call openProDialog outside setup when relying on a nested ProConfigProvider — prefer useProDialog() / useProDrawer() to inherit ancestor provides.',
@@ -331,6 +359,13 @@ function buildLlmsTxt(): string {
   }
 
   lines.push('')
+  lines.push('## Enterprise Business Utilities (`@vebk/ui/utils`)')
+  lines.push('')
+  for (const util of UTILS_CATALOG) {
+    lines.push(`- \`${util.name}\`: ${util.summary}`)
+  }
+
+  lines.push('')
   lines.push('## Anti-Patterns & Guardrails')
   lines.push('')
   for (const rule of ANTI_PATTERNS) {
@@ -382,6 +417,7 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
       packages: ['@vebk/ui', '@vebk/charts', '@vebk/screen'],
       components: COMPONENT_CATALOG,
       hooks: HOOKS_CATALOG,
+      utils: UTILS_CATALOG,
       antiPatterns: ANTI_PATTERNS,
     },
     null,

@@ -40,6 +40,11 @@
       "import": "./es/resolver/index.mjs",
       "require": "./lib/resolver/index.cjs"
     },
+    "./utils": {
+      "types": "./es/utils/index.d.ts",
+      "import": "./es/utils/index.mjs",
+      "require": "./lib/utils/index.cjs"
+    },
     "./locale/*": {
       "types": "./es/locale/lang/*.d.ts",
       "import": "./es/locale/lang/*.mjs",

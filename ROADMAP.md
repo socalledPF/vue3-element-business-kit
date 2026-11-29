@@ -18,10 +18,13 @@
 4. **语义化版本与低迁移成本**
    - `v0.2–v0.4` 期间如涉及次版本 API 调整，必须同步给出迁移说明与兼容降级期。
    - 自 `v1.0.0 GA` 起严格遵循 SemVer，任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套 Codemod 迁移脚本。
+5. **业务工具克制边界原则（拒绝通用工具库膨胀）**
+   - 工具层仅沉淀**与中后台业务组件强协同、零第三方重依赖**的高频场景能力（树结构、表单校验器工厂、文件下载、财务精度与安全存储/查询同步），并通过 `@vebk/ui/utils` 独立子路径提供细粒度 Tree-Shaking（按需可独立发布纯 TS 包 `@vebk/utils`）。
+   - 严禁重复造通用轮子：集合/函数工具交给 `es-toolkit` / `lodash-es`，复杂日期与时区交给 `dayjs`，HTTP 拦截器/鉴权交给业务脚手架，国密/对称加密交给独立安全 SDK。
 
 ---
 
-## 演进路线总览 (`v0.1.0` → `v1.0.0 GA`)
+## 演进路线总览 (`v0.1.0` → `v1.1.0`)
 
 | 阶段 | 状态 | 阶段主题 | 核心能力与工程交付 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
@@ -31,6 +34,7 @@
 | **`v0.4.0`** | ✅ 已完成 | 经营看板 + 品牌主题 + AI-Native | 独立子包 `@vebk/charts`（`ProStatCard` 零依赖 SVG 迷你图、`ProChart` ECharts 暗黑/容器自适应容器 + `VebkChartsResolver`）、`ProTable` 万级虚拟滚动 (`ElTableV2`)；多品牌 Design Token 主题预设 (`useTheme`/`applyTheme`/`VEBK_THEME_PRESETS`)；构建期自动生成 `llms.txt`、`component-schema.json` 与 `skills/vebk-ui/SKILL.md` | 44/44 单测通过（81.93% ≥ 80%）；Playwright 9/9 通过；`@vebk/ui` 零耦合 `echarts`（UMD 40.52 kB），`@vebk/charts` 仅 7.83 kB gzip |
 | **`v1.0.0 GA`** | ✅ 已完成 | 稳定契约 + 生产发布就绪 | 全量公开 API 契约冻结测试 (`tests/api-contract.spec.ts`)、全包升级至 `1.0.0` 并统一 `@vebk/charts` 插件契约、修复 Vue 3 `onXxx` + `emit` 潜在双触发与 Element Plus `2.14` `ElLink` 兼容、全量组件 A11y 键盘/WAI-ARIA 增强、覆盖率门禁提至 `85%`、性能基准 (`pnpm bench`)、CI Element Plus `2.8.8/2.9.5/latest` 兼容矩阵、`v0.x → v1.0` 迁移指南 + 零依赖 Codemod (`pnpm codemod:v1`) 与 `CHANGELOG.md` | 50/50 单测通过（**86.70% ≥ 85%**）；Playwright **10/10**（含 A11y 键盘回归）；5/5 性能基准全绿；试点验收清单就绪 |
 | **`@vebk/screen` Phase 1 MVP** | ✅ 已完成 | 企业级大屏可视化双轨套件 | 独立可选扩展包 `@vebk/screen`：4 大无头运行时（`useScreenScale` 双模缩放与反缩放坐标、`useScreenData` 轮询/WS/SSE/断网保底/演示态、`useScreenLinkage` 跨卡下钻、`useScreenTheme` 3 套主题）、11 个高频大屏组件（含 `ScreenMapStage` / `ScreenVideoWall` 零重依赖 IOC 适配协议）、`ScreenRenderer` Schema JSON 引擎 + 注册表、`VebkScreenResolver`、`skills/vebk-screen/SKILL.md` 及 BI/运维/IOC 三场景样板间 | 56/56 单测通过（**87.69% ≥ 85%**）；Playwright **11/11**；`@vebk/screen` gzip `19.71 kB / 25 kB`、CSS `2.84 kB / 6 kB`；`@vebk/ui` 零膨胀 |
+| **`v1.1.0`** | ✅ 已完成 | 高频中后台业务工具集 (`@vebk/ui/utils`) | 树结构工具 (`tree`)、Element Plus 业务校验器工厂 (`validators`)、文件下载与响应头解析 (`file`)、财务精准计算与展示格式化 (`finance` + `ProTable` 汇总防浮点漂移)、命名空间安全存储与筛选 URL 同步 (`storage` / `query`)，并新增 `@vebk/ui/utils` 独立 Tree-Shakeable 子路径导出 | 81/81 单测通过（全库 **86.97%**、`utils` **92.73% ≥ 90%**）；`@vebk/ui/es/utils/index.mjs` gzip **6.92 kB / 10 kB**、全量包 **58.28 kB / 60 kB**；`api-contract`、`llms.txt` 与文档完备 |
 
 ---
 
@@ -52,6 +56,26 @@
 - [x] **`ProFormList` 动态数组子表单**：支持新增、复制、删除、上下排序、最小/最大条数约束与行内嵌套校验，并接入 `@vebk/ui` / `VebkResolver` / Volar
 - [x] **字段级权限与只读脱敏**：`ProFormSchema` 增加 `permission` 字段自动联动 `usePermission()`，只读预览支持敏感字段脱敏展示与明文切换
 - [x] **`useFormDraft` 草稿暂存 Hook**：自动防抖持久化未提交表单至 `localStorage` / `sessionStorage`，提供草稿恢复提示栏与提交后自动清理能力
+
+---
+
+## `v1.1.0` 细粒度任务拆解：高频中后台业务工具集（✅ 已完成）
+
+定位为**与 `@vebk/ui` 组件天然协同、零第三方重依赖的企业中后台工具集**，已通过 `@vebk/ui/utils` 子路径按需导出（`"sideEffects": false`，gzip `6.92 kB / 10 kB`），如有跨框架或非 Vue 项目复用需求，可顺滑将内部 `packages/utils` 开放发布为独立纯 TS 包 **`@vebk/utils`**。
+
+### 已交付模块
+- [x] **树结构工具 (`tree`)**：`listToTree`、`treeToList`、`filterTree`、`findTreePath`、`mapTree`（可自定义 `id`/`parentId`/`children` 字段），服务组织架构树、权限菜单树、`ProSplitLayout` 左树、`ProTable` 树表与级联选择
+- [x] **业务校验器工厂 (`validators`)**：手机号、18 位身份证（含校验位算法）、统一社会信用代码、银行卡（Luhn 校验）、邮箱、金额区间、密码强度，直接生成兼容 Element Plus 的 `FormItemRule` 供 `ProForm` / `ProStepForm` / `ProTable` 行内编辑复用
+- [x] **文件与下载工具 (`file`)**：`downloadBlob`、`downloadByUrl`、`parseContentDisposition`（从服务端导出响应头安全解析文件名）、`formatFileSize`，补齐 `ProTable` 异步导出与 `ProUpload` 文件展示闭环
+- [x] **财务精度与展示格式化 (`finance`)**：`safeAdd` / `safeSub` / `safeMul` / `safeDiv` / `safeSum`（`BigInt` 缩放防浮点漂移，已反哺 `ProTable` 金额汇总行）、`formatDuration`、`formatRelativeTime`、`moneyToChinese`（人民币财务大写）
+- [x] **命名空间存储与 URL 筛选同步 (`storage` / `query`)**：带前缀、TTL 过期与隐私模式安全降级的 `createStorage`，以及列表筛选条件与 URL query 互转（`parseQuery` / `stringifyQuery`）
+- [x] **工程化与契约**：在 `internal/build` 与 `packages/ui/package.json` 暴露 `@vebk/ui/utils` 独立子路径与类型声明，补齐 `92.73%` 单元测试覆盖率、`api-contract` 契约锁定、AI `llms.txt` / `component-schema.json` 摘要及 VitePress 工具文档页 (`docs/guide/utils.md`)
+
+### 明确不纳入范围（边界约束）
+- 通用集合/函数工具（`debounce`、`throttle`、`groupBy`、`uniqBy`、`omit`、`pick` 等）→ 建议宿主直接使用 `es-toolkit` 或 `lodash-es`
+- 完整日期与时区计算（农历、跨月加减、时区转换）→ 建议宿主使用 `dayjs`
+- 网络请求/Axios 拦截器与登录态封装 → 属于公司网关与业务脚手架层，不耦合进组件库
+- 对称/非对称/国密加解密算法（AES/RSA/SM2/SM4）→ 涉及重依赖与安全合规审计，应由独立安全 SDK 提供
 
 ---
 

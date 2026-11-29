@@ -27,6 +27,7 @@ export default defineConfig({
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
             { text: '多品牌主题预设 (useTheme)', link: '/guide/theme-presets' },
+            { text: '业务工具集 (@vebk/ui/utils)', link: '/guide/utils' },
             { text: '国际化 (i18n)', link: '/guide/i18n' },
             { text: 'AI-Native 研发套件', link: '/guide/ai-native' },
             { text: '私有源发布指南', link: '/guide/private-registry' },
@@ -115,6 +116,7 @@ export default defineConfig({
     resolve: {
       alias: [
         { find: /^@vebk\/ui\/resolver$/, replacement: resolve(rootDir, 'packages/resolver/src/index.ts') },
+        { find: /^@vebk\/ui\/utils$/, replacement: resolve(rootDir, 'packages/utils/src/kit.ts') },
         { find: /^@vebk\/ui$/, replacement: resolve(rootDir, 'packages/ui/src/index.ts') },
         { find: /^@vebk\/charts$/, replacement: resolve(rootDir, 'packages/charts/src/index.ts') },
         { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },

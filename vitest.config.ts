@@ -10,6 +10,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@vebk\/ui\/resolver$/, replacement: resolve(rootDir, 'packages/resolver/src/index.ts') },
+      { find: /^@vebk\/ui\/utils$/, replacement: resolve(rootDir, 'packages/utils/src/kit.ts') },
       { find: /^@vebk\/ui\/locale\/(.+)$/, replacement: resolve(rootDir, 'packages/locale/src/lang/$1.ts') },
       { find: /^@vebk\/ui\/theme\/(.+)$/, replacement: resolve(rootDir, 'packages/theme/src/$1') },
       { find: /^@vebk\/ui$/, replacement: resolve(rootDir, 'packages/ui/src/index.ts') },
