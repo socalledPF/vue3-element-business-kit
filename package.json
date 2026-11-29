@@ -28,7 +28,7 @@
     "lint:style": "stylelint \"packages/theme/src/**/*.scss\" \"packages/charts/src/**/*.scss\" \"packages/screen/src/**/*.scss\" \"packages/components/**/*.vue\" \"packages/charts/src/**/*.vue\" \"packages/screen/src/**/*.vue\" \"playground/src/**/*.vue\" \"docs/.vitepress/theme/**/*.{css,scss,vue}\"",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,vue,scss,css,json,md}\"",
     "changeset": "changeset",
-    "version-packages": "changeset version",
+    "version-packages": "changeset version && node scripts/sync-versions.mjs",
     "clean": "node -e \"const fs=require('fs');['packages/ui/es','packages/ui/lib','packages/ui/dist','packages/ui/theme','packages/ui/global.d.ts','packages/ui/llms.txt','packages/ui/component-schema.json','packages/charts/es','packages/charts/lib','packages/charts/dist','packages/charts/global.d.ts','packages/screen/es','packages/screen/lib','packages/screen/dist','packages/screen/global.d.ts','docs/public/llms.txt','docs/.vitepress/dist','playground/dist','coverage'].forEach(p=>fs.rmSync(p,{recursive:true,force:true}))\""
   },
   "devDependencies": {

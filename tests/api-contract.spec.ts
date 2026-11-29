@@ -1,9 +1,16 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { createApp, defineComponent } from 'vue'
 import VebkUI, * as UIExports from '@vebk/ui'
 import VebkCharts, * as ChartsExports from '@vebk/charts'
 import VebkScreen, * as ScreenExports from '@vebk/screen'
 import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const readPkgVersion = (rel: string) =>
+  JSON.parse(readFileSync(path.join(rootDir, rel, 'package.json'), 'utf8')).version as string
 
 const FROZEN_UI_COMPONENTS = [
   'ProConfigProvider',
@@ -97,18 +104,22 @@ const FROZEN_SCREEN_RUNTIME = [
   'listScreenWidgets',
 ] as const
 
-describe('v1.0.0 GA public API contract freeze', () => {
-  it('exposes consistent v1.0.0 plugin contract for @vebk/ui and @vebk/charts', () => {
-    expect(VebkUI.version).toBe('1.0.0')
-    expect(UIExports.version).toBe('1.0.0')
+describe('v1.x GA public API contract freeze', () => {
+  it('exposes consistent plugin version contract matching package.json across all packages', () => {
+    const uiVersion = readPkgVersion('packages/ui')
+    const chartsVersion = readPkgVersion('packages/charts')
+    const screenVersion = readPkgVersion('packages/screen')
+
+    expect(VebkUI.version).toBe(uiVersion)
+    expect(UIExports.version).toBe(uiVersion)
     expect(typeof VebkUI.install).toBe('function')
 
-    expect(VebkCharts.version).toBe('1.0.0')
-    expect(ChartsExports.version).toBe('1.0.0')
+    expect(VebkCharts.version).toBe(chartsVersion)
+    expect(ChartsExports.version).toBe(chartsVersion)
     expect(typeof VebkCharts.install).toBe('function')
 
-    expect(VebkScreen.version).toBe('1.0.0')
-    expect(ScreenExports.version).toBe('1.0.0')
+    expect(VebkScreen.version).toBe(screenVersion)
+    expect(ScreenExports.version).toBe(screenVersion)
     expect(typeof VebkScreen.install).toBe('function')
 
     const app = createApp(defineComponent({ template: '<div />' }))

@@ -1,7 +1,12 @@
 # Changelog
 
-All notable changes to `@vebk/ui` and `@vebk/charts` are documented in this file.
+All notable changes to `@vebk/ui`, `@vebk/charts`, and `@vebk/screen` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
+
+## [@vebk/screen 1.0.1] - 2026-11-29
+
+### Fixed
+- **`@vebk/screen`**: Fixed `.vebk-screen-container__stage` using `flex: 1`, which overrode the inline `designHeight` prior to `transform: scale()` in `fit`, `stretch`, and `scroll-y` scale modes and left bottom whitespace; restricted `flex: 1` to `responsive` mode only.
 
 ## [1.0.0] - 2026-11-28 (GA)
 
