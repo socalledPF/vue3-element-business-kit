@@ -575,11 +575,6 @@ async function handleToggleOffline(val: string | number | boolean) {
   min-height: 0;
 }
 
-/* 兼容线上 @vebk/screen@1.0.0 fit 模式下舞台 flex: 1 压缩问题（源码已修复待发 1.0.1） */
-.scr-stage :deep(.vebk-screen-container--fit .vebk-screen-container__stage) {
-  flex: none;
-}
-
 .scr-cell {
   display: flex;
   flex-direction: column;

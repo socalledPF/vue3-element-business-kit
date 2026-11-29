@@ -15,8 +15,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
       '@vebk/screen':
-        specifier: ^1.0.0
-        version: 1.0.0(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
+        specifier: ^1.0.1
+        version: 1.0.1(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
       '@vebk/ui':
         specifier: ^1.0.0
         version: 1.0.0(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(unplugin-vue-components@28.8.0(@babel/parser@7.29.15)(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
@@ -427,8 +427,8 @@ packages:
       echarts:
         optional: true
 
-  '@vebk/screen@1.0.0':
-    resolution: {integrity: sha512-5Xvrz/tKmzV6KYHZsC3elUF28h1sn4v/ZTJZNbChLAUmUlcDemrH1+9yGJSYuKEh5wvEp4zht8TVPHnc4h60hA==}
+  '@vebk/screen@1.0.1':
+    resolution: {integrity: sha512-90DRZb+b8WQaX3dKeiSEERHec5BJxYG6oLvRxOgZAUNb+fuy6WadR3C2JtSksxcMrKvL+e671j+CltNz9n9/IQ==}
     peerDependencies:
       '@element-plus/icons-vue': '>=2.3.0'
       echarts: '>=5.0.0'
@@ -1078,7 +1078,7 @@ snapshots:
     optionalDependencies:
       echarts: 5.6.0
 
-  '@vebk/screen@1.0.0(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))':
+  '@vebk/screen@1.0.1(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))':
     dependencies:
       '@element-plus/icons-vue': 2.3.2(vue@3.5.46(typescript@5.9.3))
       '@vebk/charts': 1.0.0(@element-plus/icons-vue@2.3.2(vue@3.5.46(typescript@5.9.3)))(echarts@5.6.0)(element-plus@2.14.9(vue@3.5.46(typescript@5.9.3)))(vue@3.5.46(typescript@5.9.3))
