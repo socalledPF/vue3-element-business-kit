@@ -1,4 +1,5 @@
 import type { App, Plugin } from 'vue'
+import { computed } from 'vue'
 import {
   ProActionBar,
   ProConfigProvider,
@@ -22,7 +23,11 @@ import {
   vPermission,
 } from '@vebk/components'
 import type { VebkGlobalConfigInput } from '@vebk/hooks'
-import { setDefaultGlobalConfig } from '@vebk/hooks'
+import {
+  DEFAULT_GLOBAL_CONFIG,
+  mergeGlobalConfig,
+  VEBK_CONFIG_CONTEXT_KEY,
+} from '@vebk/hooks'
 import { setInstalledAppContext } from '@vebk/utils'
 import { version } from './version'
 
@@ -60,9 +65,14 @@ const components: Plugin[] = [
 const installedApps = new WeakSet<App>()
 
 export function install(app: App, options?: VebkInstallOptions): void {
-  setInstalledAppContext(app._context)
+  if (typeof window !== 'undefined') {
+    setInstalledAppContext(app._context)
+  }
   if (options?.globalConfig) {
-    setDefaultGlobalConfig(options.globalConfig)
+    const appConfig = computed(() =>
+      mergeGlobalConfig(DEFAULT_GLOBAL_CONFIG, options.globalConfig),
+    )
+    app.provide(VEBK_CONFIG_CONTEXT_KEY, appConfig)
   }
   if (installedApps.has(app)) return
   installedApps.add(app)

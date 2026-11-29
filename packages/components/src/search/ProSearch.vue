@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { CSSProperties } from 'vue'
 import { ElButton, ElForm, ElFormItem, ElIcon } from 'element-plus'
 import { ArrowDown, ArrowUp, RefreshLeft, Search } from '@element-plus/icons-vue'
-import { useLocale, useNamespace } from '@vebk/hooks'
+import { useLocale, useNamespace, usePermission } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath, isPlainObject, omitEmpty, setByPath } from '@vebk/utils'
 import ProFormField from '../form/ProFormField.vue'
@@ -38,6 +38,7 @@ const emit = defineEmits<{
 
 const ns = useNamespace('pro-search')
 const { t } = useLocale()
+const { hasPermission } = usePermission()
 const containerRef = ref<HTMLElement>()
 const containerWidth = ref(0)
 const collapsed = ref(props.defaultCollapsed)
@@ -95,9 +96,15 @@ watch(
   () => props.modelValue,
   (next) => {
     if (!next) return
+    const nextKeys = new Set(Object.keys(next))
+    Object.keys(searchModel).forEach((key) => {
+      if (!nextKeys.has(key)) {
+        delete searchModel[key]
+      }
+    })
     Object.keys(next).forEach((key) => {
       if (searchModel[key] !== next[key]) {
-        searchModel[key] = next[key]
+        searchModel[key] = deepClone(next[key])
       }
     })
   },
@@ -129,6 +136,10 @@ function getItemGridSpan(schema: ProFormSchema): number {
 
 const activeSchemas = computed(() =>
   props.schemas.filter((schema) => {
+    if (schema.valueType === 'group' || schema.valueType === 'divider') return false
+    if (schema.permission && !hasPermission(schema.permission, schema.permissionMode ?? 'some')) {
+      return false
+    }
     const hidden =
       typeof schema.hidden === 'function' ? schema.hidden(searchModel) : Boolean(schema.hidden)
     return !hidden
@@ -234,7 +245,15 @@ function getValues(): Recordable {
   return omitEmpty(output, { removeEmptyArray: true })
 }
 
-function setValues(values: Recordable) {
+function setValues(values: Recordable, options?: { replace?: boolean }) {
+  if (options?.replace) {
+    Object.keys(searchModel).forEach((k) => delete searchModel[k])
+    for (const schema of props.schemas) {
+      if (schema.defaultValue !== undefined) {
+        setByPath(searchModel, schema.prop, deepClone(schema.defaultValue))
+      }
+    }
+  }
   Object.entries(values).forEach(([k, v]) => {
     setByPath(searchModel, k, deepClone(v))
   })

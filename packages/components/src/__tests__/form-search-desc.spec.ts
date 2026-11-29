@@ -224,6 +224,7 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     vm.move(0, 1)
     const afterMove = wrapper.emitted('update:modelValue')?.[1]?.[0] as any[]
     expect(afterMove[1].name).toBe('阶段一')
+    wrapper.unmount()
 
     // ProForm field-level permission + readonly desensitize + draft restore
     window.localStorage.setItem(
@@ -267,6 +268,7 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     await restoreBtn.trigger('click')
     await nextTick()
     expect(formWrapper.text()).not.toContain('检测到本地暂存草稿')
+    formWrapper.unmount()
 
     // Render broad field valueTypes (textarea, number, radio, checkbox, switch, date, slider, rate, group, divider)
     const kitchenSink = mount(ProForm, {
@@ -301,6 +303,7 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     await kitchenSink.setProps({ readonly: true })
     expect(kitchenSink.text()).toContain('是')
     expect(kitchenSink.text()).toContain('男')
+    kitchenSink.unmount()
 
     // ProForm labelOverflow ('wrap' default, 'ellipsis', per-field override, and overflow detection)
     const overflowForm = mount(ProForm, {
@@ -327,5 +330,31 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
 
     await overflowForm.setProps({ labelOverflow: 'ellipsis' })
     expect(overflowForm.findAll('.vebk-pro-form__label-text')[0].classes()).toContain('is-ellipsis')
+    overflowForm.unmount()
+  })
+
+  it('ProForm resetFields restores initial baseline snapshot cleanly in v-model mode', async () => {
+    const model = { name: 'InitialName', role: 'member' }
+    const wrapper = mount(ProForm, {
+      props: {
+        modelValue: { ...model },
+        'onUpdate:modelValue': (val: Record<string, any>) => {
+          void wrapper.setProps({ modelValue: val })
+        },
+        schemas: [
+          { prop: 'name', label: '姓名' },
+          { prop: 'role', label: '角色', defaultValue: 'member' },
+        ],
+      },
+    })
+
+    const vm = wrapper.vm as any
+    vm.setFieldsValue({ name: 'DirtyName', role: 'admin' })
+    await nextTick()
+    expect(vm.getFieldsValue().name).toBe('DirtyName')
+
+    vm.resetFields()
+    await nextTick()
+    expect(vm.getFieldsValue()).toMatchObject({ name: 'InitialName', role: 'member' })
   })
 })

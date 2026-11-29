@@ -109,7 +109,14 @@ export async function mockFetchUsers(params: Record<string, any>) {
   if (params.sortField && params.sortOrder) {
     const field = params.sortField as keyof UserRecord
     const factor = params.sortOrder === 'asc' ? 1 : -1
-    filtered.sort((a, b) => (Number(a[field]) - Number(b[field])) * factor)
+    filtered.sort((a, b) => {
+      const av = a[field]
+      const bv = b[field]
+      if (typeof av === 'number' && typeof bv === 'number') {
+        return (av - bv) * factor
+      }
+      return String(av ?? '').localeCompare(String(bv ?? ''), 'zh-CN') * factor
+    })
   }
 
   const page = Number(params.page ?? 1)
@@ -150,20 +157,62 @@ export async function mockSaveUser(values: Partial<UserRecord>, editId?: number)
   return created
 }
 
+export async function mockBatchSaveUsers(rows: Partial<UserRecord>[]): Promise<UserRecord[]> {
+  await delay(280)
+  const createdList: UserRecord[] = []
+  let maxId = Math.max(1000, ...userList.map((u) => u.id))
+  for (const values of rows) {
+    maxId += 1
+    createdList.push({
+      id: maxId,
+      code: `EMP-${maxId}`,
+      name: values.name || '新员工',
+      department: values.department || 'rd',
+      role: values.role || 'member',
+      status: values.status || 'active',
+      phone: values.phone || '13800001234',
+      email: values.email || `emp${maxId}@vebk-enterprise.io`,
+      idCard: values.idCard || '330106199501011234',
+      salary: Number(values.salary ?? 18000),
+      kpiRate: Number(values.kpiRate ?? 0.9),
+      createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      remark: values.remark || '',
+    })
+  }
+  userList = [...createdList.reverse(), ...userList]
+  return createdList
+}
+
+export async function mockResolveUsersByIds(
+  values: Array<string | number>,
+): Promise<Array<{ label: string; value: number }>> {
+  const idSet = new Set(values.map((v) => Number(v)))
+  return userList
+    .filter((u) => idSet.has(u.id))
+    .map((u) => ({ label: `${u.name} (${u.code})`, value: u.id }))
+}
+
 export async function mockDeleteUsers(ids: number[]): Promise<void> {
   await delay(300)
   const set = new Set(ids)
   userList = userList.filter((u) => !set.has(u.id))
 }
 
+const mockObjectUrls: string[] = []
+
 export async function mockUploadFile(options: ProUploadRequestOptions): Promise<ProUploadResponse> {
   options.onProgress?.(35)
   await delay(260)
   options.onProgress?.(100)
-  const url =
-    typeof URL !== 'undefined' && URL.createObjectURL
-      ? URL.createObjectURL(options.file)
-      : `https://cdn.vebk.dev/uploads/${encodeURIComponent(options.file.name)}`
+  let url = `https://cdn.vebk.dev/uploads/${encodeURIComponent(options.file.name)}`
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    url = URL.createObjectURL(options.file)
+    mockObjectUrls.push(url)
+    if (mockObjectUrls.length > 20) {
+      const oldest = mockObjectUrls.shift()
+      if (oldest) URL.revokeObjectURL(oldest)
+    }
+  }
   return {
     url,
     name: options.file.name,

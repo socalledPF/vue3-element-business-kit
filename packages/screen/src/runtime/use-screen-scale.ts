@@ -14,7 +14,9 @@ export interface ScreenScaleContext {
   toCanvasPoint: (clientX: number, clientY: number) => { x: number; y: number }
 }
 
-export const SCREEN_SCALE_KEY: InjectionKey<ScreenScaleContext> = Symbol('VEBK_SCREEN_SCALE')
+export const SCREEN_SCALE_KEY: InjectionKey<ScreenScaleContext> = Symbol.for(
+  'vebk.screen.scale',
+) as InjectionKey<ScreenScaleContext>
 
 export function computeScaleFactors(
   mode: ScreenScaleMode,
@@ -23,11 +25,19 @@ export function computeScaleFactors(
   designWidth: number,
   designHeight: number,
 ): { scaleX: number; scaleY: number } {
-  if (mode === 'responsive' || viewportWidth <= 0 || designWidth <= 0 || designHeight <= 0) {
+  if (
+    mode === 'responsive' ||
+    !Number.isFinite(viewportWidth) ||
+    !Number.isFinite(designWidth) ||
+    !Number.isFinite(designHeight) ||
+    viewportWidth <= 0 ||
+    designWidth <= 0 ||
+    designHeight <= 0
+  ) {
     return { scaleX: 1, scaleY: 1 }
   }
   const rx = viewportWidth / designWidth
-  const ry = viewportHeight > 0 ? viewportHeight / designHeight : rx
+  const ry = Number.isFinite(viewportHeight) && viewportHeight > 0 ? viewportHeight / designHeight : rx
 
   if (mode === 'fill') {
     return { scaleX: rx, scaleY: ry }
@@ -87,20 +97,22 @@ export function provideScreenScale(options: {
   return ctx
 }
 
-const FALLBACK_SCALE_CONTEXT: ScreenScaleContext = {
-  mode: computed(() => 'responsive'),
-  designWidth: computed(() => 1920),
-  designHeight: computed(() => 1080),
-  scaleX: computed(() => 1),
-  scaleY: computed(() => 1),
-  viewportWidth: ref(1920),
-  viewportHeight: ref(1080),
-  toCanvasPoint: (clientX, clientY) => ({ x: clientX, y: clientY }),
+function createFallbackScaleContext(): ScreenScaleContext {
+  return {
+    mode: computed(() => 'responsive'),
+    designWidth: computed(() => 1920),
+    designHeight: computed(() => 1080),
+    scaleX: computed(() => 1),
+    scaleY: computed(() => 1),
+    viewportWidth: ref(1920),
+    viewportHeight: ref(1080),
+    toCanvasPoint: (clientX, clientY) => ({ x: clientX, y: clientY }),
+  }
 }
 
 export function useScreenScale(): ScreenScaleContext {
   if (getCurrentInstance()) {
-    return inject(SCREEN_SCALE_KEY, FALLBACK_SCALE_CONTEXT)
+    return inject(SCREEN_SCALE_KEY, () => createFallbackScaleContext(), true)
   }
-  return FALLBACK_SCALE_CONTEXT
+  return createFallbackScaleContext()
 }

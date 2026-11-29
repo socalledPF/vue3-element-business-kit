@@ -9,7 +9,12 @@
 }
 
 .vebk-demo-block__preview .el-table th,
-.vebk-demo-block__preview .el-table td,
+.vebk-demo-block__preview .el-table td {
+  border-top: none;
+  border-right: none;
+  border-left: none;
+}
+
 .vebk-demo-block__preview .el-descriptions th,
 .vebk-demo-block__preview .el-descriptions td {
   border: none;

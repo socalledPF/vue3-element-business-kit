@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ElButton, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch, ElTag } from 'element-plus'
 import type {
@@ -37,6 +37,19 @@ const biRendererRef = ref<InstanceType<typeof ScreenRenderer>>()
 const opsContainerRef = ref<InstanceType<typeof ScreenContainer>>()
 const iocContainerRef = ref<InstanceType<typeof ScreenContainer>>()
 const selectedZone = ref('全园区总览')
+
+const opsPanelStatus = computed<'demo' | 'stale' | 'live'>(() =>
+  demoMode.value ? 'demo' : simulateOffline.value ? 'stale' : 'live',
+)
+
+watch(activeScenario, () => {
+  simulateOffline.value = false
+  selectedZone.value = '全园区总览'
+})
+
+function handleToggleZone(label: string) {
+  selectedZone.value = selectedZone.value === label ? '全园区总览' : label
+}
 
 const GRID_ROW_TEMPLATE = 'minmax(112px, auto) minmax(255px, 1fr) minmax(235px, 1fr)'
 
@@ -580,7 +593,7 @@ const iocDevicePieOption = {
     >
       <template #header-left="{ linkage }">
         <ElTag size="small" effect="dark" type="info">
-          筛选维度：{{ linkage.filters.region || '全集团' }}
+          筛选维度：{{ REGION_FACTOR[String(linkage.filters.region ?? '')]?.label || '全集团' }}
         </ElTag>
         <ElButton
           v-if="linkage.filters.region"
@@ -613,8 +626,12 @@ const iocDevicePieOption = {
           @fullscreen="toggleFullscreen"
         >
           <template #left>
-            <ElTag :type="simulateOffline ? 'warning' : 'success'" size="small" effect="dark">
-              {{ simulateOffline ? '链路模拟中断中' : '实时链路健康' }}
+            <ElTag
+              :type="demoMode ? 'info' : simulateOffline ? 'warning' : 'success'"
+              size="small"
+              effect="dark"
+            >
+              {{ demoMode ? '汇报演示兜底中' : simulateOffline ? '链路模拟中断中' : '实时链路健康' }}
             </ElTag>
           </template>
         </ScreenHeader>
@@ -692,7 +709,7 @@ const iocDevicePieOption = {
           </div>
 
           <div class="pg-screen-cell" style="grid-column: span 10">
-            <ScreenPanel title="实时告警事件流（悬停暂停）" :status="simulateOffline ? 'stale' : 'live'">
+            <ScreenPanel title="实时告警事件流（悬停暂停）" :status="opsPanelStatus">
               <ScreenScrollBoard
                 :columns="[
                   { prop: 'level', label: '级别', width: 78, badge: true },
@@ -732,7 +749,7 @@ const iocDevicePieOption = {
           </div>
 
           <div class="pg-screen-cell" style="grid-column: span 8">
-            <ScreenPanel title="核心服务 P99 延迟 Top 5" status="live">
+            <ScreenPanel title="核心服务 P99 延迟 Top 5" :status="opsPanelStatus">
               <ScreenRankBar
                 :items="opsSlowServices"
                 unit="ms"
@@ -824,24 +841,24 @@ const iocDevicePieOption = {
 
           <!-- Row 2: Building Energy Rank + Center Map Stage + 9-Channel Video Wall -->
           <div class="pg-screen-cell" style="grid-column: span 6">
-            <ScreenPanel title="楼宇实时能耗排行（点击定位）" status="live">
+            <ScreenPanel title="楼宇实时能耗排行（点击定位）" :status="demoMode ? 'demo' : 'live'">
               <ScreenRankBar
                 :items="iocBuildingEnergy"
                 unit="kWh"
                 linkage-dimension="zone"
-                @select="(item) => (selectedZone = item.label)"
+                @select="(item) => handleToggleZone(item.label)"
               />
             </ScreenPanel>
           </div>
 
           <div class="pg-screen-cell" style="grid-column: span 11">
-            <ScreenPanel title="园区数字孪生与设备态势舞台（点击点位下钻）" status="live">
+            <ScreenPanel title="园区数字孪生与设备态势舞台（点击点位下钻）" :status="demoMode ? 'demo' : 'live'">
               <ScreenMapStage
                 title="园区设备点位态势"
                 :points="iocPoints"
                 height="100%"
                 linkage-dimension="zone"
-                @point-click="(pt) => (selectedZone = pt.label)"
+                @point-click="(pt) => handleToggleZone(pt.label)"
               >
                 <template #legend>支持通过 adapter 注入高德 / MapLibre / ECharts Geo / Three.js 引擎</template>
               </ScreenMapStage>

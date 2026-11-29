@@ -41,6 +41,8 @@ let resizeTimer: ReturnType<typeof setTimeout> | null = null
 let cachedECharts: EChartsLikeModule | null = null
 let initSeq = 0
 let initializing = false
+let lastOption: Recordable | null = null
+let lastNotMerge: boolean | undefined
 
 const containerStyle = computed(() => ({
   width: typeof props.width === 'number' ? `${props.width}px` : props.width,
@@ -48,6 +50,20 @@ const containerStyle = computed(() => ({
 }))
 
 const showEmpty = computed(() => props.empty || !props.option)
+
+const resolvedTheme = computed<string | Recordable | undefined>(() => {
+  if (props.theme) return props.theme
+  if (props.autoDarkTheme && isDark.value) return 'dark'
+  return undefined
+})
+
+const isEffectiveDark = computed(() => resolvedTheme.value === 'dark')
+
+const ariaLabel = computed(() => {
+  const title = props.option?.title
+  const first = Array.isArray(title) ? title[0] : title
+  return String(first?.text || 'Data visualization chart')
+})
 
 async function resolveECharts(): Promise<EChartsLikeModule | null> {
   if (props.echarts) return props.echarts
@@ -65,23 +81,21 @@ async function resolveECharts(): Promise<EChartsLikeModule | null> {
   }
 }
 
-function resolveTheme(): string | Recordable | undefined {
-  if (props.theme) return props.theme
-  if (props.autoDarkTheme && isDark.value) return 'dark'
-  return undefined
-}
-
 function applyOption(opt?: Recordable | null, notMerge = props.notMerge) {
   const inst = chartInstance.value
-  if (!inst || !opt) return
+  if (!inst || inst.isDisposed?.() || !opt) return
   const mergedOpt =
-    props.autoDarkTheme && isDark.value && opt.backgroundColor === undefined
+    props.autoDarkTheme && isEffectiveDark.value && opt.backgroundColor === undefined
       ? { backgroundColor: 'transparent', ...opt }
       : opt
   inst.setOption(mergedOpt, notMerge)
 }
 
-function disposeChart() {
+function disposeChart(invalidatePending = true) {
+  if (invalidatePending) {
+    initSeq += 1
+    initializing = false
+  }
   if (chartInstance.value && !chartInstance.value.isDisposed?.()) {
     chartInstance.value.dispose()
   }
@@ -96,32 +110,52 @@ async function initChart() {
     const echartsMod = await resolveECharts()
     if (seq !== initSeq || !echartsMod || !containerRef.value || showEmpty.value) return
 
-    disposeChart()
-    const inst = echartsMod.init(containerRef.value, resolveTheme(), {
+    disposeChart(false)
+    const inst = echartsMod.init(containerRef.value, resolvedTheme.value, {
       renderer: props.renderer,
     })
+    if (seq !== initSeq) {
+      if (!inst.isDisposed?.()) inst.dispose()
+      return
+    }
     chartInstance.value = inst
     inst.on?.('click', (params: any) => emit('chart-click', params))
-    applyOption(props.option)
+    const optToApply = lastOption ?? props.option
+    applyOption(optToApply, lastNotMerge ?? props.notMerge)
     emit('ready', inst)
+  } catch {
+    // Gracefully swallow chart init errors to avoid breaking surrounding dashboard
   } finally {
     if (seq === initSeq) initializing = false
   }
 }
 
 function resize() {
-  chartInstance.value?.resize()
+  const inst = chartInstance.value
+  if (!inst || inst.isDisposed?.()) return
+  inst.resize()
 }
 
 function setOption(opt: Recordable, notMerge = props.notMerge) {
+  lastOption = opt
+  lastNotMerge = notMerge
   applyOption(opt, notMerge)
 }
 
 function exportImage(filename = 'chart.png'): string | undefined {
-  const dataUrl = chartInstance.value?.getDataURL?.({
+  const inst = chartInstance.value
+  if (!inst || inst.isDisposed?.()) return undefined
+  const themeVal = resolvedTheme.value
+  const bg =
+    typeof themeVal === 'object' && typeof themeVal.backgroundColor === 'string'
+      ? themeVal.backgroundColor
+      : isEffectiveDark.value
+        ? '#141414'
+        : '#ffffff'
+  const dataUrl = inst.getDataURL?.({
     type: 'png',
     pixelRatio: 2,
-    backgroundColor: isDark.value ? '#141414' : '#ffffff',
+    backgroundColor: bg,
   })
   if (dataUrl && typeof document !== 'undefined') {
     const a = document.createElement('a')
@@ -132,9 +166,55 @@ function exportImage(filename = 'chart.png'): string | undefined {
   return dataUrl
 }
 
+function teardownResizeObserver() {
+  if (resizeTimer) {
+    clearTimeout(resizeTimer)
+    resizeTimer = null
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = null
+}
+
+function setupResizeObserver() {
+  teardownResizeObserver()
+  if (props.autoResize && typeof ResizeObserver !== 'undefined' && containerRef.value) {
+    resizeObserver = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect
+      if (rect && (rect.width <= 0 || rect.height <= 0)) return
+      if (resizeTimer) clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        resizeTimer = null
+        resize()
+      }, 60)
+    })
+    resizeObserver.observe(containerRef.value)
+  }
+}
+
+function teardownDarkObserver() {
+  darkObserver?.disconnect()
+  darkObserver = null
+}
+
+function setupDarkObserver() {
+  teardownDarkObserver()
+  if (props.autoDarkTheme && typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+    isDark.value = document.documentElement.classList.contains('dark')
+    darkObserver = new MutationObserver(() => {
+      isDark.value = document.documentElement.classList.contains('dark')
+    })
+    darkObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+  }
+}
+
 watch(
   () => props.option,
   (next) => {
+    lastOption = next ?? null
+    lastNotMerge = undefined
     if (!next || props.empty) {
       disposeChart()
       return
@@ -151,7 +231,7 @@ watch(
 )
 
 watch(
-  [isDark, () => props.theme, () => props.renderer, () => props.empty, () => props.echarts],
+  [resolvedTheme, () => props.renderer, () => props.empty, () => props.echarts],
   () => {
     if (showEmpty.value) {
       disposeChart()
@@ -161,37 +241,31 @@ watch(
   },
 )
 
+watch(
+  () => props.autoResize,
+  () => {
+    setupResizeObserver()
+  },
+)
+
+watch(
+  () => props.autoDarkTheme,
+  () => {
+    setupDarkObserver()
+  },
+)
+
 onMounted(() => {
   if (!showEmpty.value) {
     void initChart()
   }
-
-  if (props.autoResize && typeof ResizeObserver !== 'undefined' && containerRef.value) {
-    resizeObserver = new ResizeObserver(() => {
-      if (resizeTimer) clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        resizeTimer = null
-        resize()
-      }, 60)
-    })
-    resizeObserver.observe(containerRef.value)
-  }
-
-  if (props.autoDarkTheme && typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
-    darkObserver = new MutationObserver(() => {
-      isDark.value = document.documentElement.classList.contains('dark')
-    })
-    darkObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    })
-  }
+  setupResizeObserver()
+  setupDarkObserver()
 })
 
 onBeforeUnmount(() => {
-  if (resizeTimer) clearTimeout(resizeTimer)
-  resizeObserver?.disconnect()
-  darkObserver?.disconnect()
+  teardownResizeObserver()
+  teardownDarkObserver()
   disposeChart()
 })
 
@@ -215,7 +289,7 @@ defineExpose({
       ref="containerRef"
       :class="ns.e('canvas')"
       role="img"
-      :aria-label="String(props.option?.title?.text || 'Data visualization chart')"
+      :aria-label="ariaLabel"
     />
   </div>
 </template>

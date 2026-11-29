@@ -65,7 +65,9 @@ function checkLabelOverflow(schema: ProFormSchema, event: Event) {
       : el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1
 }
 
-function buildInitialModel(): Recordable {
+let baselineSnapshot: Recordable = deepClone(props.initialValues ?? props.modelValue ?? {})
+
+function buildInitialModel(sourceOverride?: Recordable): Recordable {
   const base: Recordable = {}
   for (const schema of props.schemas) {
     if (schema.valueType === 'group' || schema.valueType === 'divider') continue
@@ -75,7 +77,7 @@ function buildInitialModel(): Recordable {
       setByPath(base, schema.prop, [])
     }
   }
-  const source = props.modelValue ?? props.initialValues
+  const source = sourceOverride ?? baselineSnapshot
   if (source) {
     Object.entries(deepClone(source)).forEach(([key, val]) => {
       base[key] = val
@@ -84,7 +86,7 @@ function buildInitialModel(): Recordable {
   return base
 }
 
-const formModel = reactive<Recordable>(buildInitialModel())
+const formModel = reactive<Recordable>(buildInitialModel(props.modelValue ?? props.initialValues))
 
 const { hasDraft, restoreDraft, clearDraft, saveDraft } = useFormDraft(
   () => props.draftKey,
@@ -101,9 +103,15 @@ watch(
   () => props.modelValue,
   (next) => {
     if (!next) return
+    const nextKeys = new Set(Object.keys(next))
+    Object.keys(formModel).forEach((key) => {
+      if (!nextKeys.has(key)) {
+        delete formModel[key]
+      }
+    })
     Object.keys(next).forEach((key) => {
       if (formModel[key] !== next[key]) {
-        formModel[key] = next[key]
+        formModel[key] = deepClone(next[key])
       }
     })
   },
@@ -113,8 +121,9 @@ watch(
 watch(
   () => props.initialValues,
   (next) => {
+    baselineSnapshot = deepClone(next ?? {})
     if (!next || props.modelValue) return
-    const fresh = buildInitialModel()
+    const fresh = buildInitialModel(baselineSnapshot)
     Object.keys(formModel).forEach((k) => delete formModel[k])
     Object.assign(formModel, fresh)
   },
@@ -157,6 +166,7 @@ function getColProps(colSpan?: ColSpanConfig): Recordable {
 
 const SELECT_TYPES = new Set([
   'select',
+  'pro-select',
   'radio',
   'checkbox',
   'date',
@@ -209,12 +219,12 @@ function getFieldsValue(applyTransform = true): Recordable {
   if (!applyTransform) return result
 
   const output: Recordable = {}
-  const activeProps = new Set(visibleSchemas.value.map((s) => s.prop))
+  const declaredProps = new Set(props.schemas.map((s) => s.prop))
 
   Object.entries(result).forEach(([key, value]) => {
     const schema = visibleSchemas.value.find((s) => s.prop === key)
     if (!schema) {
-      if (activeProps.size === 0 || !props.schemas.some((s) => s.prop === key)) {
+      if (props.schemas.length === 0 || !declaredProps.has(key)) {
         output[key] = value
       }
       return

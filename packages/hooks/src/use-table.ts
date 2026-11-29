@@ -1,5 +1,5 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, ref, shallowRef, toValue, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
 import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath } from '@vebk/utils'
 import type { VebkTableConfig } from './context'
@@ -17,12 +17,12 @@ export interface TablePaginationOption {
 }
 
 export interface UseTableOptions<TRow = Recordable, TQuery extends Recordable = Recordable> {
-  request?: (params: Recordable) => Promise<any>
+  request?: MaybeRefOrGetter<((params: Recordable) => Promise<any>) | undefined>
   staticData?: MaybeRefOrGetter<TRow[] | undefined>
-  defaultParams?: TQuery
+  defaultParams?: MaybeRefOrGetter<TQuery | undefined>
   immediate?: boolean
-  pagination?: boolean | TablePaginationOption
-  tableConfig?: VebkTableConfig
+  pagination?: MaybeRefOrGetter<boolean | TablePaginationOption | undefined>
+  tableConfig?: MaybeRefOrGetter<VebkTableConfig | undefined>
   beforeSearch?: (params: Recordable) => Recordable
   transformResponse?: (response: unknown) => { list: TRow[]; total: number }
   onLoadSuccess?: (list: TRow[], total: number) => void
@@ -49,6 +49,23 @@ export interface UseTableReturn<TRow = Recordable, TQuery extends Recordable = R
   handleSortChange: (sort: TableSortState) => Promise<void>
 }
 
+function resolveRequestFn(
+  reqOpt?: MaybeRefOrGetter<((params: Recordable) => Promise<any>) | undefined>,
+): ((params: Recordable) => Promise<any>) | undefined {
+  if (!reqOpt) return undefined
+  if (typeof reqOpt === 'function') {
+    // Disambiguate getter () => fn vs request (params) => Promise
+    if (reqOpt.length === 0) {
+      const maybeFn = (reqOpt as () => ((params: Recordable) => Promise<any>) | undefined)()
+      if (typeof maybeFn === 'function' || maybeFn === undefined) {
+        return maybeFn
+      }
+    }
+    return reqOpt as (params: Recordable) => Promise<any>
+  }
+  return toValue(reqOpt)
+}
+
 export function useTable<TRow = Recordable, TQuery extends Recordable = Recordable>(
   options: UseTableOptions<TRow, TQuery> = {},
 ): UseTableReturn<TRow, TQuery> {
@@ -56,11 +73,18 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
 
   const mergedTableConfig = computed(() => ({
     ...globalConfig.value.table,
-    ...(options.tableConfig ?? {}),
+    ...(toValue(options.tableConfig) ?? {}),
   }))
 
-  const paginationEnabled = computed(() => options.pagination !== false)
-  const initialPagination = typeof options.pagination === 'object' ? options.pagination : {}
+  const resolvedPagination = computed(() => toValue(options.pagination))
+  const paginationEnabled = computed(() => resolvedPagination.value !== false)
+  const initialPagination =
+    typeof resolvedPagination.value === 'object' && resolvedPagination.value
+      ? resolvedPagination.value
+      : {}
+
+  const resolveDefaultParams = (): TQuery =>
+    deepClone((toValue(options.defaultParams) ?? {}) as TQuery)
 
   const data = shallowRef<TRow[]>([])
   const loading = ref(false)
@@ -70,10 +94,12 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
   const pageSize = ref(
     initialPagination.pageSize ?? mergedTableConfig.value.defaultPageSize ?? 20,
   )
-  const pageSizes = computed(
-    () => initialPagination.pageSizes ?? mergedTableConfig.value.pageSizes ?? [10, 20, 50, 100],
-  )
-  const searchParams = ref<TQuery>(deepClone((options.defaultParams ?? {}) as TQuery)) as Ref<TQuery>
+  const pageSizes = computed(() => {
+    const pag = resolvedPagination.value
+    const customSizes = typeof pag === 'object' && pag ? pag.pageSizes : undefined
+    return customSizes ?? mergedTableConfig.value.pageSizes ?? [10, 20, 50, 100]
+  })
+  const searchParams = ref<TQuery>(resolveDefaultParams()) as Ref<TQuery>
   const sortState = ref<TableSortState>({})
 
   let latestRequestId = 0
@@ -97,30 +123,50 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
       []
     const normalizedList = Array.isArray(list) ? list : []
     const rawTotal =
-      getByPath<number>(res, totalField) ??
-      getByPath<number>(res, 'data.total') ??
+      getByPath<unknown>(res, totalField) ??
+      getByPath<unknown>(res, 'data.total') ??
       normalizedList.length
+
+    const parsedTotal =
+      rawTotal === null ||
+      rawTotal === undefined ||
+      rawTotal === '' ||
+      typeof rawTotal === 'boolean' ||
+      typeof rawTotal === 'object'
+        ? Number.NaN
+        : Number(rawTotal)
 
     return {
       list: normalizedList,
-      total: Number.isFinite(Number(rawTotal)) ? Number(rawTotal) : normalizedList.length,
+      total: Number.isFinite(parsedTotal) && parsedTotal >= 0 ? parsedTotal : normalizedList.length,
     }
   }
 
   const syncStaticData = () => {
     const source = toValue(options.staticData)
-    if (!source) return
+    if (!source) {
+      data.value = []
+      total.value = 0
+      currentPage.value = 1
+      return
+    }
     total.value = source.length
     if (paginationEnabled.value) {
-      const start = (currentPage.value - 1) * pageSize.value
-      data.value = source.slice(start, start + pageSize.value)
+      const safeSize = Math.max(1, pageSize.value || 20)
+      const maxPage = Math.max(1, Math.ceil(source.length / safeSize))
+      if (currentPage.value > maxPage) {
+        currentPage.value = maxPage
+      }
+      const start = (currentPage.value - 1) * safeSize
+      data.value = source.slice(start, start + safeSize)
     } else {
       data.value = [...source]
     }
   }
 
   const fetchData = async (): Promise<void> => {
-    if (!options.request) {
+    const reqFn = resolveRequestFn(options.request)
+    if (!reqFn) {
       syncStaticData()
       return
     }
@@ -129,6 +175,7 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
     loading.value = true
     error.value = null
 
+    let parsedResult: { list: TRow[]; total: number } | null = null
     try {
       const cfg = mergedTableConfig.value
       let queryPayload: Recordable = {
@@ -146,13 +193,12 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
         queryPayload = options.beforeSearch(queryPayload)
       }
 
-      const response = await options.request(queryPayload)
+      const response = await reqFn(queryPayload)
       if (requestId !== latestRequestId) return
 
-      const parsed = extractListAndTotal(response)
-      data.value = parsed.list
-      total.value = parsed.total
-      options.onLoadSuccess?.(parsed.list, parsed.total)
+      parsedResult = extractListAndTotal(response)
+      data.value = parsedResult.list
+      total.value = parsedResult.total
     } catch (err) {
       if (requestId !== latestRequestId) return
       const normalized = err instanceof Error ? err : new Error(String(err))
@@ -163,12 +209,16 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
         loading.value = false
       }
     }
+
+    if (parsedResult && requestId === latestRequestId) {
+      options.onLoadSuccess?.(parsedResult.list, parsedResult.total)
+    }
   }
 
   const search = async (params?: Partial<TQuery>): Promise<void> => {
     if (params) {
       searchParams.value = {
-        ...searchParams.value,
+        ...resolveDefaultParams(),
         ...params,
       }
     }
@@ -186,7 +236,7 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
   }
 
   const reset = async (): Promise<void> => {
-    searchParams.value = deepClone((options.defaultParams ?? {}) as TQuery)
+    searchParams.value = resolveDefaultParams()
     sortState.value = {}
     currentPage.value = 1
     await fetchData()
@@ -212,14 +262,18 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
   watch(
     () => toValue(options.staticData),
     () => {
-      if (!options.request) {
+      if (!resolveRequestFn(options.request)) {
         syncStaticData()
       }
     },
-    { immediate: !options.request },
+    { immediate: !resolveRequestFn(options.request) },
   )
 
-  if (options.request && options.immediate !== false) {
+  onScopeDispose(() => {
+    latestRequestId += 1
+  })
+
+  if (resolveRequestFn(options.request) && options.immediate !== false) {
     void fetchData()
   }
 

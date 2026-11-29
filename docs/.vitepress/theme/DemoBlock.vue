@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Component } from 'vue'
 import { ElButton, ElIcon, ElMessage } from 'element-plus'
 import { CopyDocument, Document } from '@element-plus/icons-vue'
@@ -16,19 +16,35 @@ const exampleModules = import.meta.glob<{ default: Component }>('../../examples/
   eager: true,
 })
 
+function safeDecode(raw?: string): string {
+  if (!raw) return ''
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+const decodedPath = computed(() => safeDecode(props.path))
+
 const demoComponent = computed<Component | null>(() => {
-  const key = `../../examples/${props.path}.vue`
+  const key = `../../examples/${decodedPath.value}.vue`
   return exampleModules[key]?.default ?? null
 })
 
-const decodedDescription = computed(() =>
-  props.description ? decodeURIComponent(props.description) : '',
-)
-const decodedSource = computed(() =>
-  props.rawSource ? decodeURIComponent(props.rawSource) : '',
-)
+const decodedDescription = computed(() => safeDecode(props.description))
+const decodedSource = computed(() => safeDecode(props.rawSource))
 
 const showSource = ref(false)
+const mockBlobUrls = new Set<string>()
+
+onBeforeUnmount(() => {
+  if (typeof URL === 'undefined' || !URL.revokeObjectURL) return
+  for (const url of mockBlobUrls) {
+    URL.revokeObjectURL(url)
+  }
+  mockBlobUrls.clear()
+})
 
 const DOCS_DICTS: Record<string, VebkDictItem[]> = {
   user_status: [
@@ -53,6 +69,9 @@ async function docsMockUpload(options: ProUploadRequestOptions) {
     typeof URL !== 'undefined' && URL.createObjectURL
       ? URL.createObjectURL(options.file)
       : `https://cdn.vebk.dev/${options.file.name}`
+  if (url.startsWith('blob:')) {
+    mockBlobUrls.add(url)
+  }
   return { url, name: options.file.name }
 }
 
@@ -60,6 +79,8 @@ async function handleCopy() {
   const ok = await copyToClipboard(decodedSource.value)
   if (ok) {
     ElMessage.success('示例代码已复制')
+  } else {
+    ElMessage.error('复制失败，请手动复制')
   }
 }
 </script>

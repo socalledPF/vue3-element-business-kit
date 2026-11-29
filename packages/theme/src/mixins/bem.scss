@@ -1,5 +1,3 @@
-@use 'sass:string';
-
 $namespace: 'vebk' !default;
 $element-separator: '__' !default;
 $modifier-separator: '--' !default;
@@ -16,10 +14,18 @@ $B: null;
 
 @mixin e($element) {
   $selector: &;
+  $blockSelector: '.#{$B}';
+  $isNested: '#{$selector}' != $blockSelector;
   $currentSelector: '';
 
   @each $unit in $element {
-    $currentSelector: #{$currentSelector + '.' + $B + $element-separator + $unit + ','};
+    $elClass: '.#{$B}#{$element-separator}#{$unit}';
+
+    @if $isNested {
+      $currentSelector: #{$currentSelector + $selector + ' ' + $elClass + ','};
+    } @else {
+      $currentSelector: #{$currentSelector + $elClass + ','};
+    }
   }
 
   @at-root {

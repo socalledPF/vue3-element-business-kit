@@ -1,4 +1,5 @@
-import type { ComputedRef, Directive, DirectiveBinding } from 'vue'
+import type { ComputedRef, Directive, DirectiveBinding, EffectScope, Ref } from 'vue'
+import { effectScope, ref, watchEffect } from 'vue'
 import type { PermissionMode, VebkGlobalConfig } from '@vebk/hooks'
 import { getDefaultGlobalConfig, VEBK_CONFIG_CONTEXT_KEY } from '@vebk/hooks'
 import { withInstallDirective } from '@vebk/utils'
@@ -11,7 +12,13 @@ export type PermissionDirectiveValue =
       mode?: PermissionMode
     }
 
-const placeholderMap = new WeakMap<HTMLElement, Comment>()
+interface PermissionElementState {
+  scope: EffectScope
+  bindingRef: Ref<DirectiveBinding<PermissionDirectiveValue>>
+  originalDisplay: string
+}
+
+const stateMap = new WeakMap<HTMLElement, PermissionElementState>()
 
 function resolveGlobalConfigFromBinding(binding: DirectiveBinding): VebkGlobalConfig {
   const instance = binding.instance as { $?: { provides?: Record<PropertyKey, unknown> } } | null
@@ -35,47 +42,69 @@ function checkPermission(binding: DirectiveBinding<PermissionDirectiveValue>): b
     if (val.mode) mode = val.mode
   }
 
-  if (Array.isArray(code) && code.length === 0) return true
+  if (!code || (Array.isArray(code) && code.length === 0)) return true
 
   const config = resolveGlobalConfigFromBinding(binding)
   const checker = config.permission?.hasPermission
   return checker ? checker(code, mode) : true
 }
 
-function updateElementVisibility(
-  el: HTMLElement,
-  binding: DirectiveBinding<PermissionDirectiveValue>,
-) {
-  const allowed = checkPermission(binding)
-  const existingPlaceholder = placeholderMap.get(el)
-
+function applyVisibility(el: HTMLElement, allowed: boolean, originalDisplay: string) {
   if (!allowed) {
-    if (!existingPlaceholder && el.parentNode) {
-      const comment = document.createComment('v-permission')
-      placeholderMap.set(el, comment)
-      el.parentNode.replaceChild(comment, el)
+    el.style.display = 'none'
+    el.setAttribute('aria-hidden', 'true')
+    el.setAttribute('data-vebk-permission-hidden', 'true')
+    if ('inert' in el) {
+      ;(el as HTMLElement & { inert: boolean }).inert = true
     }
-  } else if (existingPlaceholder) {
-    if (existingPlaceholder.parentNode) {
-      existingPlaceholder.parentNode.replaceChild(el, existingPlaceholder)
+  } else {
+    el.style.display = originalDisplay
+    el.removeAttribute('aria-hidden')
+    el.removeAttribute('data-vebk-permission-hidden')
+    if ('inert' in el) {
+      ;(el as HTMLElement & { inert: boolean }).inert = false
     }
-    placeholderMap.delete(el)
   }
 }
 
 const permissionDirective: Directive<HTMLElement, PermissionDirectiveValue> = {
   mounted(el, binding) {
-    updateElementVisibility(el, binding)
+    const originalDisplay = el.style.display === 'none' ? '' : el.style.display
+    const bindingRef = ref(binding) as Ref<DirectiveBinding<PermissionDirectiveValue>>
+    const scope = effectScope(true)
+    scope.run(() => {
+      watchEffect(() => {
+        const allowed = checkPermission(bindingRef.value)
+        applyVisibility(el, allowed, originalDisplay)
+      })
+    })
+    stateMap.set(el, { scope, bindingRef, originalDisplay })
   },
   updated(el, binding) {
-    updateElementVisibility(el, binding)
+    const state = stateMap.get(el)
+    if (state) {
+      state.bindingRef.value = binding
+      const allowed = checkPermission(binding)
+      applyVisibility(el, allowed, state.originalDisplay)
+    }
   },
   unmounted(el) {
-    const placeholder = placeholderMap.get(el)
-    if (placeholder?.parentNode) {
-      placeholder.parentNode.removeChild(placeholder)
+    const state = stateMap.get(el)
+    if (state) {
+      state.scope.stop()
+      stateMap.delete(el)
     }
-    placeholderMap.delete(el)
+  },
+  getSSRProps(binding) {
+    const allowed = checkPermission(binding as DirectiveBinding<PermissionDirectiveValue>)
+    if (!allowed) {
+      return {
+        style: { display: 'none' },
+        'aria-hidden': 'true',
+        'data-vebk-permission-hidden': 'true',
+      }
+    }
+    return {}
   },
 }
 

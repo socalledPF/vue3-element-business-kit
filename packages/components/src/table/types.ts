@@ -155,6 +155,7 @@ export interface ProTableExpose<TRow = any> {
   refresh: () => Promise<void>
   reload: () => Promise<void>
   reset: () => Promise<void>
+  search: (params?: Recordable) => Promise<void>
   getSelectionRows: () => TRow[]
   clearSelection: () => void
   getSearchParams: () => Recordable
@@ -165,4 +166,8 @@ export interface ProTableExpose<TRow = any> {
   isEditing: (row: TRow, index?: number) => boolean
   exportData: () => Promise<void>
   tableRef: TableInstance | undefined
+  searchRef: any
+  data: { value: TRow[] }
+  total: { value: number }
+  loading: { value: boolean }
 }

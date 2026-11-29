@@ -53,13 +53,13 @@ const csvRows = Array.from({ length: 10000 }, (_, i) => [
   '2026-05-01 09:30:00',
 ])
 
-let generatedCsv = ''
+const csvFixture = ui.buildCsvContent(headers, csvRows)
 const results = [
   measure(
     'buildCsvContent (10,000 rows x 8 cols)',
     3,
     () => {
-      generatedCsv = ui.buildCsvContent(headers, csvRows)
+      ui.buildCsvContent(headers, csvRows)
     },
     180,
   ),
@@ -67,7 +67,7 @@ const results = [
     'parseCsvContent (10,000 rows x 8 cols)',
     3,
     () => {
-      const parsed = ui.parseCsvContent(generatedCsv)
+      const parsed = ui.parseCsvContent(csvFixture)
       if (parsed.length !== 10001) throw new Error(`Unexpected row count: ${parsed.length}`)
     },
     180,
@@ -121,12 +121,14 @@ const artifacts = [
   'packages/ui/dist/index.css',
   'packages/charts/es/index.mjs',
   'packages/charts/dist/index.css',
+  'packages/screen/es/index.mjs',
+  'packages/screen/dist/index.css',
 ]
 for (const rel of artifacts) {
   const full = resolve(rootDir, rel)
   if (!existsSync(full)) continue
   const buf = readFileSync(full)
-  const gz = gzipSync(buf).byteLength
+  const gz = gzipSync(buf, { level: 9 }).byteLength
   console.log(
     `  SIZE  ${rel.padEnd(36)} raw: ${(buf.byteLength / 1024).toFixed(2).padStart(7)} kB | gzip: ${(gz / 1024).toFixed(2).padStart(6)} kB`,
   )

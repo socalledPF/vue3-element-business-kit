@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElIcon } from 'element-plus'
 import { FullScreen } from '@element-plus/icons-vue'
 import { useNamespace } from '@vebk/hooks'
@@ -25,21 +25,41 @@ const emit = defineEmits<{
 const ns = useNamespace('screen-header')
 const linkage = useScreenLinkage()
 
-const nowText = ref(formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss'))
+const nowText = ref('')
 let clockTimer: ReturnType<typeof setInterval> | null = null
+let mounted = false
 
-onMounted(() => {
-  if (!props.showClock) return
-  clockTimer = setInterval(() => {
-    nowText.value = formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
-  }, 1000)
-})
-
-onBeforeUnmount(() => {
+function stopClock() {
   if (clockTimer) {
     clearInterval(clockTimer)
     clockTimer = null
   }
+}
+
+function syncClock() {
+  stopClock()
+  if (!mounted || !props.showClock) return
+  nowText.value = formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
+  clockTimer = setInterval(() => {
+    nowText.value = formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
+  }, 1000)
+}
+
+watch(
+  () => props.showClock,
+  () => {
+    syncClock()
+  },
+)
+
+onMounted(() => {
+  mounted = true
+  syncClock()
+})
+
+onBeforeUnmount(() => {
+  mounted = false
+  stopClock()
 })
 </script>
 

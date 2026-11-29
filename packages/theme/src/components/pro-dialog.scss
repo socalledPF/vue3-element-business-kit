@@ -1,10 +1,17 @@
 @use '../mixins/bem' as *;
 
 @include b(pro-dialog) {
+  padding: 0;
+
   .el-dialog__header {
     padding: 16px 20px;
     margin-right: 0;
     border-bottom: 1px solid var(--vebk-border-color);
+  }
+
+  .el-dialog__headerbtn {
+    top: 6px;
+    right: 6px;
   }
 
   .el-dialog__body {

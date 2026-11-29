@@ -1,5 +1,5 @@
 import type { DeepPartial } from '@vebk/utils'
-import { deepMerge, getByPath } from '@vebk/utils'
+import { deepClone, deepMerge, getByPath } from '@vebk/utils'
 import type { VebkLocale } from './types'
 import { en } from './lang/en'
 import { zhCn } from './lang/zh-cn'
@@ -11,7 +11,7 @@ export function createLocale(
   base: VebkLocale,
   overrides?: DeepPartial<VebkLocale>,
 ): VebkLocale {
-  if (!overrides) return base
+  if (!overrides) return deepClone(base)
   return deepMerge(base, overrides)
 }
 
@@ -24,6 +24,8 @@ export function formatMessage(
   if (typeof raw !== 'string') return path
   if (!params) return raw
   return raw.replace(/\{(\w+)\}/g, (_, key: string) =>
-    params[key] !== undefined ? String(params[key]) : `{${key}}`,
+    Object.prototype.hasOwnProperty.call(params, key) && params[key] !== undefined
+      ? String(params[key])
+      : `{${key}}`,
   )
 }

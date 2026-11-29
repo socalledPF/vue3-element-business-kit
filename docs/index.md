@@ -4,7 +4,7 @@ layout: home
 hero:
   name: '@vebk/ui'
   text: 企业级 Vue 3 + Element Plus 业务组件库
-  tagline: 统一配置底座、无头业务 Hooks 与 10 大高频 Pro* 业务组件，成倍加速中后台研发。
+  tagline: 统一配置底座、无头业务 Hooks、18 大高频 Pro* 中后台组件，配套 @vebk/charts 经营看板与 @vebk/screen 企业级大屏套件。
   actions:
     - theme: brand
       text: 快速开始
@@ -14,12 +14,12 @@ hero:
       link: /components/pro-table
 
 features:
-  - title: 配置化 CRUD 全家桶
-    details: ProTable、ProSearch、ProForm 与 ProDescriptions 共享统一 Schema 与值渲染引擎，显著减少样板代码。
+  - title: 配置化 CRUD 与流程全家桶
+    details: ProTable、ProSearch、ProForm、ProFormList、ProStepForm、ProTabForm、ProImport 与 ProDescriptions 共享统一 Schema 与值渲染引擎。
   - title: 全局业务底座与无头 Hooks
-    details: ProConfigProvider 统一注入分页协议、字典缓存与并发去重、权限校验、上传适配及中英文国际化。
-  - title: 声明式 + 命令式交互容器
-    details: ProDialog / ProDrawer 内置表单校验与提交防重锁，支持 useProDialog / useProDrawer 命令式调用并继承上下文。
-  - title: 工业级按需构建与类型体验
-    details: ESM / CJS / UMD 多产物、按需 CSS、VebkResolver 自动导入与 Volar global.d.ts 全链路 TypeScript 提示。
+    details: ProConfigProvider 统一注入分页协议、字典缓存与并发去重、权限校验、上传适配、多品牌主题及中英文国际化。
+  - title: 数据看板与 7×24 企业大屏套件
+    details: 独立分包 @vebk/charts（ProStatCard / ProChart）与 @vebk/screen（12 个大屏组件 + ScreenRenderer Schema 引擎），零污染主包体积。
+  - title: 工业级按需构建与 AI-Native 契约
+    details: ESM / CJS / UMD 多产物、VebkResolver 自动导入、Volar global.d.ts 全链路提示，并内置 llms.txt 与 Agent Skills。
 ---

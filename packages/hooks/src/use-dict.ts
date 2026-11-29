@@ -1,5 +1,5 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, ref, toValue, watch } from 'vue'
+import { computed, onScopeDispose, ref, toValue, watch } from 'vue'
 import type { DictTagType, VebkDictItem } from './context'
 import { useGlobalConfig } from './context'
 
@@ -8,8 +8,44 @@ interface DictCacheEntry {
   expiresAt: number
 }
 
-const dictCache = new Map<string, DictCacheEntry>()
-const inFlightRequests = new Map<string, Promise<VebkDictItem[]>>()
+interface DictCacheBucket {
+  cache: Map<string, DictCacheEntry>
+  inFlight: Map<string, Promise<VebkDictItem[]>>
+  generations: Map<string, number>
+}
+
+const defaultBucket: DictCacheBucket = {
+  cache: new Map(),
+  inFlight: new Map(),
+  generations: new Map(),
+}
+const fetcherBuckets = new WeakMap<(type: string) => Promise<VebkDictItem[]>, DictCacheBucket>()
+const allCustomBuckets = new Set<DictCacheBucket>()
+
+function getBucket(fetcher?: (type: string) => Promise<VebkDictItem[]>, isolated = false): DictCacheBucket {
+  if (!isolated || !fetcher) return defaultBucket
+  let bucket = fetcherBuckets.get(fetcher)
+  if (!bucket) {
+    bucket = { cache: new Map(), inFlight: new Map(), generations: new Map() }
+    fetcherBuckets.set(fetcher, bucket)
+    allCustomBuckets.add(bucket)
+  }
+  return bucket
+}
+
+function clearBucket(bucket: DictCacheBucket, dictType?: string) {
+  if (dictType) {
+    bucket.generations.set(dictType, (bucket.generations.get(dictType) ?? 0) + 1)
+    bucket.cache.delete(dictType)
+    bucket.inFlight.delete(dictType)
+  } else {
+    for (const key of new Set([...bucket.cache.keys(), ...bucket.inFlight.keys()])) {
+      bucket.generations.set(key, (bucket.generations.get(key) ?? 0) + 1)
+    }
+    bucket.cache.clear()
+    bucket.inFlight.clear()
+  }
+}
 
 export interface UseDictOptions {
   staticOptions?: MaybeRefOrGetter<VebkDictItem[] | undefined>
@@ -30,12 +66,9 @@ export interface UseDictReturn {
 }
 
 export function clearDictCache(dictType?: string): void {
-  if (dictType) {
-    dictCache.delete(dictType)
-    inFlightRequests.delete(dictType)
-  } else {
-    dictCache.clear()
-    inFlightRequests.clear()
+  clearBucket(defaultBucket, dictType)
+  for (const bucket of allCustomBuckets) {
+    clearBucket(bucket, dictType)
   }
 }
 
@@ -44,33 +77,44 @@ async function fetchDictWithCache(
   fetcher: (type: string) => Promise<VebkDictItem[]>,
   cacheTtl: number,
   force = false,
+  isolated = false,
 ): Promise<VebkDictItem[]> {
+  const bucket = getBucket(fetcher, isolated)
   const now = Date.now()
   if (!force) {
-    const cached = dictCache.get(dictType)
-    if (cached && (cacheTtl <= 0 || cached.expiresAt > now)) {
-      return cached.data
+    if (cacheTtl > 0) {
+      const cached = bucket.cache.get(dictType)
+      if (cached && cached.expiresAt > now) {
+        return cached.data
+      }
     }
-    const pending = inFlightRequests.get(dictType)
+    const pending = bucket.inFlight.get(dictType)
     if (pending) {
       return pending
     }
   }
 
+  const gen = (bucket.generations.get(dictType) ?? 0) + 1
+  bucket.generations.set(dictType, gen)
+
   const promise = fetcher(dictType)
     .then((items) => {
       const normalized = Array.isArray(items) ? items : []
-      dictCache.set(dictType, {
-        data: normalized,
-        expiresAt: cacheTtl > 0 ? Date.now() + cacheTtl : Number.POSITIVE_INFINITY,
-      })
+      if (bucket.generations.get(dictType) === gen && cacheTtl > 0) {
+        bucket.cache.set(dictType, {
+          data: normalized,
+          expiresAt: Date.now() + cacheTtl,
+        })
+      }
       return normalized
     })
     .finally(() => {
-      inFlightRequests.delete(dictType)
+      if (bucket.inFlight.get(dictType) === promise) {
+        bucket.inFlight.delete(dictType)
+      }
     })
 
-  inFlightRequests.set(dictType, promise)
+  bucket.inFlight.set(dictType, promise)
   return promise
 }
 
@@ -94,10 +138,17 @@ export function useDict(
   const items = ref<VebkDictItem[]>([])
   const loading = ref(false)
   const error = ref<Error | null>(null)
+  let latestReqId = 0
+
+  const hasExplicitStatic = (staticList: VebkDictItem[] | undefined): staticList is VebkDictItem[] => {
+    if (!staticList) return false
+    if (staticList.length > 0) return true
+    return !toValue(dictType)
+  }
 
   const resolvedOptions = computed<VebkDictItem[]>(() => {
     const staticList = toValue(options.staticOptions)
-    if (staticList && staticList.length >= 0) {
+    if (hasExplicitStatic(staticList)) {
       return staticList
     }
     return items.value
@@ -113,7 +164,7 @@ export function useDict(
 
   const refresh = async (force = false): Promise<VebkDictItem[]> => {
     const staticList = toValue(options.staticOptions)
-    if (staticList) {
+    if (hasExplicitStatic(staticList)) {
       items.value = staticList
       return staticList
     }
@@ -130,21 +181,30 @@ export function useDict(
       return []
     }
 
+    const reqId = ++latestReqId
     const ttl = options.cacheTtl ?? globalConfig.value.dict?.cacheTtl ?? 5 * 60 * 1000
     loading.value = true
     error.value = null
 
     try {
-      const result = await fetchDictWithCache(type, fetcher, ttl, force)
+      const result = await fetchDictWithCache(type, fetcher, ttl, force, Boolean(options.request))
+      if (reqId !== latestReqId) return items.value
       items.value = result
       return result
     } catch (err) {
+      if (reqId !== latestReqId) return items.value
       error.value = err instanceof Error ? err : new Error(String(err))
       return []
     } finally {
-      loading.value = false
+      if (reqId === latestReqId) {
+        loading.value = false
+      }
     }
   }
+
+  onScopeDispose(() => {
+    latestReqId += 1
+  })
 
   watch(
     [() => toValue(dictType), () => toValue(options.staticOptions)],

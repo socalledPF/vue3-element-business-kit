@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElIcon, ElTooltip } from 'element-plus'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import { useLocale, useNamespace } from '@vebk/hooks'
@@ -27,9 +27,20 @@ const emit = defineEmits<{
 const ns = useNamespace('pro-split-layout')
 const { t } = useLocale()
 
+const clampWidth = (w: number) => Math.max(props.minLeftWidth, Math.min(props.maxLeftWidth, w))
+
 const collapsed = ref(props.defaultCollapsed)
-const currentLeftWidth = ref(props.leftWidth)
+const currentLeftWidth = ref(clampWidth(props.leftWidth))
 const dragging = ref(false)
+
+watch(
+  () => [props.leftWidth, props.minLeftWidth, props.maxLeftWidth],
+  ([w]) => {
+    if (!dragging.value) {
+      currentLeftWidth.value = clampWidth(w)
+    }
+  },
+)
 
 let dragStartX = 0
 let dragStartWidth = 0
@@ -42,10 +53,7 @@ function toggleCollapse() {
 function handleMouseMove(event: MouseEvent) {
   if (!dragging.value) return
   const delta = event.clientX - dragStartX
-  const next = Math.max(
-    props.minLeftWidth,
-    Math.min(props.maxLeftWidth, dragStartWidth + delta),
-  )
+  const next = clampWidth(dragStartWidth + delta)
   currentLeftWidth.value = next
   emit('resize', next)
 }
@@ -53,22 +61,26 @@ function handleMouseMove(event: MouseEvent) {
 function stopDrag() {
   if (!dragging.value) return
   dragging.value = false
-  window.removeEventListener('mousemove', handleMouseMove)
-  window.removeEventListener('mouseup', stopDrag)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('mousemove', handleMouseMove)
+    window.removeEventListener('mouseup', stopDrag)
+    window.removeEventListener('blur', stopDrag)
+  }
 }
 
 function startDrag(event: MouseEvent) {
-  if (!props.resizable || collapsed.value) return
+  if (!props.resizable || collapsed.value || typeof window === 'undefined') return
   event.preventDefault()
   dragging.value = true
   dragStartX = event.clientX
   dragStartWidth = currentLeftWidth.value
   window.addEventListener('mousemove', handleMouseMove)
   window.addEventListener('mouseup', stopDrag)
+  window.addEventListener('blur', stopDrag)
 }
 
 function handleDividerKeydown(event: KeyboardEvent) {
-  if (!props.resizable || collapsed.value) return
+  if (event.target !== event.currentTarget || !props.resizable || collapsed.value) return
   let next: number | null = null
   if (event.key === 'ArrowLeft') {
     next = Math.max(props.minLeftWidth, currentLeftWidth.value - 16)
@@ -126,9 +138,9 @@ defineExpose({
       :class="[ns.e('divider'), props.resizable && !collapsed ? ns.is('resizable') : '']"
       role="separator"
       aria-orientation="vertical"
-      :aria-valuenow="currentLeftWidth"
-      :aria-valuemin="props.minLeftWidth"
-      :aria-valuemax="props.maxLeftWidth"
+      :aria-valuenow="props.resizable ? (collapsed ? 0 : currentLeftWidth) : undefined"
+      :aria-valuemin="props.resizable ? props.minLeftWidth : undefined"
+      :aria-valuemax="props.resizable ? props.maxLeftWidth : undefined"
       :tabindex="props.resizable && !collapsed ? 0 : undefined"
       @mousedown="startDrag"
       @keydown="handleDividerKeydown"

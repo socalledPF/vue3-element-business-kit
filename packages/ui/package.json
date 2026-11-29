@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Enterprise Vue 3 + Element Plus business component library",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./lib/index.cjs",
   "module": "./es/index.mjs",
@@ -31,6 +34,9 @@
     "./es/*": "./es/*",
     "./lib/*": "./lib/*",
     "./dist/*": "./dist/*",
+    "./global": {
+      "types": "./global.d.ts"
+    },
     "./global.d.ts": "./global.d.ts",
     "./llms.txt": "./llms.txt",
     "./component-schema.json": "./component-schema.json",
@@ -52,7 +58,7 @@
     "component-schema.json",
     "README.md"
   ],
-  "dependencies": {
+  "devDependencies": {
     "@vebk/components": "workspace:*",
     "@vebk/hooks": "workspace:*",
     "@vebk/locale": "workspace:*",
@@ -63,6 +69,12 @@
   "peerDependencies": {
     "@element-plus/icons-vue": ">=2.3.0",
     "element-plus": ">=2.8.0",
+    "unplugin-vue-components": ">=0.27.0",
     "vue": ">=3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "unplugin-vue-components": {
+      "optional": true
+    }
   }
 }

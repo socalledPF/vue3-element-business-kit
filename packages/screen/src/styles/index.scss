@@ -48,6 +48,27 @@
     width: 100vw;
     height: 100vh;
     overflow: hidden;
+
+    &.vebk-screen-container--scroll-y,
+    &.vebk-screen-container--responsive {
+      overflow-y: auto;
+    }
+  }
+
+  &.is-has-backdrop {
+    .vebk-screen-container__viewport,
+    .vebk-screen-container__scaler,
+    .vebk-screen-container__stage,
+    .vebk-screen-grid,
+    .vebk-screen-renderer__canvas {
+      pointer-events: none;
+    }
+
+    .vebk-screen-container__stage > :not(.vebk-screen-grid, .vebk-screen-renderer__canvas),
+    .vebk-screen-grid > *,
+    .vebk-screen-renderer__canvas > * {
+      pointer-events: auto;
+    }
   }
 
   @include e(backdrop) {
@@ -492,6 +513,8 @@
     position: fixed;
     inset: 24px;
     z-index: 2000;
+    width: auto;
+    height: auto;
     background-color: var(--vebk-screen-surface-elevated);
     box-shadow: 0 24px 64px rgb(0 0 0 / 55%);
   }
@@ -1229,6 +1252,10 @@
     min-width: 0;
     min-height: 0;
     height: 100%;
+
+    &:has(.vebk-screen-panel.is-expanded) {
+      z-index: 2000 !important;
+    }
   }
 
   @include e(unknown) {

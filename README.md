@@ -4,16 +4,19 @@
 
 ## Workspace Architecture
 
-- `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/resolver`）
-- `packages/components` (`@vebk/components`): 10 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`）+ `v-permission` 指令 + 命令式弹窗/抽屉
-- `packages/hooks` (`@vebk/hooks`): `useRequest`, `useTable`, `useDict`, `usePermission`, `useModal`, `useLocale`, `useNamespace`
+- `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/resolver` / `llms.txt` / `component-schema.json`）
+- `packages/charts` (`@vebk/charts`): 可选数据分析扩展包（`ProStatCard` + `ProChart`，`echarts` 为可选 peerDependency，零污染主包）
+- `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
+- `packages/components` (`@vebk/components`): 18 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`）+ `v-permission` 指令 + 命令式弹窗/抽屉
+- `packages/hooks` (`@vebk/hooks`): `useGlobalConfig`, `useRequest`, `useTable`, `useDict`, `usePermission`, `useModal`, `useFormDraft`, `useTheme`, `useLocale`, `useNamespace`
 - `packages/theme` (`@vebk/theme`): SCSS BEM 样式体系与 `--vebk-*` CSS Variables（原生兼容 Element Plus 主题与暗黑模式）
 - `packages/locale` (`@vebk/locale`): `zh-cn` / `en` 国际化语言包
-- `packages/utils` (`@vebk/utils`): 格式化、脱敏、路径读写、剪贴板与组件安装器
-- `packages/resolver` (`@vebk/resolver`): `unplugin-vue-components` 自动按需导入解析器 `VebkResolver`
-- `internal/build` (`@vebk/build`): 多产物构建管线
+- `packages/utils` (`@vebk/utils`): 格式化、脱敏、安全 URL、CSV 编解码、路径读写、剪贴板与组件安装器
+- `packages/resolver` (`@vebk/resolver`): `unplugin-vue-components` 自动按需导入解析器（`VebkResolver` / `VebkChartsResolver` / `VebkScreenResolver`）
+- `internal/build` (`@vebk/build`): 多包产物构建、gzip 体积预算门禁与 AI 契约生成管线
 - `docs`: VitePress 交互式文档站（内置 `:::demo` 实时预览与源码高亮）
-- `playground`: 本地企业中后台 CRUD 综合联调应用
+- `playground`: 本地企业中后台 CRUD、经营看板与 3 大企业大屏综合联调应用
+- `skills`: 内置 Coding Agent Skills（`skills/vebk-ui/SKILL.md` 与 `skills/vebk-screen/SKILL.md`）
 
 ## Common Commands
 

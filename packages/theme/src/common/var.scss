@@ -1,4 +1,6 @@
-:root {
+:root,
+.dark,
+[data-theme='dark'] {
   --vebk-bg-color: var(--el-bg-color, #fff);
   --vebk-bg-color-page: var(--el-bg-color-page, #f5f7fa);
   --vebk-bg-color-overlay: var(--el-bg-color-overlay, #fff);
@@ -11,6 +13,7 @@
   --vebk-text-secondary: var(--el-text-color-secondary, #909399);
   --vebk-text-placeholder: var(--el-text-color-placeholder, #a8abb2);
   --vebk-color-primary: var(--el-color-primary, #409eff);
+  --vebk-color-primary-light-7: var(--el-color-primary-light-7, #c6e2ff);
   --vebk-color-primary-light-9: var(--el-color-primary-light-9, #ecf5ff);
   --vebk-color-success: var(--el-color-success, #67c23a);
   --vebk-color-warning: var(--el-color-warning, #e6a23c);
@@ -25,4 +28,11 @@
   --vebk-spacing-md: 12px;
   --vebk-spacing-lg: 16px;
   --vebk-spacing-xl: 20px;
+}
+
+html.dark,
+.dark,
+[data-theme='dark'] {
+  --vebk-shadow-sm: 0 1px 4px rgb(0 0 0 / 35%);
+  --vebk-shadow-md: 0 8px 24px rgb(0 0 0 / 48%);
 }

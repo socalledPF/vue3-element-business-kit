@@ -26,10 +26,6 @@ export interface UseRequestReturn<TData, TParams extends any[]> {
   mutate: (nextData: TData | ((prev: TData | undefined) => TData)) => void
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 export function useRequest<TData = any, TParams extends any[] = any[]>(
   service: (...args: TParams) => Promise<TData>,
   options: UseRequestOptions<TData, TParams> = {},
@@ -54,12 +50,36 @@ export function useRequest<TData = any, TParams extends any[] = any[]>(
 
   let latestRequestId = 0
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingDebounceReject: ((reason?: unknown) => void) | null = null
+  const retryTimers = new Set<ReturnType<typeof setTimeout>>()
 
   const clearDebounce = () => {
     if (debounceTimer) {
       clearTimeout(debounceTimer)
       debounceTimer = null
     }
+    if (pendingDebounceReject) {
+      const reject = pendingDebounceReject
+      pendingDebounceReject = null
+      reject(new Error('Request cancelled'))
+    }
+  }
+
+  const clearRetryTimers = () => {
+    for (const timer of retryTimers) {
+      clearTimeout(timer)
+    }
+    retryTimers.clear()
+  }
+
+  const cancellableSleep = (ms: number): Promise<void> => {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        retryTimers.delete(timer)
+        resolve()
+      }, ms)
+      retryTimers.add(timer)
+    })
   }
 
   const execute = async (...args: TParams): Promise<TData> => {
@@ -67,27 +87,33 @@ export function useRequest<TData = any, TParams extends any[] = any[]>(
     params.value = args
     loading.value = true
     error.value = null
-    onBefore?.(args)
+
+    try {
+      onBefore?.(args)
+    } catch (beforeErr) {
+      if (requestId === latestRequestId) {
+        loading.value = false
+      }
+      throw beforeErr
+    }
 
     let attempt = 0
+    let succeededResult: TData
     while (true) {
       try {
         const result = await service(...args)
         if (requestId !== latestRequestId) {
           return result
         }
-        data.value = result
-        loading.value = false
-        onSuccess?.(result, args)
-        onFinally?.(args, result, undefined)
-        return result
+        succeededResult = result
+        break
       } catch (err) {
         if (requestId !== latestRequestId) {
           throw err
         }
         if (attempt < retryCount) {
           attempt += 1
-          await sleep(retryIntervalMs)
+          await cancellableSleep(retryIntervalMs)
           if (requestId !== latestRequestId) {
             throw err
           }
@@ -101,14 +127,25 @@ export function useRequest<TData = any, TParams extends any[] = any[]>(
         throw normalizedError
       }
     }
+
+    data.value = succeededResult
+    loading.value = false
+    try {
+      onSuccess?.(succeededResult, args)
+    } finally {
+      onFinally?.(args, succeededResult, undefined)
+    }
+    return succeededResult
   }
 
   const runAsync = (...args: TParams): Promise<TData> => {
     clearDebounce()
     if (debounceMs > 0) {
       return new Promise<TData>((resolve, reject) => {
+        pendingDebounceReject = reject
         debounceTimer = setTimeout(() => {
           debounceTimer = null
+          pendingDebounceReject = null
           execute(...args).then(resolve, reject)
         }, debounceMs)
       })
@@ -129,6 +166,7 @@ export function useRequest<TData = any, TParams extends any[] = any[]>(
 
   const cancel = (): void => {
     clearDebounce()
+    clearRetryTimers()
     latestRequestId += 1
     loading.value = false
   }

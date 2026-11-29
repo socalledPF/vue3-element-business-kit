@@ -26,8 +26,15 @@ Use this skill whenever building or modifying big-screen visualization pages wit
 ```vue
 <script setup lang="ts">
 import * as echarts from 'echarts'
+import '@vebk/charts/dist/index.css'
+import '@vebk/screen/dist/index.css'
 import { ScreenRenderer } from '@vebk/screen'
 import type { ScreenSchema, UseScreenDataOptions } from '@vebk/screen'
+
+interface QpsSeriesPayload {
+  x: string[]
+  y: number[]
+}
 
 const schema: ScreenSchema = {
   id: 'ops-cockpit',
@@ -37,12 +44,27 @@ const schema: ScreenSchema = {
   gridColumns: 24,
   nodes: [
     { id: 'kpi-qps', type: 'metric-card', grid: { colSpan: 6 }, props: { title: '实时 QPS', value: 48290, unit: 'req/s', trend: 8.4 } },
-    { id: 'trend', type: 'chart-card', title: '吞吐趋势', grid: { colSpan: 12 }, dataSourceKey: 'qpsTrend', props: { linkageDimension: 'region' } },
+    {
+      id: 'trend',
+      type: 'chart-card',
+      title: '吞吐趋势',
+      grid: { colSpan: 12 },
+      dataSourceKey: 'qpsTrend',
+      props: {
+        linkageDimension: 'region',
+        buildOption: (data: QpsSeriesPayload | undefined) => ({
+          tooltip: { trigger: 'axis' },
+          xAxis: { type: 'category', data: data?.x ?? [] },
+          yAxis: { type: 'value' },
+          series: [{ name: 'QPS', type: 'line', smooth: true, data: data?.y ?? [] }],
+        }),
+      },
+    },
     { id: 'alerts', type: 'scroll-board', title: '实时告警流', grid: { colSpan: 6 }, props: { columns: [{ prop: 'level', label: '级别', badge: true }, { prop: 'msg', label: '告警内容' }], data: [] } },
   ],
 }
 
-const dataSources: Record<string, UseScreenDataOptions> = {
+const dataSources: Record<string, UseScreenDataOptions<QpsSeriesPayload>> = {
   qpsTrend: {
     pollInterval: 10000,
     watchLinkageKeys: ['region'],

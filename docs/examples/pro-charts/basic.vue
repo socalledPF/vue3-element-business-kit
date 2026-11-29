@@ -4,7 +4,6 @@ import type { EChartsLikeModule } from '@vebk/charts'
 import { ProChart, ProStatCard } from '@vebk/charts'
 
 const echartsMod = shallowRef<EChartsLikeModule>()
-const activePeriod = ref<'week' | 'month'>('month')
 
 onMounted(async () => {
   const mod = await import('echarts')
@@ -78,7 +77,7 @@ const chartOption = ref({
       "
     >
       <div style="margin-bottom: 8px; font-size: 13px; font-weight: 600">
-        近 7 日业务趋势（当前周期：{{ activePeriod }}）
+        近 7 日业务趋势
       </div>
       <ProChart :echarts="echartsMod" :option="chartOption" :height="240" />
     </div>

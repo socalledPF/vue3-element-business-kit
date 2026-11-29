@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Enterprise big-screen visualization SDK & Schema JSON renderer for @vebk/ui",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./lib/index.cjs",
   "module": "./es/index.mjs",
@@ -14,13 +17,18 @@
       "require": "./lib/index.cjs"
     },
     "./dist/*": "./dist/*",
+    "./global": {
+      "types": "./global.d.ts"
+    },
     "./global.d.ts": "./global.d.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": ["*.css", "*.scss"],
   "files": ["es", "lib", "dist", "global.d.ts", "README.md"],
   "dependencies": {
-    "@vebk/charts": "workspace:*",
+    "@vebk/charts": "workspace:*"
+  },
+  "devDependencies": {
     "@vebk/hooks": "workspace:*",
     "@vebk/utils": "workspace:*"
   },

@@ -40,6 +40,19 @@ const { t } = useLocale()
 const { hasPermission } = usePermission()
 
 const items = computed<Recordable[]>(() => (Array.isArray(props.modelValue) ? props.modelValue : []))
+const rowKeyMap = new WeakMap<Recordable, string>()
+let rowKeySeq = 0
+
+function getRowStableKey(item: Recordable, fallbackIdx: number): string {
+  if (!item || typeof item !== 'object') return `row-${fallbackIdx}`
+  let key = rowKeyMap.get(item)
+  if (!key) {
+    rowKeySeq += 1
+    key = `row-${rowKeySeq}`
+    rowKeyMap.set(item, key)
+  }
+  return key
+}
 
 const canAdd = computed(
   () =>
@@ -111,7 +124,9 @@ function handleMove(index: number, delta: -1 | 1) {
 function updateItemField(rowIndex: number, prop: string, val: any) {
   const next = items.value.map((item, idx) => {
     if (idx !== rowIndex) return item
+    const existingKey = getRowStableKey(item, idx)
     const copy = deepClone(item)
+    rowKeyMap.set(copy, existingKey)
     setByPath(copy, prop, val)
     return copy
   })
@@ -137,6 +152,7 @@ function getColProps(colSpan?: ColSpanConfig): Recordable {
 
 const SELECT_TYPES = new Set([
   'select',
+  'pro-select',
   'radio',
   'checkbox',
   'date',
@@ -150,7 +166,10 @@ const SELECT_TYPES = new Set([
 ])
 
 function getFieldRules(schema: ProFormSchema, item: Recordable): FormItemRule[] {
-  if (props.readonly) return []
+  const fieldReadonly =
+    props.readonly ||
+    (typeof schema.readonly === 'function' ? schema.readonly(item) : Boolean(schema.readonly))
+  if (fieldReadonly) return []
   const rules: FormItemRule[] = []
   const isRequired =
     typeof schema.required === 'function' ? schema.required(item) : Boolean(schema.required)
@@ -200,7 +219,11 @@ defineExpose({
     </div>
 
     <div v-else :class="ns.e('rows')">
-      <div v-for="(item, rowIndex) in items" :key="rowIndex" :class="ns.e('row')">
+      <div
+        v-for="(item, rowIndex) in items"
+        :key="getRowStableKey(item, rowIndex)"
+        :class="ns.e('row')"
+      >
         <div :class="ns.e('row-header')">
           <span :class="ns.e('row-title')">{{ resolveRowTitle(rowIndex, item) }}</span>
 

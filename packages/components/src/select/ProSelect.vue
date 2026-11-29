@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElButton, ElOption, ElSelect, ElSelectV2 } from 'element-plus'
 import { useDict, useLocale, useNamespace } from '@vebk/hooks'
 import type { ProSelectOption, ProSelectProps } from './types'
@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<ProSelectProps>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: any): void
   (e: 'change', value: any, selectedOptions: ProSelectOption | ProSelectOption[] | undefined): void
+  (e: 'error', error: Error): void
 }>()
 
 const ns = useNamespace('pro-select')
@@ -94,9 +95,13 @@ async function fetchRemote(page = 1, append = false, query = keyword.value) {
     } else if (typeof res?.hasMore === 'boolean') {
       hasMore.value = res.hasMore
     } else if (typeof res?.total === 'number') {
-      hasMore.value = remoteOptions.value.length < res.total
+      hasMore.value = normalized.length > 0 && remoteOptions.value.length < res.total
     } else {
       hasMore.value = normalized.length >= props.pageSize
+    }
+  } catch (err) {
+    if (reqId === latestReqId) {
+      emit('error', err instanceof Error ? err : new Error(String(err)))
     }
   } finally {
     if (reqId === latestReqId) {
@@ -109,7 +114,10 @@ async function fetchRemote(page = 1, append = false, query = keyword.value) {
 function handleRemoteSearch(query: string) {
   if (!props.request) return
   keyword.value = query
-  if (debounceTimer) clearTimeout(debounceTimer)
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
   if (props.debounceMs <= 0) {
     void fetchRemote(1, false, query)
     return
@@ -121,7 +129,9 @@ function handleRemoteSearch(query: string) {
 }
 
 async function loadMore() {
-  if (!props.request || !hasMore.value || loadingMore.value) return
+  if (!props.request || !hasMore.value || loadingMore.value || remoteLoading.value || debounceTimer) {
+    return
+  }
   await fetchRemote(currentPage.value + 1, true, keyword.value)
 }
 
@@ -172,6 +182,8 @@ const virtualOptions = computed(() =>
   })),
 )
 
+let backfillReqId = 0
+
 async function syncBackfill() {
   if (!props.resolveSelected) return
   const rawVal = props.modelValue
@@ -185,25 +197,29 @@ async function syncBackfill() {
   const missing = values.filter((v) => !known.has(String(v)))
   if (!missing.length) return
 
-  const resolved = await props.resolveSelected(missing)
-  if (Array.isArray(resolved) && resolved.length) {
-    const existing = new Set(backfillOptions.value.map((o) => String(o.value)))
-    const additions = resolved
-      .map(normalizeOption)
-      .filter((opt) => !existing.has(String(opt.value)))
-    backfillOptions.value = [...backfillOptions.value, ...additions]
+  const reqId = ++backfillReqId
+  try {
+    const resolved = await props.resolveSelected(missing)
+    if (reqId !== backfillReqId) return
+    if (Array.isArray(resolved) && resolved.length) {
+      const existing = new Set(backfillOptions.value.map((o) => String(o.value)))
+      const additions = resolved
+        .map(normalizeOption)
+        .filter((opt) => !existing.has(String(opt.value)))
+      backfillOptions.value = [...backfillOptions.value, ...additions]
+    }
+  } catch (err) {
+    if (reqId === backfillReqId) {
+      emit('error', err instanceof Error ? err : new Error(String(err)))
+    }
   }
 }
 
-watch(
-  () => props.request,
-  (fn) => {
-    if (fn && props.immediate) {
-      void fetchRemote(1, false, '')
-    }
-  },
-  { immediate: true },
-)
+onMounted(() => {
+  if (props.request && props.immediate) {
+    void fetchRemote(1, false, '')
+  }
+})
 
 watch(
   () => props.modelValue,
@@ -214,7 +230,12 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  if (debounceTimer) clearTimeout(debounceTimer)
+  latestReqId += 1
+  backfillReqId += 1
+  if (debounceTimer) {
+    clearTimeout(debounceTimer)
+    debounceTimer = null
+  }
 })
 
 const isLoading = computed(() => remoteLoading.value || dictLoading.value)

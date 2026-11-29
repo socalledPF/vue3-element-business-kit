@@ -91,15 +91,19 @@ export interface UseThemeOptions {
   persistenceKey?: string
 }
 
+const HEX_COLOR_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
+
 function parseHex(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '').trim()
+  const trimmed = hex.trim()
+  const match = trimmed.match(HEX_COLOR_RE)
+  const raw = match ? match[1] : '409eff'
   const full =
-    clean.length === 3
-      ? clean
+    raw.length === 3
+      ? raw
           .split('')
           .map((c) => c + c)
           .join('')
-      : clean.padEnd(6, '0').slice(0, 6)
+      : raw
   const num = parseInt(full, 16)
   return [(num >> 16) & 255, (num >> 8) & 255, num & 255]
 }
@@ -125,8 +129,11 @@ export function applyTheme(state: Partial<VebkThemeState>): void {
   if (typeof document === 'undefined') return
   const root = document.documentElement
 
-  const dark = Boolean(state.dark)
-  root.classList.toggle('dark', dark)
+  const dark =
+    state.dark !== undefined ? Boolean(state.dark) : root.classList.contains('dark')
+  if (state.dark !== undefined) {
+    root.classList.toggle('dark', dark)
+  }
 
   const primary =
     state.primaryColor ??
@@ -168,7 +175,12 @@ export function useTheme(options: UseThemeOptions = {}) {
   if (storageKey && typeof window !== 'undefined') {
     try {
       const raw = window.localStorage.getItem(storageKey)
-      if (raw) saved = JSON.parse(raw)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          saved = parsed as Partial<VebkThemeState>
+        }
+      }
     } catch {
       // Ignore storage error
     }
@@ -228,10 +240,10 @@ export function useTheme(options: UseThemeOptions = {}) {
 
   function resetTheme() {
     preset.value = defaultPreset.key
-    primaryColor.value = defaultPreset.primaryColor
+    primaryColor.value = options.initialPrimaryColor ?? defaultPreset.primaryColor
     density.value = options.initialDensity ?? 'default'
     dark.value = options.initialDark ?? false
-    radius.value = defaultPreset.radius
+    radius.value = options.initialRadius ?? defaultPreset.radius
   }
 
   watch([preset, primaryColor, density, dark, radius], syncTheme, { immediate: true })

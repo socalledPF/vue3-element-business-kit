@@ -41,21 +41,31 @@ const trendClass = computed(() => {
 })
 
 const trendText = computed(() => {
-  if (props.trend === undefined || props.trend === null) return ''
+  if (props.trend === undefined || props.trend === null || !Number.isFinite(props.trend)) return ''
   const sign = props.trend > 0 ? '+' : props.trend < 0 ? '-' : ''
   return `${sign}${Math.abs(props.trend).toFixed(1)}%`
 })
 
 const sparklinePath = computed(() => {
-  const arr = props.sparkline
-  if (!arr || arr.length < 2) return ''
-  const min = Math.min(...arr)
-  const max = Math.max(...arr)
-  const range = max - min || 1
+  const raw = props.sparkline
+  if (!Array.isArray(raw) || raw.length < 2) return ''
+  const arr: number[] = []
+  for (const v of raw) {
+    const n = Number(v)
+    if (Number.isFinite(n)) arr.push(n)
+  }
+  if (arr.length < 2) return ''
+  let min = arr[0]
+  let max = arr[0]
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] < min) min = arr[i]
+    if (arr[i] > max) max = arr[i]
+  }
+  const range = max - min
   return arr
     .map((val, idx) => {
       const x = ((idx / (arr.length - 1)) * 100).toFixed(2)
-      const y = (28 - ((val - min) / range) * 22).toFixed(2)
+      const y = (range === 0 ? 16 : 28 - ((val - min) / range) * 22).toFixed(2)
       return `${idx === 0 ? 'M' : 'L'}${x} ${y}`
     })
     .join(' ')
@@ -67,7 +77,8 @@ const sparklineArea = computed(() => {
 })
 
 function handleKeyActivate(event: KeyboardEvent) {
-  if (!props.clickable) return
+  if (!props.clickable || event.target !== event.currentTarget) return
+  event.preventDefault()
   emit('click', event as unknown as MouseEvent)
 }
 </script>
@@ -78,8 +89,8 @@ function handleKeyActivate(event: KeyboardEvent) {
     :role="props.clickable ? 'button' : undefined"
     :tabindex="props.clickable ? 0 : undefined"
     @click="props.clickable && emit('click', $event)"
-    @keydown.enter.prevent="handleKeyActivate"
-    @keydown.space.prevent="handleKeyActivate"
+    @keydown.enter="handleKeyActivate"
+    @keydown.space="handleKeyActivate"
   >
     <div :class="ns.e('top')">
       <span :class="ns.e('title')">{{ props.title }}</span>

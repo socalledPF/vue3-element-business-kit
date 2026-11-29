@@ -399,4 +399,161 @@ describe('@vebk/screen runtime & components', () => {
     expect(unregisterScreenWidget('custom-demo')).toBe(true)
     renderer.unmount()
   })
+
+  it('hardens 7x24 slow polling, demo/live isolation, async adapter unmount, video swaps, number flip, and renderer fallback', async () => {
+    vi.useFakeTimers()
+
+    // 1. Slow fetcher (3000ms) with 1000ms pollInterval must never overlap or starve
+    let inFlight = 0
+    let maxConcurrent = 0
+    let pollCount = 0
+    const slowFetcher = vi.fn(async () => {
+      inFlight += 1
+      maxConcurrent = Math.max(maxConcurrent, inFlight)
+      await new Promise((r) => setTimeout(r, 3000))
+      inFlight -= 1
+      pollCount += 1
+      return `tick-${pollCount}`
+    })
+
+    const scope = effectScope()
+    const slowState = scope.run(() =>
+      useScreenData({ fetcher: slowFetcher, pollInterval: 1000 }),
+    )!
+
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(slowState.data.value).toBe('tick-1')
+    expect(maxConcurrent).toBe(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(slowState.data.value).toBe('tick-2')
+    expect(maxConcurrent).toBe(1)
+    scope.stop()
+
+    // 2. Initial disconnect before any data transitions to 'error' (not 'idle')
+    let triggerStatus!: (connected: boolean) => void
+    const wsScope = effectScope()
+    const wsState = wsScope.run(() =>
+      useScreenData({
+        subscribe: (_onMsg, onStatus) => {
+          triggerStatus = onStatus
+          return () => {}
+        },
+      }),
+    )!
+    triggerStatus(false)
+    expect(wsState.status.value).toBe('error')
+    wsScope.stop()
+    vi.useRealTimers()
+
+    // 3. ScreenMapStage unmounted during async mount disposes adapter cleanly & uses unique gradient IDs
+    let finishMount!: () => void
+    const asyncAdapter: ScreenStageAdapter = {
+      mount: vi.fn(
+        () =>
+          new Promise<void>((r) => {
+            finishMount = r
+          }),
+      ),
+      dispose: vi.fn(),
+    }
+    const asyncMap = mount(ScreenMapStage, { props: { adapter: asyncAdapter } })
+    asyncMap.unmount()
+    finishMount()
+    await nextTick()
+    await nextTick()
+    expect(asyncAdapter.dispose).toHaveBeenCalledTimes(1)
+
+    const m1 = mount(ScreenMapStage, { props: { points: [] } })
+    const m2 = mount(ScreenMapStage, { props: { points: [] } })
+    expect(m1.find('radialGradient').attributes('id')).not.toBe(
+      m2.find('radialGradient').attributes('id'),
+    )
+
+    // 4. ScreenVideoWall re-binds on adapter swap and stream URL change
+    const teardown1 = vi.fn()
+    const teardown2 = vi.fn()
+    const adapter1: ScreenVideoAdapter = { attach: vi.fn(() => teardown1) }
+    const adapter2: ScreenVideoAdapter = { attach: vi.fn(() => teardown2) }
+    const wall = mount(ScreenVideoWall, {
+      props: {
+        adapter: adapter1,
+        streams: [{ id: 'c1', title: 'Cam1', url: 'https://example.com/1.m3u8', status: 'online' }],
+      },
+    })
+    expect(adapter1.attach).toHaveBeenCalledTimes(1)
+    await wall.setProps({ adapter: adapter2 })
+    expect(teardown1).toHaveBeenCalledTimes(1)
+    expect(adapter2.attach).toHaveBeenCalledTimes(1)
+    await wall.setProps({
+      streams: [{ id: 'c1', title: 'Cam1', url: 'https://example.com/2.m3u8', status: 'online' }],
+    })
+    expect(teardown2).toHaveBeenCalledTimes(1)
+    expect(adapter2.attach).toHaveBeenCalledTimes(2)
+
+    // 5. ScreenChartCard dynamically swaps dataSource and preserves theme textStyle color
+    const { mod, instance } = createMockECharts()
+    const chartCard = mount(ScreenChartCard, {
+      props: {
+        title: '动态源',
+        echarts: mod,
+        dataSource: { fetcher: async () => [1, 2] },
+        buildOption: (vals) => ({ textStyle: { fontSize: 13 }, series: [{ type: 'bar', data: vals ?? [] }] }),
+      },
+    })
+    await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(1))
+    await chartCard.setProps({
+      dataSource: { fetcher: async () => [7, 8, 9] },
+    })
+    await vi.waitFor(() => expect((chartCard.vm as any).data).toEqual([7, 8, 9]))
+    const lastSetOpt = (instance.setOption as any).mock.calls.at(-1)?.[0]
+    expect(lastSetOpt?.textStyle?.color).toBeTruthy()
+    expect(lastSetOpt?.textStyle?.fontSize).toBe(13)
+
+    // 6. ScreenNumberFlip handles -0, large numbers, and clamped decimals
+    const flip = mount(ScreenNumberFlip, {
+      props: { value: -0, duration: 0, decimals: 999 },
+    })
+    expect(flip.text().startsWith('-')).toBe(false)
+
+    // 7. ScreenRankBar handles 0/negative values as 0% width & controlled activeId
+    const rank = mount(ScreenRankBar, {
+      props: {
+        activeId: 'a',
+        items: [
+          { id: 'a', label: 'A', value: 100 },
+          { id: 'b', label: 'B', value: 0 },
+        ],
+      },
+    })
+    const fills = rank.findAll('.vebk-screen-rank-bar__fill')
+    expect(fills[1].attributes('style')).toContain('width: 0%')
+
+    // 8. ScreenRenderer falls back cleanly when node.slot is omitted and reacts to dynamic registration
+    const dynamicSchema: ScreenSchema = {
+      id: 'fallback-screen',
+      title: '降级测试',
+      nodes: [
+        { id: 'slot-missing', type: 'metric-card', slot: 'not-provided', props: { title: '降级指标', value: 88 } },
+        { id: 'late-node', type: 'late-widget', props: { label: '动态注册成功' } },
+      ],
+    }
+    const renderer = mount(ScreenRenderer, { props: { schema: dynamicSchema } })
+    expect(renderer.text()).toContain('降级指标')
+    expect(renderer.text()).toContain('未注册的大屏组件类型')
+
+    registerScreenWidget(
+      'late-widget',
+      defineComponent({
+        props: { label: String },
+        setup(p) {
+          return () => h('div', { class: 'late-ok' }, p.label)
+        },
+      }),
+      { label: '动态卡', category: 'custom', defaultSize: { colSpan: 12, rowSpan: 1 } },
+    )
+    await nextTick()
+    expect(renderer.text()).toContain('动态注册成功')
+    unregisterScreenWidget('late-widget')
+  })
 })

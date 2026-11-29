@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue'
 import { isRef, onScopeDispose, ref, toValue, watch } from 'vue'
 import type { Recordable } from '@vebk/utils'
-import { deepClone } from '@vebk/utils'
+import { deepClone, isPlainObject } from '@vebk/utils'
 
 export interface UseFormDraftOptions<T extends Recordable = Recordable> {
   storage?: 'local' | 'session'
@@ -51,6 +51,7 @@ export function useFormDraft<T extends Recordable = Recordable>(
   const draftUpdatedAt = ref<number | null>(null)
   let pendingDraft: Partial<T> | null = null
   let debounceTimer: ReturnType<typeof setTimeout> | null = null
+  let suppressTimer: ReturnType<typeof setTimeout> | null = null
   let suppressSave = false
 
   const getFullKey = (): string | null => {
@@ -66,7 +67,7 @@ export function useFormDraft<T extends Recordable = Recordable>(
       const text = store.getItem(fullKey)
       if (!text) return null
       const parsed = JSON.parse(text) as StoredDraftEnvelope<Partial<T>>
-      if (!parsed || typeof parsed !== 'object' || !parsed.data) return null
+      if (!parsed || typeof parsed !== 'object' || !isPlainObject(parsed.data)) return null
       if (parsed.expiresAt && parsed.expiresAt < Date.now()) {
         store.removeItem(fullKey)
         return null
@@ -103,16 +104,16 @@ export function useFormDraft<T extends Recordable = Recordable>(
     if (!fullKey || !store) return
     const target = isRef(model) ? model.value : model
     const now = Date.now()
-    const envelope: StoredDraftEnvelope<T> = {
-      data: deepClone(target),
-      updatedAt: now,
-      expiresAt: ttlMs > 0 ? now + ttlMs : 0,
-    }
     try {
+      const envelope: StoredDraftEnvelope<T> = {
+        data: deepClone(target),
+        updatedAt: now,
+        expiresAt: ttlMs > 0 ? now + ttlMs : 0,
+      }
       store.setItem(fullKey, JSON.stringify(envelope))
       draftUpdatedAt.value = now
     } catch {
-      // Ignore storage quota exceptions
+      // Ignore storage quota or serialization exceptions
     }
   }
 
@@ -133,8 +134,9 @@ export function useFormDraft<T extends Recordable = Recordable>(
   }
 
   const restoreDraft = (): Partial<T> | null => {
+    clearTimer()
     const stored = pendingDraft ?? readStoredDraft()?.data ?? null
-    if (!stored) {
+    if (!stored || !isPlainObject(stored)) {
       hasDraft.value = false
       return null
     }
@@ -145,7 +147,11 @@ export function useFormDraft<T extends Recordable = Recordable>(
     hasDraft.value = false
     pendingDraft = null
     onRestore?.(cloned)
-    setTimeout(() => {
+    if (suppressTimer) {
+      clearTimeout(suppressTimer)
+    }
+    suppressTimer = setTimeout(() => {
+      suppressTimer = null
       suppressSave = false
     }, 0)
     return cloned
@@ -154,6 +160,7 @@ export function useFormDraft<T extends Recordable = Recordable>(
   watch(
     () => toValue(storageKey),
     () => {
+      clearTimer()
       syncDraftState()
     },
     { immediate: true },
@@ -180,6 +187,10 @@ export function useFormDraft<T extends Recordable = Recordable>(
 
   onScopeDispose(() => {
     clearTimer()
+    if (suppressTimer) {
+      clearTimeout(suppressTimer)
+      suppressTimer = null
+    }
   })
 
   return {

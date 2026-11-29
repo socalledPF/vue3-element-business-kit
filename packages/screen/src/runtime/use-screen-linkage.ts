@@ -1,7 +1,17 @@
 import type { InjectionKey, Ref } from 'vue'
-import { getCurrentInstance, inject, onScopeDispose, provide, reactive, ref } from 'vue'
+import {
+  getCurrentInstance,
+  getCurrentScope,
+  inject,
+  onScopeDispose,
+  provide,
+  reactive,
+  ref,
+} from 'vue'
 import type { Recordable } from '@vebk/utils'
 import { deepClone } from '@vebk/utils'
+
+const UNSAFE_FILTER_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 export interface ScreenDrillEvent {
   sourceId: string
@@ -28,7 +38,9 @@ export interface ScreenLinkageContext {
   onDrill: (handler: ScreenDrillHandler) => () => void
 }
 
-export const SCREEN_LINKAGE_KEY: InjectionKey<ScreenLinkageContext> = Symbol('VEBK_SCREEN_LINKAGE')
+export const SCREEN_LINKAGE_KEY: InjectionKey<ScreenLinkageContext> = Symbol.for(
+  'vebk.screen.linkage',
+) as InjectionKey<ScreenLinkageContext>
 
 export function createScreenLinkageContext(
   initialFilters: Recordable = {},
@@ -41,11 +53,13 @@ export function createScreenLinkageContext(
   const listeners = new Set<ScreenDrillHandler>()
 
   function setFilter(key: string, value: unknown) {
+    if (!key || UNSAFE_FILTER_KEYS.has(key)) return
     filters[key] = value
   }
 
   function setFilters(patch: Recordable) {
     Object.entries(patch).forEach(([k, v]) => {
+      if (!k || UNSAFE_FILTER_KEYS.has(k)) return
       filters[k] = v
     })
   }
@@ -71,10 +85,16 @@ export function createScreenLinkageContext(
       timestamp: Date.now(),
     }
     lastDrill.value = evt
-    if (options.syncFilter !== false && payload.dimension) {
+    if (options.syncFilter !== false && payload.dimension && !UNSAFE_FILTER_KEYS.has(payload.dimension)) {
       filters[payload.dimension] = payload.value
     }
-    listeners.forEach((fn) => fn(evt))
+    listeners.forEach((fn) => {
+      try {
+        fn(evt)
+      } catch {
+        // Isolate subscriber exceptions so other widgets continue receiving drill events
+      }
+    })
   }
 
   function onDrill(handler: ScreenDrillHandler): () => void {
@@ -82,7 +102,7 @@ export function createScreenLinkageContext(
     const off = () => {
       listeners.delete(handler)
     }
-    if (getCurrentInstance()) {
+    if (getCurrentScope()) {
       onScopeDispose(off)
     }
     return off
@@ -110,11 +130,9 @@ export function provideScreenLinkage(
   return ctx
 }
 
-const FALLBACK_LINKAGE_CONTEXT = createScreenLinkageContext()
-
 export function useScreenLinkage(): ScreenLinkageContext {
   if (getCurrentInstance()) {
-    return inject(SCREEN_LINKAGE_KEY, FALLBACK_LINKAGE_CONTEXT)
+    return inject(SCREEN_LINKAGE_KEY, () => createScreenLinkageContext(), true)
   }
-  return FALLBACK_LINKAGE_CONTEXT
+  return createScreenLinkageContext()
 }

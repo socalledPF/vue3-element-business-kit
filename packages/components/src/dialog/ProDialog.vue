@@ -61,6 +61,7 @@ const isBusy = computed(() => Boolean(props.confirmLoading || submitting.value))
 
 function handleBeforeClose(done: () => void) {
   if (isBusy.value) return
+  emit('cancel')
   done()
 }
 
@@ -68,6 +69,23 @@ function handleCancel() {
   if (isBusy.value) return
   emit('cancel')
   visible.value = false
+}
+
+async function invokeConfirmProp(handler: unknown, values?: Recordable): Promise<any> {
+  if (Array.isArray(handler)) {
+    let last: any
+    for (const fn of handler) {
+      if (typeof fn === 'function') {
+        last = await fn(values)
+        if (last === false) return false
+      }
+    }
+    return last
+  }
+  if (typeof handler === 'function') {
+    return handler(values)
+  }
+  return undefined
 }
 
 async function handleConfirm() {
@@ -83,7 +101,7 @@ async function handleConfirm() {
   if (props.onConfirm) {
     submitting.value = true
     try {
-      const result = await props.onConfirm(values)
+      const result = await invokeConfirmProp(props.onConfirm, values)
       if (result !== false) {
         visible.value = false
       }
@@ -139,6 +157,8 @@ defineExpose({
           v-if="props.showFullscreen"
           type="button"
           class="vebk-icon-trigger"
+          :aria-label="internalFullscreen ? t('proDialog.exitFullscreen') : t('proDialog.fullscreen')"
+          :aria-pressed="internalFullscreen"
           :title="internalFullscreen ? t('proDialog.exitFullscreen') : t('proDialog.fullscreen')"
           @click="internalFullscreen = !internalFullscreen"
         >

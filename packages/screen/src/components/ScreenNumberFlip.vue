@@ -26,14 +26,23 @@ function cancelAnimation() {
   }
 }
 
+const safeDecimals = computed(() => {
+  const num = Number(props.decimals)
+  if (!Number.isFinite(num)) return 0
+  return Math.min(20, Math.max(0, Math.floor(num)))
+})
+
 watch(
   () => props.value,
   (nextVal) => {
-    const target = Number.isFinite(Number(nextVal)) ? Number(nextVal) : 0
+    const raw = Number(nextVal)
+    const target = Number.isFinite(raw) ? (Object.is(raw, -0) ? 0 : raw) : 0
     cancelAnimation()
 
+    const duration = Number(props.duration)
     if (
-      props.duration <= 0 ||
+      !Number.isFinite(duration) ||
+      duration <= 0 ||
       typeof requestAnimationFrame === 'undefined' ||
       typeof performance === 'undefined'
     ) {
@@ -41,13 +50,13 @@ watch(
       return
     }
 
-    const startVal = displayNum.value
+    const startVal = Number.isFinite(displayNum.value) ? displayNum.value : 0
     const diff = target - startVal
     if (diff === 0) return
     const startTime = performance.now()
 
     const step = (now: number) => {
-      const progress = Math.min(1, (now - startTime) / props.duration)
+      const progress = Math.max(0, Math.min(1, (now - startTime) / duration))
       // Ease-out cubic
       const eased = 1 - Math.pow(1 - progress, 3)
       displayNum.value = startVal + diff * eased
@@ -68,11 +77,16 @@ onBeforeUnmount(() => {
 })
 
 const formattedChars = computed(() => {
-  const fixed = displayNum.value.toFixed(Math.max(0, props.decimals))
+  const val = Number.isFinite(displayNum.value) ? displayNum.value : 0
+  let fixed = val.toFixed(safeDecimals.value)
+  if (fixed.startsWith('-') && Number(fixed) === 0) {
+    fixed = fixed.slice(1)
+  }
   const [intPart, decPart] = fixed.split('.')
-  const grouped = props.separator
-    ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, props.separator)
-    : intPart
+  const grouped =
+    props.separator && /^-?\d+$/.test(intPart)
+      ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, props.separator)
+      : intPart
   const full = decPart !== undefined ? `${grouped}.${decPart}` : grouped
   return full.split('')
 })

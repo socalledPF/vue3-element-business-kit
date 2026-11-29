@@ -304,10 +304,70 @@ describe('Basic components & v-permission', () => {
     })
 
     const wrapper = mount(Host)
-    expect(wrapper.find('.del-btn').exists()).toBe(false)
+    const delBtn = wrapper.find('.del-btn')
+    expect(delBtn.exists()).toBe(true)
+    expect((delBtn.element as HTMLElement).style.display).toBe('none')
+    expect(delBtn.attributes('aria-hidden')).toBe('true')
 
     canDelete.value = true
     await nextTick()
-    expect(wrapper.find('.del-btn').exists()).toBe(true)
+    expect((delBtn.element as HTMLElement).style.display).toBe('')
+    expect(delBtn.attributes('aria-hidden')).toBeUndefined()
+  })
+
+  it('ProValueDisplay blocks dangerous javascript URLs, guards masked PII copy, and resets revealed on change', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const xssLink = mount(ProValueDisplay, {
+      props: { value: 'Click', valueType: 'link', href: 'javascript:alert(1)' },
+    })
+    expect(xssLink.find('a').attributes('href')).toBeUndefined()
+
+    const pii = mount(ProValueDisplay, {
+      props: { value: '13812348000', desensitize: 'phone', copyable: true },
+    })
+    // While masked, clicking copy copies masked text instead of plaintext PII
+    const copyBtn = pii.findAll('button.vebk-icon-trigger')[1]
+    await copyBtn.trigger('click')
+    expect(writeText).toHaveBeenCalledWith('138****8000')
+
+    // Reveal plaintext, then switch record value -> revealed resets automatically
+    await pii.find('button[aria-pressed]').trigger('click')
+    expect(pii.text()).toContain('13812348000')
+    await pii.setProps({ value: '13998765432' })
+    await nextTick()
+    expect(pii.text()).toContain('139****5432')
+    expect(pii.find('button[aria-pressed]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('ProUpload preserves in-flight concurrent uploads when first file completes', async () => {
+    const wrapper = mount(ProUpload, {
+      props: {
+        modelValue: [],
+        valueFormat: 'urls',
+        multiple: true,
+        'onUpdate:modelValue': (val: any) => {
+          void wrapper.setProps({ modelValue: val })
+        },
+      },
+    })
+
+    const elUpload = wrapper.findComponent({ name: 'ElUpload' })
+    const onSuccess = elUpload.props('onSuccess') as (res: any, file: any, list: any[]) => void
+
+    const fileA: any = { uid: 1, name: 'a.png', status: 'success', url: '' }
+    const fileB: any = { uid: 2, name: 'b.png', status: 'uploading', percentage: 50, url: '' }
+    onSuccess({ url: 'https://cdn.example.com/a.png', name: 'a.png' }, fileA, [fileA, fileB])
+    await nextTick()
+    await nextTick()
+
+    // In-flight fileB must still exist in ElUpload fileList
+    const listAfterFirst = elUpload.props('fileList') as any[]
+    expect(listAfterFirst.some((f) => f.name === 'a.png')).toBe(true)
+    expect(listAfterFirst.some((f) => f.name === 'b.png' && f.status === 'uploading')).toBe(true)
   })
 })

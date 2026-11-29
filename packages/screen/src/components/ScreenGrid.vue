@@ -15,9 +15,11 @@ const props = withDefaults(defineProps<ScreenGridProps>(), {
 const ns = useNamespace('screen-grid')
 
 const gridStyle = computed(() => {
+  const safeCols = Math.max(1, Math.floor(Number(props.columns) || 12))
+  const safeGap = Math.max(0, Number(props.gap) || 0)
   const style: Record<string, string> = {
-    gridTemplateColumns: `repeat(${Math.max(1, props.columns)}, minmax(0, 1fr))`,
-    gap: `${props.gap}px`,
+    gridTemplateColumns: `repeat(${safeCols}, minmax(0, 1fr))`,
+    gap: `${safeGap}px`,
   }
   if (props.rowTemplate) {
     style.gridTemplateRows = props.rowTemplate

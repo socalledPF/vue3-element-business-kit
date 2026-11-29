@@ -29,8 +29,18 @@
   cursor: pointer;
   transition: color 0.18s ease, background-color 0.18s ease;
 
-  &:hover {
+  &:not(:disabled):hover {
     color: var(--vebk-color-primary);
     background-color: var(--vebk-color-primary-light-9);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vebk-color-primary);
+    outline-offset: 1px;
   }
 }

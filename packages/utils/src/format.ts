@@ -13,16 +13,27 @@ export interface FormatPercentOptions {
   emptyText?: string
 }
 
+function parseFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || typeof value === 'boolean' || typeof value === 'object') {
+    return null
+  }
+  if (typeof value === 'string' && value.trim() === '') {
+    return null
+  }
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
 export function formatMoney(
   value: unknown,
   options: FormatMoneyOptions = {},
 ): string {
   const { currency = '¥', decimals = 2, thousands = true, emptyText = '-' } = options
-  if (value === null || value === undefined || value === '') return emptyText
-  const num = Number(value)
-  if (!Number.isFinite(num)) return emptyText
+  const num = parseFiniteNumber(value)
+  if (num === null) return emptyText
 
-  const fixed = num.toFixed(decimals)
+  const safeDecimals = Math.max(0, Math.min(20, Math.floor(Number.isFinite(decimals) ? decimals : 2)))
+  const fixed = num.toFixed(safeDecimals)
   if (!thousands) {
     return `${currency}${fixed}`
   }
@@ -36,15 +47,17 @@ export function formatPercent(
   options: FormatPercentOptions = {},
 ): string {
   const { decimals = 2, multiplier = 100, emptyText = '-' } = options
-  if (value === null || value === undefined || value === '') return emptyText
-  const num = Number(value)
-  if (!Number.isFinite(num)) return emptyText
-  return `${(num * multiplier).toFixed(decimals)}%`
+  const num = parseFiniteNumber(value)
+  if (num === null) return emptyText
+  const safeDecimals = Math.max(0, Math.min(20, Math.floor(Number.isFinite(decimals) ? decimals : 2)))
+  return `${(num * multiplier).toFixed(safeDecimals)}%`
 }
 
 function padZero(num: number, len = 2): string {
   return String(num).padStart(len, '0')
 }
+
+const DATE_ONLY_ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
 export function formatDate(
   value: unknown,
@@ -59,7 +72,13 @@ export function formatDate(
     date = new Date(value)
   } else if (typeof value === 'string') {
     const trimmed = value.trim()
-    if (/^\d+$/.test(trimmed)) {
+    if (!trimmed) return emptyText
+    const dateOnlyMatch = trimmed.match(DATE_ONLY_ISO_RE)
+    if (dateOnlyMatch) {
+      date = new Date(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]) - 1, Number(dateOnlyMatch[3]))
+    } else if (/^\d{10}$/.test(trimmed)) {
+      date = new Date(Number(trimmed) * 1000)
+    } else if (/^\d{13}$/.test(trimmed)) {
       date = new Date(Number(trimmed))
     } else {
       date = new Date(trimmed)
@@ -105,9 +124,10 @@ export function desensitizeValue(value: unknown, rule: DesensitizeRule): string 
     }
     case 'email': {
       const atIndex = str.indexOf('@')
-      if (atIndex <= 1) return str
+      if (atIndex < 1) return str
       const name = str.slice(0, atIndex)
       const domain = str.slice(atIndex)
+      if (name.length === 1) return `*${domain}`
       const visiblePrefix = name.length <= 2 ? name.slice(0, 1) : name.slice(0, 2)
       return `${visiblePrefix}***${domain}`
     }

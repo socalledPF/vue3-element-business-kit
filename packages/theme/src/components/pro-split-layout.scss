@@ -97,6 +97,11 @@
       color: var(--vebk-color-primary);
       border-color: var(--vebk-color-primary);
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--vebk-color-primary);
+      outline-offset: 1px;
+    }
   }
 
   @include e(right) {
@@ -114,7 +119,14 @@
     }
 
     .vebk-pro-split-layout__divider {
-      display: none;
+      width: 100%;
+      height: 24px;
+      cursor: default;
+    }
+
+    .vebk-pro-split-layout__toggle-btn {
+      width: 36px;
+      height: 20px;
     }
   }
 }

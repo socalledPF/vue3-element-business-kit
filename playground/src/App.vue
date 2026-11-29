@@ -60,9 +60,11 @@ import { ProChart, ProStatCard } from '@vebk/charts'
 import BigScreenShowcase from './views/BigScreenShowcase.vue'
 import type { UserRecord } from './mock/service'
 import {
+  mockBatchSaveUsers,
   mockDeleteUsers,
   mockFetchDict,
   mockFetchUsers,
+  mockResolveUsersByIds,
   mockSaveUser,
   mockUploadFile,
 } from './mock/service'
@@ -122,9 +124,7 @@ const importColumns: ProImportColumn[] = [
 ]
 
 async function handleBatchImport(rows: Record<string, any>[]) {
-  for (const row of rows) {
-    await mockSaveUser(row)
-  }
+  await mockBatchSaveUsers(rows)
   ElMessage.success(`成功批量导入 ${rows.length} 名员工`)
   await tableRef.value?.refresh()
 }
@@ -885,6 +885,7 @@ const virtualLedgerColumns: ProTableColumn[] = [
                         <ProSelect
                           v-model="remoteUserId"
                           :request="mockRemoteUserOptions"
+                          :resolve-selected="mockResolveUsersByIds"
                           :page-size="5"
                           placeholder="输入姓名远程检索"
                         />
@@ -1010,7 +1011,7 @@ const virtualLedgerColumns: ProTableColumn[] = [
           </ElTabPane>
 
           <ElTabPane label="企业大屏可视化 (@vebk/screen)" name="screen" lazy>
-            <BigScreenShowcase />
+            <BigScreenShowcase v-if="activeTab === 'screen'" />
           </ElTabPane>
         </ElTabs>
       </main>

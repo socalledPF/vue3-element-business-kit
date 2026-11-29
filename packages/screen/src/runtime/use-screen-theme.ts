@@ -85,7 +85,9 @@ export interface ScreenThemeContext {
   setTheme: (next: ScreenThemeKey) => void
 }
 
-export const SCREEN_THEME_KEY: InjectionKey<ScreenThemeContext> = Symbol('VEBK_SCREEN_THEME')
+export const SCREEN_THEME_KEY: InjectionKey<ScreenThemeContext> = Symbol.for(
+  'vebk.screen.theme',
+) as InjectionKey<ScreenThemeContext>
 
 export function createScreenThemeContext(initial: ScreenThemeKey = 'cyber-dark'): ScreenThemeContext {
   const themeKey = ref<ScreenThemeKey>(initial)
@@ -113,11 +115,9 @@ export function provideScreenTheme(initial: ScreenThemeKey = 'cyber-dark'): Scre
   return ctx
 }
 
-const FALLBACK_THEME_CONTEXT = createScreenThemeContext('cyber-dark')
-
 export function useScreenTheme(): ScreenThemeContext {
   if (getCurrentInstance()) {
-    return inject(SCREEN_THEME_KEY, FALLBACK_THEME_CONTEXT)
+    return inject(SCREEN_THEME_KEY, () => createScreenThemeContext('cyber-dark'), true)
   }
-  return FALLBACK_THEME_CONTEXT
+  return createScreenThemeContext('cyber-dark')
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ElIcon } from 'element-plus'
 import { FullScreen } from '@element-plus/icons-vue'
 import { useNamespace } from '@vebk/hooks'
@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<ScreenPanelProps>(), {
 
 const ns = useNamespace('screen-panel')
 const expanded = ref(false)
+let listeningEscape = false
 
 const statusLabel = computed(() => {
   switch (props.status) {
@@ -47,26 +48,44 @@ const bodyStyle = computed(() => {
   }
 })
 
-function toggleExpand() {
-  expanded.value = !expanded.value
-}
-
 function handleKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && expanded.value) {
+    event.stopPropagation()
+    event.stopImmediatePropagation?.()
     expanded.value = false
   }
 }
 
-onMounted(() => {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('keydown', handleKeydown)
-  }
-})
+function attachEscapeListener() {
+  if (typeof window === 'undefined' || listeningEscape) return
+  window.addEventListener('keydown', handleKeydown, true)
+  listeningEscape = true
+}
+
+function detachEscapeListener() {
+  if (typeof window === 'undefined' || !listeningEscape) return
+  window.removeEventListener('keydown', handleKeydown, true)
+  listeningEscape = false
+}
+
+watch(
+  expanded,
+  (isOpen) => {
+    if (isOpen) {
+      attachEscapeListener()
+    } else {
+      detachEscapeListener()
+    }
+  },
+  { flush: 'sync' },
+)
+
+function toggleExpand() {
+  expanded.value = !expanded.value
+}
 
 onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', handleKeydown)
-  }
+  detachEscapeListener()
 })
 
 defineExpose({
@@ -90,7 +109,10 @@ defineExpose({
     <span v-if="props.variant === 'tech'" :class="[ns.e('corner'), ns.is('bl')]" aria-hidden="true" />
     <span v-if="props.variant === 'tech'" :class="[ns.e('corner'), ns.is('br')]" aria-hidden="true" />
 
-    <header v-if="props.title || props.status || $slots.extra" :class="ns.e('header')">
+    <header
+      v-if="props.title || props.subtitle || props.status || props.expandable || $slots.extra"
+      :class="ns.e('header')"
+    >
       <div :class="ns.e('title-group')">
         <span :class="ns.e('accent-bar')" aria-hidden="true" />
         <h2 v-if="props.title" :class="ns.e('title')">{{ props.title }}</h2>

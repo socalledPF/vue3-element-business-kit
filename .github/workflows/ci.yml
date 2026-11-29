@@ -10,6 +10,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: Typecheck, Lint, Test & Build
@@ -44,10 +47,10 @@ jobs:
       - name: Unit Tests & Coverage
         run: pnpm test:coverage
 
-      - name: Build @vebk/ui & @vebk/charts
+      - name: Build @vebk/ui, @vebk/charts & @vebk/screen
         run: pnpm build
 
-      - name: Verify package, charts & AI-Native artifacts
+      - name: Verify package tarballs & zero private dependencies
         run: |
           test -f packages/ui/es/index.mjs
           test -f packages/ui/lib/index.cjs
@@ -62,6 +65,15 @@ jobs:
           test -f packages/screen/es/index.mjs
           test -f packages/screen/dist/index.css
           test -f packages/screen/global.d.ts
+          node -e "
+            const fs = require('node:fs');
+            for (const p of ['packages/ui/package.json', 'packages/charts/package.json', 'packages/screen/package.json']) {
+              const pkg = JSON.parse(fs.readFileSync(p, 'utf8'));
+              const deps = Object.keys(pkg.dependencies || {});
+              const bad = deps.filter((d) => /^@vebk\/(components|hooks|locale|resolver|theme|utils)$/.test(d));
+              if (bad.length) throw new Error(p + ' leaks private deps: ' + bad.join(', '));
+            }
+          "
 
       - name: Run Performance Benchmarks
         run: pnpm bench
@@ -80,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ep_version: ['2.8.8', '2.9.5', 'latest']
+        ep_version: ['2.8.0', 'latest']
 
     steps:
       - name: Checkout repository
@@ -95,15 +107,22 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - name: Install dependencies with target Element Plus
+      - name: Install dependencies with workspace-wide Element Plus override
         run: |
-          pnpm install --frozen-lockfile
-          pnpm add -wD "element-plus@${{ matrix.ep_version }}"
+          node -e "
+            const fs = require('node:fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.pnpm = pkg.pnpm || {};
+            pkg.pnpm.overrides = Object.assign({}, pkg.pnpm.overrides, { 'element-plus': '${{ matrix.ep_version }}' });
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          "
+          pnpm install --no-frozen-lockfile
 
-      - name: Typecheck & Unit Tests
+      - name: Typecheck, Unit Tests & Build
         run: |
           pnpm typecheck
           pnpm test
+          pnpm build
 
   e2e:
     name: Playwright E2E & Viewport Layout
@@ -132,3 +151,11 @@ jobs:
 
       - name: Run Playwright E2E
         run: pnpm test:e2e
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

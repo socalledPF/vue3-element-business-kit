@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, h, reactive, ref, watch } from 'vue'
+import { computed, defineComponent, h, reactive, ref, triggerRef, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
@@ -32,12 +32,14 @@ import { useGlobalConfig, useLocale, useNamespace, useTable } from '@vebk/hooks'
 import type { ComponentSize, Recordable } from '@vebk/utils'
 import {
   deepClone,
+  desensitizeValue,
   downloadCsv,
   formatDate,
   formatMoney,
   formatPercent,
   getByPath,
   isEmptyValue,
+  isPlainObject,
   setByPath,
 } from '@vebk/utils'
 import { ProActionBar } from '../action-bar'
@@ -141,8 +143,9 @@ const toolbarOptions = computed(() => ({
 }))
 
 const resolvedReserveSelection = computed(() => {
+  if (!props.rowKey) return false
   if (props.reserveSelection !== undefined) return props.reserveSelection
-  return Boolean(props.rowKey)
+  return true
 })
 
 const hasColumnSummary = computed(() => props.columns.some((col) => Boolean(col.summary)))
@@ -157,6 +160,7 @@ const resolvedSearchSchemas = computed<ProFormSchema[]>(() => {
   props.columns.forEach((col, idx) => {
     if (!col.prop || col.hideInSearch || !col.search) return
     const cfg = typeof col.search === 'object' ? col.search : {}
+    const { order, ...restCfg } = cfg
     let defaultValueType: ProFormValueType = 'input'
     if (col.dictType || col.dictOptions) {
       defaultValueType = 'select'
@@ -164,20 +168,20 @@ const resolvedSearchSchemas = computed<ProFormSchema[]>(() => {
       defaultValueType = 'daterange'
     }
     items.push({
-      order: cfg.order ?? idx,
+      order: order ?? idx,
       schema: {
-        prop: cfg.prop ?? col.prop,
-        label: cfg.label ?? col.label,
-        valueType: cfg.valueType ?? defaultValueType,
-        dictType: cfg.dictType ?? col.dictType,
+        ...restCfg,
+        prop: restCfg.prop ?? col.prop,
+        label: restCfg.label ?? col.label,
+        valueType: restCfg.valueType ?? defaultValueType,
+        dictType: restCfg.dictType ?? col.dictType,
         options:
-          cfg.options ??
+          restCfg.options ??
           col.dictOptions?.map((item) => ({
             label: item.label,
             value: item.value,
             disabled: item.disabled,
           })),
-        ...cfg,
       },
     })
   })
@@ -201,16 +205,28 @@ const {
   handleSizeChange,
   handleSortChange,
 } = useTable({
-  request: props.request,
+  request: () => props.request,
   staticData: () => props.data,
-  defaultParams: props.defaultParams,
+  defaultParams: () => props.defaultParams,
   immediate: props.immediate,
-  pagination: props.pagination,
-  tableConfig: props.tableConfig,
+  pagination: () => props.pagination,
+  tableConfig: () => props.tableConfig,
   beforeSearch: props.beforeSearch,
   transformResponse: props.transformResponse,
   onLoadSuccess: (list, count) => emit('load-success', list, count),
   onLoadError: (err) => emit('load-error', err),
+})
+
+// Prune stale inline edit drafts whenever tableData updates (pagination/search/refresh)
+watch(tableData, (rows) => {
+  const activeKeys = new Set(rows.map((r, i) => resolveRowKey(r, i)))
+  for (const key of Object.keys(editingMap)) {
+    if (!activeKeys.has(key)) {
+      delete editingMap[key]
+      delete cellErrorMap[key]
+      delete savingMap[key]
+    }
+  }
 })
 
 // Row key resolution
@@ -284,6 +300,7 @@ function startEdit(row: Recordable, index = 0): boolean {
 
 function cancelEdit(row: Recordable, index = 0): void {
   const key = resolveRowKey(row, index)
+  if (!editingMap[key]) return
   delete editingMap[key]
   delete cellErrorMap[key]
   delete savingMap[key]
@@ -301,6 +318,19 @@ function updateEditCell(row: Recordable, index: number, prop: string, val: any) 
   }
 }
 
+function isValueEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime()
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    try {
+      return JSON.stringify(a) === JSON.stringify(b)
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
 function validateEditRow(row: Recordable, index: number): boolean {
   const key = resolveRowKey(row, index)
   const draft = editingMap[key]
@@ -313,28 +343,67 @@ function validateEditRow(row: Recordable, index: number): boolean {
     const val = getByPath(draft, col.prop)
     const isRequired =
       typeof schema.required === 'function' ? schema.required(draft) : Boolean(schema.required)
+    const fallbackMsg = t('proForm.requiredInput', { label: col.label ?? col.prop })
 
     if (isRequired && isEmptyValue(val, { emptyArrayIsEmpty: true })) {
-      errors[col.prop] = t('proForm.requiredInput', { label: col.label ?? col.prop })
+      errors[col.prop] = fallbackMsg
       continue
     }
 
     if (schema.rules?.length) {
       for (const rule of schema.rules) {
+        const ruleMsg = typeof rule.message === 'string' ? rule.message : fallbackMsg
         if (rule.required && isEmptyValue(val, { emptyArrayIsEmpty: true })) {
-          errors[col.prop] =
-            typeof rule.message === 'string'
-              ? rule.message
-              : t('proForm.requiredInput', { label: col.label ?? col.prop })
+          errors[col.prop] = ruleMsg
           break
         }
-        if (rule.pattern && val !== undefined && val !== null && val !== '') {
-          const regex = rule.pattern instanceof RegExp ? rule.pattern : new RegExp(rule.pattern)
-          if (!regex.test(String(val))) {
-            errors[col.prop] =
-              typeof rule.message === 'string'
-                ? rule.message
-                : t('proForm.requiredInput', { label: col.label ?? col.prop })
+        if (val !== undefined && val !== null && val !== '') {
+          if (rule.pattern) {
+            try {
+              const regex =
+                rule.pattern instanceof RegExp
+                  ? new RegExp(rule.pattern.source, rule.pattern.flags.replace(/[gy]/g, ''))
+                  : new RegExp(rule.pattern)
+              if (!regex.test(String(val))) {
+                errors[col.prop] = ruleMsg
+                break
+              }
+            } catch {
+              // Ignore malformed regex string
+            }
+          }
+          const lenTarget =
+            typeof val === 'number'
+              ? val
+              : typeof val === 'string' || Array.isArray(val)
+                ? val.length
+                : null
+          if (lenTarget !== null) {
+            if (typeof rule.min === 'number' && lenTarget < rule.min) {
+              errors[col.prop] = ruleMsg
+              break
+            }
+            if (typeof rule.max === 'number' && lenTarget > rule.max) {
+              errors[col.prop] = ruleMsg
+              break
+            }
+            if (typeof rule.len === 'number' && lenTarget !== rule.len) {
+              errors[col.prop] = ruleMsg
+              break
+            }
+          }
+        }
+        if (typeof rule.validator === 'function') {
+          let syncErr: string | null = null
+          try {
+            ;(rule.validator as any)(rule, val, (e?: Error | string) => {
+              if (e) syncErr = e instanceof Error ? e.message : String(e)
+            })
+          } catch (e) {
+            syncErr = e instanceof Error ? e.message : String(e)
+          }
+          if (syncErr) {
+            errors[col.prop] = syncErr
             break
           }
         }
@@ -360,7 +429,7 @@ async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
     if (!col.prop || !isColumnEditable(col, draft, index)) continue
     const nextVal = getByPath(draft, col.prop)
     const prevVal = getByPath(row, col.prop)
-    if (nextVal !== prevVal) {
+    if (!isValueEqual(nextVal, prevVal)) {
       changes[col.prop] = nextVal
     }
   }
@@ -368,14 +437,19 @@ async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
   savingMap[key] = true
   try {
     const res = await editableConfig.value?.onSave?.(draft, index, changes)
-    if (res === false) {
+    if (res === false || !editingMap[key]) {
       return false
     }
-    Object.assign(row, deepClone(draft))
+    const mergedRow = isPlainObject(res) ? { ...deepClone(draft), ...res } : deepClone(draft)
+    Object.assign(row, mergedRow)
+    triggerRef(tableData)
     delete editingMap[key]
     delete cellErrorMap[key]
     emit('row-save', row, index, changes)
     return true
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : t('common.noData'))
+    return false
   } finally {
     savingMap[key] = false
   }
@@ -392,20 +466,31 @@ function getColumnKey(col: ProTableColumn, index: number): string {
   return col.key ?? col.prop ?? col.type ?? `col-${index}`
 }
 
+function normalizeFixed(val: unknown): boolean | 'left' | 'right' | undefined {
+  if (val === true || val === 'left') return 'left'
+  if (val === 'right') return 'right'
+  if (val === false) return false
+  return undefined
+}
+
 const storageKey = computed(() =>
   props.persistenceKey ? `vebk:pro-table:cols:${props.persistenceKey}` : '',
+)
+
+const tableColumnsWithKey = computed(() =>
+  props.columns
+    .map((col, idx) => ({ col, key: getColumnKey(col, idx) }))
+    .filter(({ col }) => !col.hideInTable),
 )
 
 const columnStates = ref<ColumnStateItem[]>([])
 
 function buildDefaultColumnStates(): ColumnStateItem[] {
-  return props.columns
-    .filter((col) => !col.hideInTable)
-    .map((col, idx) => ({
-      key: getColumnKey(col, idx),
-      visible: col.defaultVisible !== false,
-      fixed: col.fixed,
-    }))
+  return tableColumnsWithKey.value.map(({ col, key }) => ({
+    key,
+    visible: col.defaultVisible !== false,
+    fixed: normalizeFixed(col.fixed),
+  }))
 }
 
 function loadColumnStates() {
@@ -420,16 +505,20 @@ function loadColumnStates() {
       columnStates.value = defaults
       return
     }
-    const saved = JSON.parse(savedRaw) as ColumnStateItem[]
+    const saved = JSON.parse(savedRaw)
+    if (!Array.isArray(saved)) {
+      columnStates.value = defaults
+      return
+    }
     const defaultMap = new Map(defaults.map((item) => [item.key, item]))
     const merged: ColumnStateItem[] = []
 
     for (const item of saved) {
-      if (defaultMap.has(item.key)) {
+      if (item && typeof item === 'object' && typeof item.key === 'string' && defaultMap.has(item.key)) {
         merged.push({
           key: item.key,
           visible: Boolean(item.visible),
-          fixed: item.fixed,
+          fixed: normalizeFixed(item.fixed),
         })
         defaultMap.delete(item.key)
       }
@@ -452,21 +541,21 @@ function saveColumnStates() {
   }
 }
 
+const columnKeysSignature = computed(() => tableColumnsWithKey.value.map((c) => c.key).join('|'))
+
 watch(
-  () => props.columns,
+  [columnKeysSignature, storageKey],
   () => {
     loadColumnStates()
   },
-  { immediate: true, deep: false },
+  { immediate: true },
 )
 
 const columnLookup = computed(() => {
   const map = new Map<string, ProTableColumn>()
-  props.columns.forEach((col, idx) => {
-    if (!col.hideInTable) {
-      map.set(getColumnKey(col, idx), col)
-    }
-  })
+  for (const { col, key } of tableColumnsWithKey.value) {
+    map.set(key, col)
+  }
   return map
 })
 
@@ -493,6 +582,15 @@ const hasLeftFixedColumn = computed(() =>
   visibleColumns.value.some((col) => col.fixed === true || col.fixed === 'left'),
 )
 
+function parsePixelWidth(raw: unknown): number {
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : 0
+  if (typeof raw === 'string') {
+    const parsed = Number.parseFloat(raw)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+  }
+  return 0
+}
+
 const virtualColumns = computed(() =>
   visibleColumns.value
     .filter((col) => col.type !== 'selection' && col.type !== 'expand')
@@ -500,7 +598,7 @@ const virtualColumns = computed(() =>
       key: col._key || col.prop || `vcol-${idx}`,
       dataKey: col.prop ?? '',
       title: col.label ?? col.prop ?? '',
-      width: Number(col.width) || Number(col.minWidth) || 150,
+      width: parsePixelWidth(col.width) || parsePixelWidth(col.minWidth) || 150,
       align: col.align ?? 'left',
       fixed: col.fixed === true ? 'left' : col.fixed || undefined,
       cellRenderer: ({ rowData, rowIndex }: { rowData: Recordable; rowIndex: number }) => {
@@ -569,7 +667,11 @@ function toggleColumnFixed(key: string, side: 'left' | 'right') {
 function resetColumnStates() {
   columnStates.value = buildDefaultColumnStates()
   if (storageKey.value && typeof window !== 'undefined') {
-    window.localStorage.removeItem(storageKey.value)
+    try {
+      window.localStorage.removeItem(storageKey.value)
+    } catch {
+      // Ignore storage errors
+    }
   }
 }
 
@@ -583,12 +685,13 @@ function handleSearchSubmit(values: Recordable) {
 }
 
 function handleSearchReset() {
+  tableRef.value?.clearSort?.()
   emit('reset')
   void reset()
 }
 
 function handleFilterViewSelect(params: Recordable) {
-  searchRef.value?.setValues(params)
+  searchRef.value?.setValues(params, { replace: true })
   searchParams.value = {
     ...(props.defaultParams ?? {}),
     ...params,
@@ -667,19 +770,29 @@ function defaultSummaryMethod(param: { columns: any[]; data: Recordable[] }): st
       sums[idx] = ''
       return
     }
-    if (!labeled) {
+    const schema = visibleColumns.value.find((c) => c.prop && c.prop === elCol.property)
+    if (!labeled && !schema?.summary) {
       labeled = true
       sums[idx] = props.sumText ?? t('proTable.summary')
       return
     }
-    const schema = visibleColumns.value.find((c) => c.prop && c.prop === elCol.property)
     if (!schema || !schema.summary) {
       sums[idx] = ''
       return
     }
 
     const numericValues = data
-      .map((row) => Number(getByPath(row, schema.prop!)))
+      .map((row) => getByPath(row, schema.prop!))
+      .filter(
+        (v) =>
+          v !== null &&
+          v !== undefined &&
+          v !== '' &&
+          typeof v !== 'boolean' &&
+          typeof v !== 'object' &&
+          !(typeof v === 'string' && v.trim() === ''),
+      )
+      .map((v) => Number(v))
       .filter((num) => Number.isFinite(num))
 
     if (typeof schema.summary === 'function') {
@@ -715,23 +828,25 @@ const resolvedSummaryMethod = computed(() => {
 function formatExportCell(row: Recordable, col: ProTableColumn, index: number): string {
   const val = getCellValue(row, col, index)
   if (isEmptyValue(val, { emptyArrayIsEmpty: true })) return ''
+  let text: string
   if (col.valueType === 'dict' && col.dictOptions?.length) {
     const found = col.dictOptions.find((d) => String(d.value) === String(val))
-    return found ? found.label : String(val)
+    text = found ? found.label : String(val)
+  } else if (col.valueType === 'money') {
+    text = formatMoney(val, col.moneyOptions)
+  } else if (col.valueType === 'percent') {
+    text = formatPercent(val, col.percentOptions)
+  } else if (col.valueType === 'date') {
+    text = formatDate(val, col.dateFormat ?? 'YYYY-MM-DD', '')
+  } else if (col.valueType === 'datetime') {
+    text = formatDate(val, col.dateFormat ?? 'YYYY-MM-DD HH:mm:ss', '')
+  } else {
+    text = String(val)
   }
-  if (col.valueType === 'money') {
-    return formatMoney(val, col.moneyOptions)
+  if (col.desensitize) {
+    return desensitizeValue(text, col.desensitize)
   }
-  if (col.valueType === 'percent') {
-    return formatPercent(val, col.percentOptions)
-  }
-  if (col.valueType === 'date') {
-    return formatDate(val, col.dateFormat ?? 'YYYY-MM-DD', '')
-  }
-  if (col.valueType === 'datetime') {
-    return formatDate(val, col.dateFormat ?? 'YYYY-MM-DD HH:mm:ss', '')
-  }
-  return String(val)
+  return text
 }
 
 async function exportData(): Promise<void> {
@@ -739,10 +854,13 @@ async function exportData(): Promise<void> {
   exporting.value = true
   try {
     const cfg = props.exportConfig
-    const params = getSearchParams()
+    const params = { ...searchParams.value }
     const selectionList = getSelectionRows()
-    const targetRows =
-      cfg?.selectedOnly && selectionList.length > 0 ? selectionList : tableData.value
+    if (cfg?.selectedOnly && selectionList.length === 0) {
+      ElMessage.warning(t('common.noData'))
+      return
+    }
+    const targetRows = cfg?.selectedOnly ? selectionList : tableData.value
 
     if (cfg?.request) {
       await cfg.request(params, selectionList)
@@ -796,7 +914,8 @@ defineExpose({
   refresh,
   reload,
   reset: async () => {
-    searchRef.value?.reset()
+    searchRef.value?.setValues({}, { replace: true })
+    tableRef.value?.clearSort?.()
     await reset()
   },
   search,
@@ -826,6 +945,7 @@ defineExpose({
       :loading="loading"
       :card="props.card"
       :size="density"
+      :reset-immediate="false"
       v-bind="props.searchProps"
       @search="handleSearchSubmit"
       @reset="handleSearchReset"

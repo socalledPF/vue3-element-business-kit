@@ -228,7 +228,7 @@ test.describe('@vebk/ui layout & E2E regression', () => {
 
     // Click rank item -> drill linkage updates header filter tag
     await page.locator('.vebk-screen-rank-bar__item').filter({ hasText: '华东大区' }).click()
-    await expect(page.getByText('筛选维度：east')).toBeVisible()
+    await expect(page.getByText('筛选维度：华东大区')).toBeVisible()
 
     // Switch big-screen theme -> data-screen-theme updates to executive-light
     await page.locator('.pg-screen-bar').getByText('政企亮色').click()
@@ -240,7 +240,7 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(page.locator('.vebk-screen-scroll-board__row').first()).toBeVisible()
 
     // Toggle simulated disconnect -> chart panels show `数据延迟` (stale) while all 3 canvases remain intact
-    await page.locator('.pg-screen-bar .el-switch').last().click()
+    await page.locator('.pg-screen-bar-group', { hasText: '模拟断网保底' }).locator('.el-switch').click()
     await expect(page.locator('.vebk-screen-panel__status.is-stale').first()).toContainText('数据延迟')
     await expect(page.locator('.vebk-pro-chart canvas')).toHaveCount(3)
 

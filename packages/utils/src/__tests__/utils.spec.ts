@@ -13,9 +13,11 @@ import {
   formatPercent,
   getByPath,
   getInstalledAppContext,
+  isSafeUrl,
   makeInstaller,
   omitEmpty,
   parseCsvContent,
+  sanitizeUrl,
   setByPath,
   toKebabCase,
   toPascalCase,
@@ -74,9 +76,13 @@ describe('@vebk/utils', () => {
     expect(toPascalCase('pro-dict-tag')).toBe('ProDictTag')
   })
 
-  it('builds RFC-4180 compliant CSV with UTF-8 BOM and triggers download', () => {
+  it('builds RFC-4180 compliant CSV with formula sanitization, UTF-8 BOM, and deferred revoke', () => {
     expect(escapeCsvCell('hello, "world"')).toBe('"hello, ""world"""')
     expect(escapeCsvCell(null)).toBe('')
+    expect(escapeCsvCell('=SUM(A1:A2)')).toBe("'=SUM(A1:A2)")
+    expect(escapeCsvCell('+1+1')).toBe("'+1+1")
+    expect(escapeCsvCell('=1+1', { sanitizeFormula: false })).toBe('=1+1')
+
     const csv = buildCsvContent(['姓名', '备注'], [['张三', '第一行\n第二行']])
     expect(csv.startsWith('\uFEFF姓名,备注\r\n')).toBe(true)
     expect(csv).toContain('"第一行\n第二行"')
@@ -86,15 +92,35 @@ describe('@vebk/utils', () => {
       ['姓名', '备注'],
       ['张三', '第一行\n第二行'],
     ])
+    expect(parseCsvContent('12" Monitor,100')).toEqual([['12" Monitor', '100']])
     expect(parseCsvContent('')).toEqual([])
 
+    vi.useFakeTimers()
     const createObjSpy = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
     const revokeSpy = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
     downloadCsv('report', ['A'], [[1]])
     expect(createObjSpy).toHaveBeenCalledTimes(1)
+    expect(revokeSpy).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1000)
     expect(revokeSpy).toHaveBeenCalledWith('blob:mock')
     createObjSpy.mockRestore()
     revokeSpy.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it('sanitizes dangerous URL schemes and preserves safe URLs', () => {
+    expect(sanitizeUrl('https://example.com/a?b=1')).toBe('https://example.com/a?b=1')
+    expect(sanitizeUrl('/docs/guide')).toBe('/docs/guide')
+    expect(sanitizeUrl('blob:https://example.com/123')).toBe('blob:https://example.com/123')
+    expect(sanitizeUrl('data:image/png;base64,iVBORw0KGgo=')).toBe(
+      'data:image/png;base64,iVBORw0KGgo=',
+    )
+    expect(sanitizeUrl('javascript:alert(1)')).toBeUndefined()
+    expect(sanitizeUrl('  java\tscript:alert(1)')).toBeUndefined()
+    expect(sanitizeUrl('data:text/html,<script>alert(1)</script>')).toBeUndefined()
+    expect(sanitizeUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBeUndefined()
+    expect(isSafeUrl('mailto:dev@example.com')).toBe(true)
+    expect(isSafeUrl('vbscript:msgbox(1)')).toBe(false)
   })
 
   it('copies text via clipboard API & fallback and installs components/functions/directives', async () => {

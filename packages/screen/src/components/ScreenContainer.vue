@@ -75,10 +75,10 @@ function syncViewportSize() {
 async function toggleFullscreen() {
   if (typeof document === 'undefined') return
   try {
-    if (!document.fullscreenElement && rootRef.value?.requestFullscreen) {
+    if (!document.fullscreenElement && !isFullscreen.value && rootRef.value?.requestFullscreen) {
       await rootRef.value.requestFullscreen()
       isFullscreen.value = true
-    } else if (document.fullscreenElement && document.exitFullscreen) {
+    } else if (document.fullscreenElement === rootRef.value && document.exitFullscreen) {
       await document.exitFullscreen()
       isFullscreen.value = false
     } else {
@@ -93,8 +93,18 @@ async function toggleFullscreen() {
 
 function handleFullscreenChange() {
   if (typeof document === 'undefined') return
-  isFullscreen.value = Boolean(document.fullscreenElement)
-  void nextTick().then(() => syncViewportSize())
+  const fsEl = document.fullscreenElement
+  if (fsEl) {
+    if (fsEl === rootRef.value) {
+      isFullscreen.value = true
+      void nextTick().then(() => syncViewportSize())
+    }
+    return
+  }
+  if (isFullscreen.value) {
+    isFullscreen.value = false
+    void nextTick().then(() => syncViewportSize())
+  }
 }
 
 function handleEscapeKey(event: KeyboardEvent) {
@@ -190,6 +200,7 @@ defineExpose({
       ns.is('grid-bg', props.showGridBg),
       ns.is('dark', themeCtx.theme.value.isDark),
       ns.is('fullscreen', isFullscreen),
+      ns.is('has-backdrop', Boolean($slots.backdrop)),
     ]"
     :data-screen-theme="themeCtx.themeKey.value"
     :style="rootStyle"

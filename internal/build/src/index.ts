@@ -239,29 +239,20 @@ async function buildTheme() {
   await cp(themeSrcDir, resolve(themeOutDir, 'src'), { recursive: true })
 }
 
-async function buildTypes() {
-  const tsconfigPath = resolve(__dirname, '../tsconfig.build.json')
-  const vueTscBin = resolve(
-    rootDir,
-    process.platform === 'win32' ? 'node_modules/.bin/vue-tsc.cmd' : 'node_modules/.bin/vue-tsc',
-  )
-
-  await execFileAsync(vueTscBin, ['-p', tsconfigPath], {
+async function runVueTsc(tsconfigPath: string) {
+  const vueTscJs = resolve(rootDir, 'node_modules/vue-tsc/bin/vue-tsc.js')
+  await execFileAsync(process.execPath, [vueTscJs, '-p', tsconfigPath], {
     cwd: rootDir,
-    shell: process.platform === 'win32',
   })
+}
 
-  const typesRoot = resolve(uiDir, 'es/_types')
+async function rewriteDtsSpecifiers(
+  typesRoot: string,
+  pkgTargets: Record<string, string>,
+  subpathPattern: RegExp,
+  disallowedPrivatePattern: RegExp,
+) {
   const dtsFiles = await fg('**/*.d.ts', { cwd: typesRoot, absolute: true })
-
-  const pkgTargets: Record<string, string> = {
-    '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
-    '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
-    '@vebk/hooks': resolve(typesRoot, 'hooks/src/index'),
-    '@vebk/components': resolve(typesRoot, 'components/src/index'),
-    '@vebk/resolver': resolve(typesRoot, 'resolver/src/index'),
-    '@vebk/ui': resolve(typesRoot, 'ui/src/index'),
-  }
 
   const rewriteSpecifier = (filePath: string, specifier: string): string => {
     const fileDir = dirname(filePath)
@@ -270,7 +261,7 @@ async function buildTypes() {
       if (!rel.startsWith('.')) rel = `./${rel}`
       return rel
     }
-    const subMatch = specifier.match(/^@vebk\/(utils|locale|hooks|components|resolver|ui)\/(.+)$/)
+    const subMatch = specifier.match(subpathPattern)
     if (subMatch) {
       const [, pkg, subPath] = subMatch
       const absTarget = resolve(typesRoot, `${pkg}/src/${subPath}`)
@@ -281,6 +272,7 @@ async function buildTypes() {
     return specifier
   }
 
+  const leaked: string[] = []
   for (const filePath of dtsFiles) {
     const content = await readFile(filePath, 'utf8')
     const rewritten = content
@@ -296,7 +288,38 @@ async function buildTypes() {
     if (rewritten !== content) {
       await writeFile(filePath, rewritten, 'utf8')
     }
+    if (disallowedPrivatePattern.test(rewritten)) {
+      leaked.push(relative(rootDir, filePath).replace(/\\/g, '/'))
+    }
   }
+
+  if (leaked.length > 0) {
+    throw new Error(
+      `[vebk/build] Private workspace .d.ts specifiers leaked in:\n${leaked.join('\n')}`,
+    )
+  }
+}
+
+async function buildTypes() {
+  const tsconfigPath = resolve(__dirname, '../tsconfig.build.json')
+  await runVueTsc(tsconfigPath)
+
+  const typesRoot = resolve(uiDir, 'es/_types')
+  const pkgTargets: Record<string, string> = {
+    '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
+    '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
+    '@vebk/hooks': resolve(typesRoot, 'hooks/src/index'),
+    '@vebk/components': resolve(typesRoot, 'components/src/index'),
+    '@vebk/resolver': resolve(typesRoot, 'resolver/src/index'),
+    '@vebk/ui': resolve(typesRoot, 'ui/src/index'),
+  }
+
+  await rewriteDtsSpecifiers(
+    typesRoot,
+    pkgTargets,
+    /^@vebk\/(utils|locale|hooks|components|resolver|ui)\/(.+)$/,
+    /['"]@vebk\/(utils|locale|hooks|components|resolver|theme)(\/[^'"]*)?['"]/,
+  )
 
   // Write top-level entry .d.ts shims
   await writeFile(
@@ -330,6 +353,10 @@ async function buildTypes() {
 declare module 'vue' {
   export interface GlobalComponents {
 ${globalEntries}
+  }
+
+  export interface GlobalDirectives {
+    vPermission: typeof import('@vebk/ui')['vPermission']
   }
 }
 
@@ -417,17 +444,9 @@ async function buildChartsPackage() {
   await writeFile(resolve(chartsDir, 'dist/index.css'), compiledCss.css, 'utf8')
 
   const tsconfigPath = resolve(__dirname, '../tsconfig.charts.json')
-  const vueTscBin = resolve(
-    rootDir,
-    process.platform === 'win32' ? 'node_modules/.bin/vue-tsc.cmd' : 'node_modules/.bin/vue-tsc',
-  )
-  await execFileAsync(vueTscBin, ['-p', tsconfigPath], {
-    cwd: rootDir,
-    shell: process.platform === 'win32',
-  })
+  await runVueTsc(tsconfigPath)
 
   const typesRoot = resolve(chartsDir, 'es/_types')
-  const dtsFiles = await fg('**/*.d.ts', { cwd: typesRoot, absolute: true })
   const pkgTargets: Record<string, string> = {
     '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
     '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
@@ -435,22 +454,12 @@ async function buildChartsPackage() {
     '@vebk/charts': resolve(typesRoot, 'charts/src/index'),
   }
 
-  for (const filePath of dtsFiles) {
-    const content = await readFile(filePath, 'utf8')
-    const fileDir = dirname(filePath)
-    const rewritten = content.replace(
-      /(from\s+['"])(@vebk\/[^'"]+)(['"])/g,
-      (_, pre: string, spec: string, post: string) => {
-        if (!pkgTargets[spec]) return `${pre}${spec}${post}`
-        let rel = relative(fileDir, pkgTargets[spec]).replace(/\\/g, '/')
-        if (!rel.startsWith('.')) rel = `./${rel}`
-        return `${pre}${rel}${post}`
-      },
-    )
-    if (rewritten !== content) {
-      await writeFile(filePath, rewritten, 'utf8')
-    }
-  }
+  await rewriteDtsSpecifiers(
+    typesRoot,
+    pkgTargets,
+    /^@vebk\/(utils|locale|hooks|charts)\/(.+)$/,
+    /['"]@vebk\/(utils|locale|hooks|components|resolver|theme)(\/[^'"]*)?['"]/,
+  )
 
   await writeFile(
     resolve(chartsDir, 'es/index.d.ts'),
@@ -551,41 +560,22 @@ async function buildScreenPackage() {
   await writeFile(resolve(screenDir, 'dist/index.css'), compiledCss.css, 'utf8')
 
   const tsconfigPath = resolve(__dirname, '../tsconfig.screen.json')
-  const vueTscBin = resolve(
-    rootDir,
-    process.platform === 'win32' ? 'node_modules/.bin/vue-tsc.cmd' : 'node_modules/.bin/vue-tsc',
-  )
-  await execFileAsync(vueTscBin, ['-p', tsconfigPath], {
-    cwd: rootDir,
-    shell: process.platform === 'win32',
-  })
+  await runVueTsc(tsconfigPath)
 
   const typesRoot = resolve(screenDir, 'es/_types')
-  const dtsFiles = await fg('**/*.d.ts', { cwd: typesRoot, absolute: true })
   const pkgTargets: Record<string, string> = {
     '@vebk/utils': resolve(typesRoot, 'utils/src/index'),
     '@vebk/locale': resolve(typesRoot, 'locale/src/index'),
     '@vebk/hooks': resolve(typesRoot, 'hooks/src/index'),
-    '@vebk/charts': resolve(typesRoot, 'charts/src/index'),
     '@vebk/screen': resolve(typesRoot, 'screen/src/index'),
   }
 
-  for (const filePath of dtsFiles) {
-    const content = await readFile(filePath, 'utf8')
-    const fileDir = dirname(filePath)
-    const rewritten = content.replace(
-      /(from\s+['"])(@vebk\/[^'"]+)(['"])/g,
-      (_, pre: string, spec: string, post: string) => {
-        if (!pkgTargets[spec]) return `${pre}${spec}${post}`
-        let rel = relative(fileDir, pkgTargets[spec]).replace(/\\/g, '/')
-        if (!rel.startsWith('.')) rel = `./${rel}`
-        return `${pre}${rel}${post}`
-      },
-    )
-    if (rewritten !== content) {
-      await writeFile(filePath, rewritten, 'utf8')
-    }
-  }
+  await rewriteDtsSpecifiers(
+    typesRoot,
+    pkgTargets,
+    /^@vebk\/(utils|locale|hooks|screen)\/(.+)$/,
+    /['"]@vebk\/(utils|locale|hooks|components|resolver|theme)(\/[^'"]*)?['"]/,
+  )
 
   await writeFile(
     resolve(screenDir, 'es/index.d.ts'),

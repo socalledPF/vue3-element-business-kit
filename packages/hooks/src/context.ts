@@ -103,10 +103,7 @@ export function mergeGlobalConfig(
 ): VebkGlobalConfig {
   if (!override) return base
   const merged = deepMerge(base as Recordable, override as Recordable) as VebkGlobalConfig
-  // Preserve function references & locale objects cleanly
-  if (override.locale) {
-    merged.locale = override.locale as VebkLocale
-  }
+  // Preserve function references cleanly (locale uses deepMerge so partial overrides work)
   if (override.table?.transformResponse) {
     merged.table.transformResponse = override.table.transformResponse
   }
@@ -128,14 +125,16 @@ export function mergeGlobalConfig(
   return merged
 }
 
-export const VEBK_CONFIG_CONTEXT_KEY: InjectionKey<ComputedRef<VebkGlobalConfig>> =
-  Symbol('VEBK_CONFIG_CONTEXT_KEY')
+export const VEBK_CONFIG_CONTEXT_KEY: InjectionKey<ComputedRef<VebkGlobalConfig>> = Symbol.for(
+  'vebk.config.context',
+) as InjectionKey<ComputedRef<VebkGlobalConfig>>
 
 export function useGlobalConfig(): ComputedRef<VebkGlobalConfig> {
   if (getCurrentInstance()) {
     return inject(
       VEBK_CONFIG_CONTEXT_KEY,
-      computed(() => fallbackConfigRef.value),
+      () => computed(() => fallbackConfigRef.value),
+      true,
     )
   }
   return computed(() => fallbackConfigRef.value)

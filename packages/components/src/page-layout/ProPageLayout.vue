@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   ElBadge,
   ElBreadcrumb,
@@ -34,9 +34,30 @@ const emit = defineEmits<{
 const ns = useNamespace('pro-page-layout')
 const { t } = useLocale()
 
+const innerTab = ref(props.activeTab ?? props.tabs[0]?.name ?? '')
+
+watch(
+  () => props.activeTab,
+  (val) => {
+    if (val !== undefined) {
+      innerTab.value = val
+    }
+  },
+)
+
+watch(
+  () => props.tabs,
+  (tabs) => {
+    if (tabs.length && !tabs.some((tab) => tab.name === innerTab.value)) {
+      innerTab.value = tabs[0].name
+    }
+  },
+)
+
 const currentTab = computed({
-  get: () => props.activeTab ?? props.tabs[0]?.name ?? '',
+  get: () => props.activeTab ?? innerTab.value ?? props.tabs[0]?.name ?? '',
   set: (val: string) => {
+    innerTab.value = val
     emit('update:activeTab', val)
     emit('tab-change', val)
   },
@@ -59,10 +80,12 @@ function handleBreadcrumbClick(item: ProBreadcrumbItem) {
       v-if="
         props.title ||
         props.subtitle ||
+        props.showBack ||
         props.breadcrumbs.length ||
         props.tabs.length ||
         $slots.header ||
         $slots.title ||
+        $slots.tags ||
         $slots.extra
       "
       :class="[ns.e('header'), props.cardHeader ? ns.is('card') : '']"
@@ -74,10 +97,15 @@ function handleBreadcrumbClick(item: ProBreadcrumbItem) {
             :key="`${item.label}-${idx}`"
             :to="item.to"
           >
-            <span
-              :class="item.onClick ? ns.e('breadcrumb-link') : ''"
+            <button
+              v-if="item.onClick"
+              type="button"
+              :class="ns.e('breadcrumb-link')"
               @click="handleBreadcrumbClick(item)"
             >
+              {{ item.label }}
+            </button>
+            <span v-else>
               {{ item.label }}
             </span>
           </ElBreadcrumbItem>
@@ -96,8 +124,8 @@ function handleBreadcrumbClick(item: ProBreadcrumbItem) {
             </ElButton>
 
             <div :class="ns.e('title-stack')">
-              <div :class="ns.e('title-row')">
-                <h2 :class="ns.e('title')">
+              <div v-if="props.title || $slots.title || $slots.tags" :class="ns.e('title-row')">
+                <h2 v-if="props.title || $slots.title" :class="ns.e('title')">
                   <slot name="title">{{ props.title }}</slot>
                 </h2>
                 <slot name="tags" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ElIcon, ElLink, ElMessage, ElTag } from 'element-plus'
 import { CopyDocument, Hide, View } from '@element-plus/icons-vue'
 import type { DictTagType, VebkDictItem } from '@vebk/hooks'
@@ -12,6 +12,7 @@ import {
   formatMoney,
   formatPercent,
   isEmptyValue,
+  sanitizeUrl,
 } from '@vebk/utils'
 import { ProDictTag } from '../dict-tag'
 import type { ProDictTagMode } from '../dict-tag/types'
@@ -60,8 +61,17 @@ const { t } = useLocale()
 const globalConfig = useGlobalConfig()
 const revealed = ref(false)
 
+watch(
+  () => props.value,
+  () => {
+    revealed.value = false
+  },
+)
+
 const resolvedEmptyText = computed(() => props.emptyText ?? globalConfig.value.emptyText ?? '-')
 const isEmpty = computed(() => isEmptyValue(props.value, { emptyArrayIsEmpty: true }))
+const safeHref = computed(() => sanitizeUrl(props.href))
+const isExternalHref = computed(() => Boolean(safeHref.value && /^https?:\/\//i.test(safeHref.value)))
 
 const plaintext = computed<string>(() => {
   if (isEmpty.value) return resolvedEmptyText.value
@@ -100,7 +110,8 @@ const displayedText = computed<string>(() => {
 
 async function handleCopy() {
   if (isEmpty.value) return
-  const ok = await copyToClipboard(plaintext.value)
+  const textToCopy = props.desensitize && !revealed.value ? displayedText.value : plaintext.value
+  const ok = await copyToClipboard(textToCopy)
   if (ok) {
     ElMessage.success(t('common.copied'))
   } else {
@@ -129,7 +140,8 @@ async function handleCopy() {
     <ElLink
       v-else-if="props.valueType === 'link'"
       type="primary"
-      :href="props.href"
+      :href="safeHref"
+      :rel="isExternalHref ? 'noopener noreferrer' : undefined"
       underline="never"
       @click="props.onLinkClick?.()"
     >
@@ -141,7 +153,7 @@ async function handleCopy() {
     </span>
 
     <button
-      v-if="!isEmpty && props.desensitize && props.desensitizeToggleable"
+      v-if="!isEmpty && props.valueType !== 'dict' && props.desensitize && props.desensitizeToggleable"
       type="button"
       class="vebk-icon-trigger"
       :aria-pressed="revealed"

@@ -17,21 +17,22 @@
    ```bash
    pnpm changeset
    ```
-   选择 `@vebk/ui` 及语义化版本级别（`patch` / `minor` / `major`）并填写面向业务线的升级说明。
+   选择需要发布的包（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）及语义化版本级别（`patch` / `minor` / `major`）并填写面向业务线的升级说明。
 2. PR 合并至 `main` 后，`.github/workflows/release.yml` 自动检测 `.changeset/*.md` 并创建/更新 `chore(release): version packages` 发版 PR（自动递增版本号并更新 `CHANGELOG.md`）。
-3. 评审合并该 Release PR 后，CI 自动执行 `pnpm build` 并推送产物至私有源：
-   - 在仓库 Secrets 中配置：
-     - `NPM_REGISTRY_URL`：私有源地址（如 `https://npm.internal.company.com/`）
+3. 评审合并该 Release PR 后，CI 自动执行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 并通过 `pnpm changeset publish` 推送变更包至私有源：
+   - 在仓库 **Variables** 中配置：
+     - `NPM_REGISTRY_URL`：私有源地址（如 `https://npm.internal.company.com/`，留空默认官方 npm 源）
+   - 在仓库 **Secrets** 中配置：
      - `NPM_TOKEN`：具备 `@vebk` 发布权限的 CI Token
 
 ## 3. 本地手动应急发版（可选）
 
 ```bash
-pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm build
-pnpm --filter @vebk/ui publish --registry https://npm.internal.company.com/ --no-git-checks
+pnpm typecheck && pnpm lint && pnpm lint:style && pnpm test:coverage && pnpm build
+pnpm changeset publish
 ```
 
 ## 4. 升级与兼容性守则
 
-- **锁定 Minor / Patch 范围**：建议业务线使用 `"@vebk/ui": "^0.3.0"`，并在发版群同步 `CHANGELOG.md` 摘要。
+- **锁定 Minor / Patch 范围**：建议业务线使用 `"@vebk/ui": "^1.0.0"`（以及按需 `"@vebk/charts": "^1.0.0"`、`"@vebk/screen": "^1.0.0"`），并在发版群同步 `CHANGELOG.md` 摘要。
 - **零破坏升级**：任何废弃 Props 均会在控制台输出 `@deprecated` 提示并保留至少 2 个 Minor 过渡窗口。

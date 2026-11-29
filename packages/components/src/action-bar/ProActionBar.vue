@@ -157,10 +157,11 @@ async function handleActionClick(action: NormalizedAction, forceMessageBox = fal
           cancelButtonText: action.confirm.cancelButtonText ?? t('common.cancel'),
         },
       )
-      await runAction(action)
     } catch {
       // Cancelled by user
+      return
     }
+    await runAction(action)
     return
   }
   await runAction(action)
@@ -182,6 +183,7 @@ const resolvedMoreText = computed(() => props.moreText ?? t('proActionBar.more')
       <ElPopconfirm
         v-if="action.confirm && action.confirm.mode !== 'messagebox'"
         :title="action.confirm.message"
+        :disabled="action.disabled || action.loading"
         :confirm-button-text="action.confirm.confirmButtonText ?? t('common.confirm')"
         :cancel-button-text="action.confirm.cancelButtonText ?? t('common.cancel')"
         @confirm="runAction(action)"
@@ -238,6 +240,7 @@ const resolvedMoreText = computed(() => props.moreText ?? t('proActionBar.more')
           (idx < inlineActions.length - 1 || overflowActions.length > 0)
         "
         :class="ns.e('divider')"
+        aria-hidden="true"
       />
     </template>
 

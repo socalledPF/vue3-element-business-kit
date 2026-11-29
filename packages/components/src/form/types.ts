@@ -122,5 +122,10 @@ export interface ProFormExpose<TModel extends Recordable = Recordable> {
   getFieldsValue: (applyTransform?: boolean) => Recordable
   setFieldsValue: (values: Partial<TModel>) => void
   scrollToField: (prop: string) => void
+  saveDraft: () => void
+  restoreDraft: () => Partial<TModel> | null
+  clearDraft: () => void
+  hasDraft: { value: boolean }
   formRef: FormInstance | undefined
+  model: TModel
 }

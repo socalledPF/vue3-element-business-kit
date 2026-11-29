@@ -31,10 +31,11 @@ const props = withDefaults(defineProps<ProImportProps>(), {
   mode: 'inline',
   width: '860px',
   templateFilename: 'import-template.csv',
-  accept: '.csv,text/csv',
   maxRows: 5000,
   allowPartialImport: true,
 })
+
+const resolvedAccept = computed(() => props.accept ?? (props.parseFile ? undefined : '.csv,text/csv'))
 
 const emit = defineEmits<{
   (e: 'update:modelValue', visible: boolean): void
@@ -72,16 +73,39 @@ const canConfirmImport = computed(() => {
 })
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const PHONE_RE = /^1\d{10}$/
+const PHONE_RE = /^1[3-9]\d{9}$/
+const DEFAULT_MAX_FILE_SIZE_MB = 10
+let parseReqId = 0
+
+function matchesAcceptRule(file: File, accept?: string): boolean {
+  if (!accept) return true
+  const rules = accept
+    .split(',')
+    .map((r) => r.trim().toLowerCase())
+    .filter(Boolean)
+  if (!rules.length) return true
+  const name = file.name.toLowerCase()
+  const mime = (file.type || '').toLowerCase()
+  return rules.some((rule) => {
+    if (rule === '*' || rule === '*/*') return true
+    if (rule.startsWith('.')) return name.endsWith(rule)
+    if (rule.endsWith('/*')) return mime.startsWith(rule.slice(0, -1))
+    return mime === rule
+  })
+}
 
 async function downloadTemplate() {
-  if (props.onDownloadTemplate) {
-    await props.onDownloadTemplate()
-    return
+  try {
+    if (props.onDownloadTemplate) {
+      await props.onDownloadTemplate()
+      return
+    }
+    const headers = props.columns.map((c) => c.label)
+    const exampleRow = props.columns.map((c) => (c.example !== undefined ? String(c.example) : ''))
+    downloadCsv(props.templateFilename, headers, [exampleRow])
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : t('proImport.parseError'))
   }
-  const headers = props.columns.map((c) => c.label)
-  const exampleRow = props.columns.map((c) => (c.example !== undefined ? String(c.example) : ''))
-  downloadCsv(props.templateFilename, headers, [exampleRow])
 }
 
 function mapCsvToRecords(csvText: string): Recordable[] {
@@ -126,7 +150,11 @@ async function validateRecords(rawRecords: Recordable[]): Promise<ProImportParse
     for (const col of props.columns) {
       let val = data[col.prop]
       if (col.type === 'number' && val !== '' && val !== null && val !== undefined) {
-        const num = Number(val)
+        const isInvalidCoercion =
+          typeof val === 'boolean' ||
+          typeof val === 'object' ||
+          (typeof val === 'string' && val.trim() === '')
+        const num = isInvalidCoercion ? Number.NaN : Number(val)
         if (!Number.isFinite(num)) {
           errors[col.prop] = t('proImport.invalidNumber', { label: col.label })
           continue
@@ -149,9 +177,12 @@ async function validateRecords(rawRecords: Recordable[]): Promise<ProImportParse
           errors[col.prop] = col.patternMessage ?? `${col.label}格式不正确`
           continue
         }
-        if (col.pattern && !col.pattern.test(String(val))) {
-          errors[col.prop] = col.patternMessage ?? `${col.label}格式不正确`
-          continue
+        if (col.pattern) {
+          col.pattern.lastIndex = 0
+          if (!col.pattern.test(String(val))) {
+            errors[col.prop] = col.patternMessage ?? `${col.label}格式不正确`
+            continue
+          }
         }
       }
 
@@ -178,9 +209,12 @@ async function validateRecords(rawRecords: Recordable[]): Promise<ProImportParse
     if (asyncErrors) {
       for (const [rowIdxKey, fieldErrors] of Object.entries(asyncErrors)) {
         const target = rows[Number(rowIdxKey)]
-        if (target && fieldErrors && Object.keys(fieldErrors).length) {
-          target.errors = { ...target.errors, ...fieldErrors }
-          target.valid = false
+        if (target && fieldErrors) {
+          const validEntries = Object.entries(fieldErrors).filter(([, msg]) => Boolean(msg))
+          if (validEntries.length) {
+            target.errors = { ...target.errors, ...Object.fromEntries(validEntries) }
+            target.valid = false
+          }
         }
       }
     }
@@ -190,47 +224,79 @@ async function validateRecords(rawRecords: Recordable[]): Promise<ProImportParse
 }
 
 async function parseText(csvText: string): Promise<ProImportParsedRow[]> {
+  const reqId = ++parseReqId
   parsing.value = true
   try {
     const records = mapCsvToRecords(csvText)
+    if (reqId !== parseReqId) return []
     if (!records.length) {
       ElMessage.warning(t('proImport.emptyFile'))
       return []
     }
     const validated = await validateRecords(records)
+    if (reqId !== parseReqId) return []
     parsedRows.value = validated
     onlyErrors.value = false
     step.value = 1
     emit('parsed', validated)
     return validated
   } finally {
-    parsing.value = false
+    if (reqId === parseReqId) {
+      parsing.value = false
+    }
   }
 }
 
 async function processFile(file: File) {
+  if (resolvedAccept.value && !matchesAcceptRule(file, resolvedAccept.value)) {
+    ElMessage.warning(t('proUpload.invalidType', { accept: resolvedAccept.value }))
+    if (fileInputRef.value) fileInputRef.value.value = ''
+    return
+  }
+  if (file.size > DEFAULT_MAX_FILE_SIZE_MB * 1024 * 1024) {
+    ElMessage.warning(t('proUpload.exceedSize', { maxSize: DEFAULT_MAX_FILE_SIZE_MB }))
+    if (fileInputRef.value) fileInputRef.value.value = ''
+    return
+  }
+
+  const reqId = ++parseReqId
   parsing.value = true
   try {
     let records: Recordable[]
     if (props.parseFile) {
-      records = await props.parseFile(file)
+      const parsed = await props.parseFile(file)
+      records = (Array.isArray(parsed) ? parsed : []).map((row) => {
+        const next: Recordable = { ...row }
+        for (const col of props.columns) {
+          if (col.transform && Object.prototype.hasOwnProperty.call(next, col.prop)) {
+            next[col.prop] = col.transform(next[col.prop])
+          }
+        }
+        return next
+      })
     } else {
       const text = await file.text()
       records = mapCsvToRecords(text)
     }
+    if (reqId !== parseReqId) return
     if (!records.length) {
       ElMessage.warning(t('proImport.emptyFile'))
       return
     }
     const validated = await validateRecords(records.slice(0, props.maxRows))
+    if (reqId !== parseReqId) return
     parsedRows.value = validated
     onlyErrors.value = false
     step.value = 1
     emit('parsed', validated)
   } catch {
-    ElMessage.error(t('proImport.parseError'))
+    if (reqId === parseReqId) {
+      ElMessage.error(t('proImport.parseError'))
+    }
   } finally {
-    parsing.value = false
+    if (reqId === parseReqId) {
+      parsing.value = false
+    }
     if (fileInputRef.value) {
       fileInputRef.value.value = ''
     }
@@ -263,12 +329,17 @@ async function confirmImport(): Promise<boolean> {
     step.value = 2
     emit('success', payload, result)
     return true
+  } catch (err) {
+    ElMessage.error(err instanceof Error ? err.message : t('proImport.parseError'))
+    return false
   } finally {
     importing.value = false
   }
 }
 
 function reset() {
+  parseReqId += 1
+  parsing.value = false
   step.value = 0
   onlyErrors.value = false
   parsedRows.value = []
@@ -381,7 +452,7 @@ defineExpose({
                 placement="top"
               >
                 <span :class="ns.e('cell-error')">
-                  {{ row.data[col.prop] || '-' }} ({{ row.errors[col.prop] }})
+                  {{ isEmptyValue(row.data[col.prop]) ? '-' : row.data[col.prop] }} ({{ row.errors[col.prop] }})
                 </span>
               </ElTooltip>
               <span v-else>{{ row.data[col.prop] }}</span>
@@ -501,7 +572,7 @@ defineExpose({
               placement="top"
             >
               <span :class="ns.e('cell-error')">
-                {{ row.data[col.prop] || '-' }} ({{ row.errors[col.prop] }})
+                {{ isEmptyValue(row.data[col.prop]) ? '-' : row.data[col.prop] }} ({{ row.errors[col.prop] }})
               </span>
             </ElTooltip>
             <span v-else>{{ row.data[col.prop] }}</span>

@@ -185,12 +185,27 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     keySlots: ['left', 'right'],
   },
   {
+    name: 'ScreenGrid',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Responsive 24-column CSS Grid stage layout container with configurable gap, rowHeight, and rowTemplate.',
+    keyProps: ['columns', 'gap', 'rowHeight', 'rowTemplate'],
+    keySlots: ['default'],
+  },
+  {
     name: 'ScreenPanel',
     package: '@vebk/screen',
     category: 'BigScreen',
     summary: 'Standard big-screen card shell (tech/glass/clean variants) with live/stale/demo data status dot, timestamp, and local fullscreen zoom.',
     keyProps: ['title', 'subtitle', 'variant', 'status', 'updatedAt', 'expandable', 'loading'],
     keySlots: ['extra', 'default'],
+  },
+  {
+    name: 'ScreenNumberFlip',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Smooth rAF-animated numeric counter with optional segmented digital flip-tile mode, prefix/suffix affixes, and locale grouping.',
+    keyProps: ['value', 'duration', 'decimals', 'separator', 'prefix', 'suffix', 'tileMode'],
   },
   {
     name: 'ScreenMetricCard',
@@ -244,17 +259,18 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
 ]
 
 export const HOOKS_CATALOG = [
-  { name: 'useRequest', summary: 'Async request state with race-condition protection, debounce, retry, and scope disposal.' },
-  { name: 'useTable', summary: 'Headless table engine for pagination, sorting, search, custom field mapping, and static slicing.' },
-  { name: 'useDict', summary: 'Cached dictionary loader with in-flight concurrent request deduplication.' },
-  { name: 'usePermission', summary: 'Global permission checks (some/every) synced with ProConfigProvider and v-permission.' },
-  { name: 'useModal', summary: 'Declarative modal visibility, payload, and confirm loading lock state.' },
-  { name: 'useFormDraft', summary: 'Debounced localStorage/sessionStorage form draft persistence with TTL & restore.' },
-  { name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, and dark mode hook.' },
-  { name: 'useProDialog / useProDrawer', summary: 'Imperative modal/drawer launchers inheriting current Vue component provides & ProConfigProvider.' },
-  { name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
-  { name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens (@vebk/screen).' },
-  { name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage (@vebk/screen).' },
+  { package: '@vebk/ui' as const, name: 'useGlobalConfig', summary: 'Reactive accessor for current ProConfigProvider global/nested configuration.' },
+  { package: '@vebk/ui' as const, name: 'useRequest', summary: 'Async request state with race-condition protection, debounce, retry, and scope disposal.' },
+  { package: '@vebk/ui' as const, name: 'useTable', summary: 'Headless table engine for pagination, sorting, search, custom field mapping, and static slicing.' },
+  { package: '@vebk/ui' as const, name: 'useDict', summary: 'Cached dictionary loader with in-flight concurrent request deduplication.' },
+  { package: '@vebk/ui' as const, name: 'usePermission', summary: 'Global permission checks (some/every) synced with ProConfigProvider and v-permission.' },
+  { package: '@vebk/ui' as const, name: 'useModal', summary: 'Declarative modal visibility, payload, and confirm loading lock state.' },
+  { package: '@vebk/ui' as const, name: 'useFormDraft', summary: 'Debounced localStorage/sessionStorage form draft persistence with TTL & restore.' },
+  { package: '@vebk/ui' as const, name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, and dark mode hook.' },
+  { package: '@vebk/ui' as const, name: 'useProDialog / useProDrawer', summary: 'Imperative modal/drawer launchers inheriting current Vue component provides & ProConfigProvider.' },
+  { package: '@vebk/ui' as const, name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
+  { package: '@vebk/screen' as const, name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens.' },
+  { package: '@vebk/screen' as const, name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage.' },
 ]
 
 export const ANTI_PATTERNS = [
@@ -266,13 +282,16 @@ export const ANTI_PATTERNS = [
 ]
 
 function buildLlmsTxt(): string {
+  const uiHooks = HOOKS_CATALOG.filter((h) => h.package === '@vebk/ui')
+  const screenHooks = HOOKS_CATALOG.filter((h) => h.package === '@vebk/screen')
+
   const lines: string[] = [
-    '# @vebk/ui & @vebk/charts — LLM Component Reference',
+    '# @vebk/ui, @vebk/charts & @vebk/screen — LLM Component Reference',
     '',
     '> Enterprise Vue 3 + TypeScript + Element Plus business component suite.',
-    '> Core package: `@vebk/ui` (18 Pro* components, 9 headless hooks, v-permission directive, VebkResolver).',
+    '> Core package: `@vebk/ui` (18 Pro* components, 10 headless hook families, v-permission directive, VebkResolver).',
     '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
-    '> Optional big-screen package: `@vebk/screen` (12 Screen* components + ScreenRenderer JSON engine + 4 realtime/scale/linkage/theme hooks).',
+    '> Optional big-screen package: `@vebk/screen` (12 Screen* components including ScreenRenderer JSON engine + 4 realtime/scale/linkage/theme hooks).',
     '',
     '## Quick Install & Global Setup',
     '',
@@ -300,7 +319,14 @@ function buildLlmsTxt(): string {
 
   lines.push('## Headless Business Hooks (`@vebk/ui`)')
   lines.push('')
-  for (const hook of HOOKS_CATALOG) {
+  for (const hook of uiHooks) {
+    lines.push(`- \`${hook.name}\`: ${hook.summary}`)
+  }
+
+  lines.push('')
+  lines.push('## Big-Screen Runtime Hooks (`@vebk/screen`)')
+  lines.push('')
+  for (const hook of screenHooks) {
     lines.push(`- \`${hook.name}\`: ${hook.summary}`)
   }
 

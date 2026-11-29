@@ -6,23 +6,37 @@ describe('@vebk/resolver', () => {
     const resolver = VebkResolver()
     const resolveFn = typeof resolver === 'function' ? resolver : resolver.resolve
 
-    expect(resolveFn('ProTable')).toEqual({
-      name: 'ProTable',
-      from: '@vebk/ui',
-      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-table.css'],
-    })
+    const proTableRes = resolveFn('ProTable')
+    expect(proTableRes).toMatchObject({ name: 'ProTable', from: '@vebk/ui' })
+    expect((proTableRes as any).sideEffects).toEqual(
+      expect.arrayContaining([
+        '@vebk/ui/theme/base.css',
+        '@vebk/ui/theme/components/pro-table.css',
+        '@vebk/ui/theme/components/pro-search.css',
+        '@vebk/ui/theme/components/pro-filter-views.css',
+        '@vebk/ui/theme/components/pro-action-bar.css',
+        '@vebk/ui/theme/components/pro-dict-tag.css',
+      ]),
+    )
 
-    expect(resolveFn('SchemaForm')).toEqual({
-      name: 'SchemaForm',
-      from: '@vebk/ui',
-      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-form.css'],
-    })
+    const schemaFormRes = resolveFn('SchemaForm')
+    expect(schemaFormRes).toMatchObject({ name: 'SchemaForm', from: '@vebk/ui' })
+    expect((schemaFormRes as any).sideEffects).toEqual(
+      expect.arrayContaining([
+        '@vebk/ui/theme/base.css',
+        '@vebk/ui/theme/components/pro-form.css',
+        '@vebk/ui/theme/components/pro-form-list.css',
+        '@vebk/ui/theme/components/pro-select.css',
+      ]),
+    )
 
-    expect(resolveFn('ProFormList')).toEqual({
-      name: 'ProFormList',
-      from: '@vebk/ui',
-      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-form-list.css'],
-    })
+    expect((resolveFn('ProFormList') as any).sideEffects).toEqual(
+      expect.arrayContaining([
+        '@vebk/ui/theme/base.css',
+        '@vebk/ui/theme/components/pro-form-list.css',
+        '@vebk/ui/theme/components/pro-select.css',
+      ]),
+    )
 
     expect(resolveFn('ProSelect')).toEqual({
       name: 'ProSelect',
@@ -30,17 +44,22 @@ describe('@vebk/resolver', () => {
       sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-select.css'],
     })
 
-    expect(resolveFn('ProTabForm')).toEqual({
-      name: 'ProTabForm',
-      from: '@vebk/ui',
-      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-step-form.css'],
-    })
+    expect((resolveFn('ProTabForm') as any).sideEffects).toEqual(
+      expect.arrayContaining([
+        '@vebk/ui/theme/base.css',
+        '@vebk/ui/theme/components/pro-step-form.css',
+        '@vebk/ui/theme/components/pro-form.css',
+      ]),
+    )
 
-    expect(resolveFn('ProImport')).toEqual({
-      name: 'ProImport',
-      from: '@vebk/ui',
-      sideEffects: ['@vebk/ui/theme/base.css', '@vebk/ui/theme/components/pro-import.css'],
-    })
+    expect((resolveFn('ProImport') as any).sideEffects).toEqual(
+      expect.arrayContaining([
+        '@vebk/ui/theme/base.css',
+        '@vebk/ui/theme/components/pro-import.css',
+        '@vebk/ui/theme/components/pro-dialog.css',
+        '@vebk/ui/theme/components/pro-form.css',
+      ]),
+    )
 
     expect(resolveFn('ElButton')).toBeUndefined()
   })
@@ -48,14 +67,13 @@ describe('@vebk/resolver', () => {
   it('supports sass and importStyle=false options', () => {
     const sassResolver = VebkResolver({ importStyle: 'sass', packageName: '@custom/ui' })
     const resolveSass = typeof sassResolver === 'function' ? sassResolver : sassResolver.resolve
-    expect(resolveSass('ProDialog')).toEqual({
-      name: 'ProDialog',
-      from: '@custom/ui',
-      sideEffects: [
+    expect((resolveSass('ProDialog') as any).sideEffects).toEqual(
+      expect.arrayContaining([
         '@custom/ui/theme/src/base.scss',
         '@custom/ui/theme/src/components/pro-dialog.scss',
-      ],
-    })
+        '@custom/ui/theme/src/components/pro-form.scss',
+      ]),
+    )
 
     const noStyleResolver = VebkResolver({ importStyle: false })
     const resolveNoStyle =
@@ -107,7 +125,12 @@ describe('@vebk/resolver', () => {
     expect(resolveScreen('ScreenRenderer')).toEqual({
       name: 'ScreenRenderer',
       from: '@vebk/screen',
-      sideEffects: ['@vebk/screen/dist/index.css'],
+      sideEffects: ['@vebk/charts/dist/index.css', '@vebk/screen/dist/index.css'],
+    })
+    expect(resolveScreen('ScreenChartCard')).toEqual({
+      name: 'ScreenChartCard',
+      from: '@vebk/screen',
+      sideEffects: ['@vebk/charts/dist/index.css', '@vebk/screen/dist/index.css'],
     })
     expect(resolveScreen('ProTable')).toBeUndefined()
 

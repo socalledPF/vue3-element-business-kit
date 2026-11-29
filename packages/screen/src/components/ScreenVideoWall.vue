@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useNamespace } from '@vebk/hooks'
-import type { ScreenVideoStream, ScreenVideoWallProps } from './types'
+import type { ScreenVideoAdapter, ScreenVideoStream, ScreenVideoWallProps } from './types'
 
 defineOptions({
   name: 'ScreenVideoWall',
@@ -19,10 +19,17 @@ const emit = defineEmits<{
   (e: 'stream-click', stream: ScreenVideoStream): void
 }>()
 
+interface VideoBinding {
+  el: HTMLVideoElement
+  adapter: ScreenVideoAdapter
+  url?: string
+  cleanup?: () => void
+}
+
 const ns = useNamespace('screen-video-wall')
 const currentLayout = ref<1 | 4 | 9>(props.layout)
-const boundEls = new Map<string, HTMLVideoElement>()
-const cleanups = new Map<string, () => void>()
+const videoEls = new Map<string, HTMLVideoElement>()
+const bindings = new Map<string, VideoBinding>()
 
 watch(
   () => props.layout,
@@ -39,28 +46,80 @@ function setLayout(next: 1 | 4 | 9) {
   emit('update:layout', next)
 }
 
-function bindVideoEl(stream: ScreenVideoStream, el: unknown) {
-  if (el instanceof HTMLVideoElement && boundEls.get(stream.id) === el) {
-    return
-  }
-  const prev = cleanups.get(stream.id)
-  if (prev) {
-    prev()
-    cleanups.delete(stream.id)
-  }
-  boundEls.delete(stream.id)
-  if (!el || !(el instanceof HTMLVideoElement) || !props.adapter) return
-  boundEls.set(stream.id, el)
-  const teardown = props.adapter.attach(el, stream)
-  if (typeof teardown === 'function') {
-    cleanups.set(stream.id, teardown)
+function detachStream(streamId: string) {
+  const entry = bindings.get(streamId)
+  if (!entry) return
+  bindings.delete(streamId)
+  if (entry.cleanup) {
+    try {
+      entry.cleanup()
+    } catch {
+      // Isolate single-channel decoder cleanup errors
+    }
   }
 }
 
+function syncStreamBinding(stream: ScreenVideoStream, el: HTMLVideoElement | undefined) {
+  if (!el || !props.adapter || !stream.url || stream.status === 'offline') {
+    detachStream(stream.id)
+    return
+  }
+
+  const existing = bindings.get(stream.id)
+  if (
+    existing &&
+    existing.el === el &&
+    existing.adapter === props.adapter &&
+    existing.url === stream.url
+  ) {
+    return
+  }
+
+  detachStream(stream.id)
+  try {
+    const teardown = props.adapter.attach(el, stream)
+    bindings.set(stream.id, {
+      el,
+      adapter: props.adapter,
+      url: stream.url,
+      cleanup: typeof teardown === 'function' ? teardown : undefined,
+    })
+  } catch {
+    // Isolate single-channel attach errors so remaining feeds keep playing
+  }
+}
+
+function bindVideoEl(stream: ScreenVideoStream, el: unknown) {
+  if (el instanceof HTMLVideoElement) {
+    videoEls.set(stream.id, el)
+    syncStreamBinding(stream, el)
+  } else {
+    videoEls.delete(stream.id)
+    detachStream(stream.id)
+  }
+}
+
+watch(
+  [() => props.adapter, visibleStreams],
+  () => {
+    const activeIds = new Set(visibleStreams.value.map((s) => s.id))
+    for (const id of Array.from(bindings.keys())) {
+      if (!activeIds.has(id)) {
+        detachStream(id)
+      }
+    }
+    for (const stream of visibleStreams.value) {
+      syncStreamBinding(stream, videoEls.get(stream.id))
+    }
+  },
+  { deep: true },
+)
+
 onBeforeUnmount(() => {
-  cleanups.forEach((fn) => fn())
-  cleanups.clear()
-  boundEls.clear()
+  for (const id of Array.from(bindings.keys())) {
+    detachStream(id)
+  }
+  videoEls.clear()
 })
 
 defineExpose({
@@ -99,6 +158,7 @@ defineExpose({
         tabindex="0"
         @click="emit('stream-click', stream)"
         @keydown.enter.prevent="emit('stream-click', stream)"
+        @keydown.space.prevent="emit('stream-click', stream)"
       >
         <video
           v-if="stream.url && stream.status !== 'offline'"

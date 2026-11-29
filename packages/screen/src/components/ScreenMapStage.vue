@@ -1,8 +1,17 @@
+<script lang="ts">
+let mapStageUid = 0
+</script>
+
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useNamespace } from '@vebk/hooks'
 import { useScreenLinkage, useScreenScale, useScreenTheme } from '../runtime'
-import type { ScreenMapPoint, ScreenMapStageProps, ScreenStageContext } from './types'
+import type {
+  ScreenMapPoint,
+  ScreenMapStageProps,
+  ScreenStageAdapter,
+  ScreenStageContext,
+} from './types'
 
 defineOptions({
   name: 'ScreenMapStage',
@@ -24,9 +33,13 @@ const scale = useScreenScale()
 const themeCtx = useScreenTheme()
 const linkage = useScreenLinkage()
 
+const radarGradientId = `vebk-screen-radar-${++mapStageUid}`
 const mountRef = ref<HTMLElement>()
 const activePointId = ref<string | null>(null)
 let resizeObserver: ResizeObserver | null = null
+let activeAdapter: ScreenStageAdapter | null = null
+let mountSeq = 0
+let unmounted = false
 
 function getStageContext(): ScreenStageContext {
   return {
@@ -34,6 +47,12 @@ function getStageContext(): ScreenStageContext {
     theme: themeCtx.theme.value,
     linkage,
   }
+}
+
+function clampPercent(val: number): number {
+  const num = Number(val)
+  if (!Number.isFinite(num)) return 50
+  return Math.min(100, Math.max(0, num))
 }
 
 const stageStyle = computed(() => ({
@@ -55,34 +74,80 @@ function handlePointClick(point: ScreenMapPoint) {
   }
 }
 
-onMounted(async () => {
-  if (props.adapter && mountRef.value) {
-    await props.adapter.mount(mountRef.value, getStageContext())
-    if (props.data !== undefined) {
-      props.adapter.update?.(props.data, getStageContext())
+function disposeActiveAdapter() {
+  resizeObserver?.disconnect()
+  resizeObserver = null
+  if (activeAdapter) {
+    const prev = activeAdapter
+    activeAdapter = null
+    try {
+      prev.dispose?.()
+    } catch {
+      // Ignore adapter dispose errors during swap/unmount
     }
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        props.adapter?.resize?.()
-      })
-      resizeObserver.observe(mountRef.value)
+  }
+}
+
+async function mountAdapter(adapter?: ScreenStageAdapter) {
+  const seq = ++mountSeq
+  disposeActiveAdapter()
+  if (!adapter || unmounted) return
+
+  if (!mountRef.value) {
+    await nextTick()
+  }
+  if (seq !== mountSeq || unmounted || !mountRef.value) return
+
+  try {
+    await adapter.mount(mountRef.value, getStageContext())
+  } catch {
+    return
+  }
+
+  if (seq !== mountSeq || unmounted || !mountRef.value) {
+    try {
+      adapter.dispose?.()
+    } catch {
+      // Ignore late dispose errors
     }
+    return
+  }
+
+  activeAdapter = adapter
+  if (props.data !== undefined) {
+    activeAdapter.update?.(props.data, getStageContext())
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      activeAdapter?.resize?.()
+    })
+    resizeObserver.observe(mountRef.value)
+  }
+}
+
+onMounted(() => {
+  if (props.adapter) {
+    void mountAdapter(props.adapter)
   }
 })
 
 watch(
-  [() => props.data, () => themeCtx.themeKey.value],
-  () => {
-    if (props.adapter && props.data !== undefined) {
-      props.adapter.update?.(props.data, getStageContext())
-    }
+  () => props.adapter,
+  (next) => {
+    void mountAdapter(next)
   },
-  { deep: true },
 )
 
+watch([() => props.data, () => themeCtx.themeKey.value], () => {
+  if (activeAdapter && props.data !== undefined) {
+    activeAdapter.update?.(props.data, getStageContext())
+  }
+})
+
 onBeforeUnmount(() => {
-  resizeObserver?.disconnect()
-  props.adapter?.dispose?.()
+  unmounted = true
+  mountSeq += 1
+  disposeActiveAdapter()
 })
 
 defineExpose({
@@ -99,12 +164,12 @@ defineExpose({
       <div :class="ns.e('fallback')">
         <svg :class="ns.e('radar-svg')" viewBox="0 0 600 320" preserveAspectRatio="xMidYMid meet">
           <defs>
-            <radialGradient id="vebkScreenRadar" cx="50%" cy="50%" r="50%">
+            <radialGradient :id="radarGradientId" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="var(--vebk-screen-accent)" stop-opacity="0.22" />
               <stop offset="100%" stop-color="var(--vebk-screen-accent)" stop-opacity="0" />
             </radialGradient>
           </defs>
-          <circle cx="300" cy="160" r="140" fill="url(#vebkScreenRadar)" />
+          <circle cx="300" cy="160" r="140" :fill="`url(#${radarGradientId})`" />
           <circle cx="300" cy="160" r="52" fill="none" stroke="var(--vebk-screen-border)" stroke-dasharray="4 4" />
           <circle cx="300" cy="160" r="100" fill="none" stroke="var(--vebk-screen-border)" stroke-dasharray="4 4" />
           <circle cx="300" cy="160" r="144" fill="none" stroke="var(--vebk-screen-border)" />
@@ -121,7 +186,7 @@ defineExpose({
             `is-severity-${pt.severity ?? 'normal'}`,
             ns.is('active', activePointId === pt.id),
           ]"
-          :style="{ left: `${pt.x}%`, top: `${pt.y}%` }"
+          :style="{ left: `${clampPercent(pt.x)}%`, top: `${clampPercent(pt.y)}%` }"
           :aria-pressed="activePointId === pt.id"
           @click="handlePointClick(pt)"
         >

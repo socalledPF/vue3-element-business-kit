@@ -287,4 +287,99 @@ describe('@vebk/hooks', () => {
     scope2.stop()
     document.documentElement.classList.remove('dark')
   })
+
+  it('useRequest isolates onSuccess errors from retries and settles cancelled debounced calls', async () => {
+    const postApi = vi.fn(async () => 'created')
+    const onSuccess = vi.fn(() => {
+      throw new Error('ui callback error')
+    })
+
+    const scope = effectScope()
+    const req = scope.run(() =>
+      useRequest(postApi, { retryCount: 2, retryIntervalMs: 5, onSuccess }),
+    )!
+
+    await expect(req.runAsync()).rejects.toThrow('ui callback error')
+    expect(postApi).toHaveBeenCalledTimes(1)
+    expect(req.loading.value).toBe(false)
+    scope.stop()
+
+    // Debounced runAsync settles cleanly (rejects with cancellation error) when superseded or cancelled
+    const searchApi = vi.fn(async (q: string) => `res:${q}`)
+    const scope2 = effectScope()
+    const debounced = scope2.run(() => useRequest(searchApi, { debounceMs: 40 }))!
+
+    const supersededPromise = debounced.runAsync('first').catch((e: Error) => e)
+    const cancelledPromise = debounced.runAsync('second').catch((e: Error) => e)
+    debounced.cancel()
+
+    const err1 = await supersededPromise
+    const err2 = await cancelledPromise
+    expect(err1).toBeInstanceOf(Error)
+    expect((err1 as Error).message).toContain('cancelled')
+    expect(err2).toBeInstanceOf(Error)
+    expect((err2 as Error).message).toContain('cancelled')
+    expect(searchApi).not.toHaveBeenCalled()
+    scope2.stop()
+  })
+
+  it('useDict respects cacheTtl=0 and empty staticOptions, while useTable replaces search params & clamps shrink', async () => {
+    const fetcher = vi.fn(async () => [{ label: 'Remote', value: 'r' }])
+    setDefaultGlobalConfig({ dict: { request: fetcher, cacheTtl: 0 } })
+
+    const scope = effectScope()
+    const d1 = scope.run(() => useDict('status_no_cache', { staticOptions: [] }))!
+    await vi.waitFor(() => expect(d1.options.value).toHaveLength(1))
+    const d2 = scope.run(() => useDict('status_no_cache'))!
+    await vi.waitFor(() => expect(d2.options.value).toHaveLength(1))
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    scope.stop()
+
+    // useTable search({}) clears prior search terms instead of merging stale values
+    const tableReq = vi.fn(async (_params: Record<string, any>) => ({ list: [], total: 0 }))
+    const scope2 = effectScope()
+    const tbl = scope2.run(() =>
+      useTable<Record<string, any>, { tenant: string; keyword?: string }>({
+        request: tableReq,
+        defaultParams: { tenant: 't1' },
+      }),
+    )!
+    await vi.waitFor(() => expect(tbl.loading.value).toBe(false))
+    await tbl.search({ keyword: 'foo' })
+    expect(tableReq).toHaveBeenLastCalledWith(expect.objectContaining({ tenant: 't1', keyword: 'foo' }))
+    await tbl.search({})
+    expect(tableReq.mock.calls.at(-1)?.[0]).not.toHaveProperty('keyword')
+    scope2.stop()
+
+    // Static pagination clamps currentPage when data shrinks
+    const rows = ref([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }])
+    const scope3 = effectScope()
+    const staticTbl = scope3.run(() => useTable({ staticData: rows, pagination: { pageSize: 2 } }))!
+    await staticTbl.handlePageChange(2)
+    expect(staticTbl.currentPage.value).toBe(2)
+    rows.value = [{ id: 1 }]
+    await nextTick()
+    expect(staticTbl.currentPage.value).toBe(1)
+    expect(staticTbl.data.value).toEqual([{ id: 1 }])
+    scope3.stop()
+  })
+
+  it('useFormDraft cancels pending save timer when storageKey changes', async () => {
+    vi.useFakeTimers()
+    const key = ref('record-a')
+    const model = ref({ title: 'A-1' })
+    const scope = effectScope()
+    scope.run(() => useFormDraft(key, model, { debounceMs: 200 }))
+
+    model.value.title = 'A-edited'
+    await nextTick()
+    // Switch storageKey before debounce fires
+    key.value = 'record-b'
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(250)
+
+    expect(window.localStorage.getItem('vebk:form-draft:record-b')).toBeNull()
+    scope.stop()
+    vi.useRealTimers()
+  })
 })

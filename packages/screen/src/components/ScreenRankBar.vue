@@ -23,9 +23,15 @@ const ns = useNamespace('screen-rank-bar')
 const linkage = useScreenLinkage()
 const internalActive = ref<string | number | null>(null)
 
+function safeNumber(val: unknown): number {
+  const num = Number(val)
+  return Number.isFinite(num) ? num : 0
+}
+
 const resolvedMax = computed(() => {
-  if (props.max !== undefined && props.max > 0) return props.max
-  const highest = props.items.reduce((m, it) => Math.max(m, it.value), 0)
+  const propMax = Number(props.max)
+  if (props.max !== undefined && Number.isFinite(propMax) && propMax > 0) return propMax
+  const highest = props.items.reduce((m, it) => Math.max(m, safeNumber(it.value)), 0)
   return highest > 0 ? highest : 1
 })
 
@@ -37,25 +43,38 @@ function getItemKey(item: ScreenRankItem, idx: number): string | number {
   return item.id ?? item.label ?? idx
 }
 
-function getPercent(val: number): string {
-  const pct = Math.max(4, Math.min(100, (val / resolvedMax.value) * 100))
+function getPercent(val: unknown): string {
+  const num = safeNumber(val)
+  if (num <= 0) return '0%'
+  const pct = Math.max(4, Math.min(100, (num / resolvedMax.value) * 100))
   return `${pct.toFixed(1)}%`
+}
+
+function formatItemValue(val: unknown): string {
+  return safeNumber(val).toLocaleString('en-US')
 }
 
 function handleSelect(item: ScreenRankItem, idx: number) {
   if (!props.clickable) return
   const key = getItemKey(item, idx)
-  internalActive.value = internalActive.value === key ? null : key
+  const nextActive = currentActiveId.value === key ? null : key
+  internalActive.value = nextActive
   emit('select', item, idx)
 
   if (props.linkageDimension) {
     linkage.emitDrill({
       sourceId: props.sourceId,
       dimension: props.linkageDimension,
-      value: internalActive.value === null ? '' : key,
-      label: internalActive.value === null ? undefined : item.label,
+      value: nextActive === null ? '' : key,
+      label: nextActive === null ? undefined : item.label,
     })
   }
+}
+
+function handleKeySelect(event: KeyboardEvent, item: ScreenRankItem, idx: number) {
+  if (!props.clickable) return
+  event.preventDefault()
+  handleSelect(item, idx)
 }
 </script>
 
@@ -63,7 +82,7 @@ function handleSelect(item: ScreenRankItem, idx: number) {
   <div :class="ns.b()" role="list">
     <div
       v-for="(item, idx) in props.items"
-      :key="getItemKey(item, idx)"
+      :key="`${getItemKey(item, idx)}-${idx}`"
       :class="[
         ns.e('item'),
         ns.is('clickable', props.clickable),
@@ -73,8 +92,8 @@ function handleSelect(item: ScreenRankItem, idx: number) {
       :tabindex="props.clickable ? 0 : undefined"
       :aria-pressed="props.clickable ? currentActiveId === getItemKey(item, idx) : undefined"
       @click="handleSelect(item, idx)"
-      @keydown.enter.prevent="handleSelect(item, idx)"
-      @keydown.space.prevent="handleSelect(item, idx)"
+      @keydown.enter="handleKeySelect($event, item, idx)"
+      @keydown.space="handleKeySelect($event, item, idx)"
     >
       <div :class="ns.e('meta')">
         <span :class="ns.e('label-wrap')">
@@ -87,7 +106,7 @@ function handleSelect(item: ScreenRankItem, idx: number) {
           <span :class="ns.e('label')">{{ item.label }}</span>
         </span>
         <span :class="ns.e('val')">
-          <span>{{ item.value.toLocaleString('en-US') }}</span>
+          <span>{{ formatItemValue(item.value) }}</span>
           <span v-if="props.unit" :class="ns.e('unit')">{{ props.unit }}</span>
           <span v-if="item.extra" :class="ns.e('extra')">{{ item.extra }}</span>
         </span>

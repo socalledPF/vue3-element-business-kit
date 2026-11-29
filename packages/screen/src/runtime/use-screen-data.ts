@@ -53,8 +53,11 @@ export function useScreenData<TData = any>(
   const paused = ref(false)
 
   let requestSeq = 0
-  let pollTimer: ReturnType<typeof setInterval> | null = null
+  let pollTimer: ReturnType<typeof setTimeout> | null = null
   let unsubscribeStream: (() => void) | null = null
+  let streamToken = 0
+  let disposed = false
+  let lastSource: 'none' | 'demo' | 'live' = options.initialData !== undefined ? 'live' : 'none'
 
   const isDemo = computed(() =>
     options.demoMode !== undefined ? options.demoMode : linkage.demoMode.value,
@@ -68,7 +71,10 @@ export function useScreenData<TData = any>(
   }
 
   function applyIncoming(incoming: TData, nextStatus: ScreenDataStatus) {
-    data.value = options.merge ? options.merge(data.value, incoming) : incoming
+    const incomingSource = nextStatus === 'demo' ? 'demo' : 'live'
+    const prev = lastSource === incomingSource ? data.value : undefined
+    data.value = options.merge ? options.merge(prev, incoming) : incoming
+    lastSource = incomingSource
     status.value = nextStatus
     error.value = null
     updatedAt.value = Date.now()
@@ -85,71 +91,116 @@ export function useScreenData<TData = any>(
     return picked
   }
 
+  function isHiddenPaused(): boolean {
+    return (
+      options.pauseWhenHidden !== false &&
+      typeof document !== 'undefined' &&
+      document.visibilityState === 'hidden'
+    )
+  }
+
+  function clearPolling() {
+    if (pollTimer) {
+      clearTimeout(pollTimer)
+      pollTimer = null
+    }
+  }
+
+  function scheduleNextPoll() {
+    clearPolling()
+    const interval = options.pollInterval ?? 0
+    if (disposed || paused.value || interval <= 0 || isHiddenPaused()) return
+    pollTimer = setTimeout(() => {
+      pollTimer = null
+      if (disposed || paused.value || isHiddenPaused()) return
+      void refresh()
+    }, interval)
+  }
+
   async function refresh(): Promise<TData | undefined> {
-    if (isDemo.value && options.mockData !== undefined) {
-      const mocked = resolveMock()
-      if (mocked !== undefined) {
-        applyIncoming(mocked, 'demo')
+    if (disposed) return data.value
+    clearPolling()
+    const seq = ++requestSeq
+
+    if (isDemo.value) {
+      if (options.mockData !== undefined) {
+        try {
+          const mocked = resolveMock()
+          if (!disposed && seq === requestSeq && mocked !== undefined) {
+            applyIncoming(mocked, 'demo')
+          }
+        } catch (err) {
+          if (!disposed && seq === requestSeq) {
+            error.value = err instanceof Error ? err : new Error(String(err))
+            status.value = data.value !== undefined ? 'stale' : 'error'
+          }
+        }
+      } else if (data.value !== undefined) {
+        status.value = 'demo'
       }
+      scheduleNextPoll()
       return data.value
     }
 
-    if (!options.fetcher) return data.value
+    if (!options.fetcher) {
+      scheduleNextPoll()
+      return data.value
+    }
 
-    const seq = ++requestSeq
     if (data.value === undefined) {
       status.value = 'loading'
     }
 
     try {
       const result = await options.fetcher(collectParams())
-      if (seq !== requestSeq) return data.value
+      if (disposed || seq !== requestSeq) return data.value
       applyIncoming(result, 'live')
       return data.value
     } catch (err) {
-      if (seq !== requestSeq) return data.value
+      if (disposed || seq !== requestSeq) return data.value
       error.value = err instanceof Error ? err : new Error(String(err))
       // 7x24 fault tolerance: preserve last valid data as `stale` instead of blanking the screen
       status.value = data.value !== undefined ? 'stale' : 'error'
       return data.value
-    }
-  }
-
-  function clearPolling() {
-    if (pollTimer) {
-      clearInterval(pollTimer)
-      pollTimer = null
-    }
-  }
-
-  function startPolling() {
-    clearPolling()
-    const interval = options.pollInterval ?? 0
-    if (interval > 0 && !paused.value) {
-      pollTimer = setInterval(() => {
-        void refresh()
-      }, interval)
+    } finally {
+      if (!disposed && seq === requestSeq) {
+        scheduleNextPoll()
+      }
     }
   }
 
   function stopStream() {
+    streamToken += 1
     if (unsubscribeStream) {
-      unsubscribeStream()
+      const fn = unsubscribeStream
       unsubscribeStream = null
+      try {
+        fn()
+      } catch {
+        // Ignore stream cleanup failures during reconnect/unmount
+      }
     }
   }
 
   function startStream() {
     stopStream()
-    if (!options.subscribe || isDemo.value) return
+    if (disposed || paused.value || !options.subscribe || isDemo.value) return
+    const token = ++streamToken
     unsubscribeStream = options.subscribe(
       (incoming) => {
-        applyIncoming(incoming, 'live')
+        if (disposed || token !== streamToken || paused.value || isDemo.value) return
+        try {
+          applyIncoming(incoming, 'live')
+        } catch (err) {
+          error.value = err instanceof Error ? err : new Error(String(err))
+          status.value = data.value !== undefined ? 'stale' : 'error'
+        }
       },
       (connected) => {
-        if (!connected && data.value !== undefined) {
-          status.value = 'stale'
-        } else if (connected && data.value !== undefined) {
+        if (disposed || token !== streamToken || paused.value || isDemo.value) return
+        if (!connected) {
+          status.value = data.value !== undefined ? 'stale' : 'error'
+        } else if (data.value !== undefined) {
           status.value = 'live'
         }
       },
@@ -157,24 +208,25 @@ export function useScreenData<TData = any>(
   }
 
   function start() {
+    if (disposed) return
     paused.value = false
-    startPolling()
+    scheduleNextPoll()
     startStream()
   }
 
   function stop() {
     paused.value = true
+    requestSeq += 1
     clearPolling()
     stopStream()
   }
 
   function handleVisibilityChange() {
-    if (options.pauseWhenHidden === false || typeof document === 'undefined') return
+    if (disposed || options.pauseWhenHidden === false || typeof document === 'undefined') return
     if (document.visibilityState === 'hidden') {
       clearPolling()
-    } else if (!paused.value) {
+    } else if (!paused.value && (options.pollInterval ?? 0) > 0) {
       void refresh()
-      startPolling()
     }
   }
 
@@ -183,11 +235,14 @@ export function useScreenData<TData = any>(
   }
 
   watch(isDemo, () => {
-    void refresh()
+    if (disposed) return
     if (isDemo.value) {
       stopStream()
-    } else {
+    } else if (!paused.value) {
       startStream()
+    }
+    if (!paused.value) {
+      void refresh()
     }
   })
 
@@ -195,17 +250,23 @@ export function useScreenData<TData = any>(
     watch(
       () => options.watchLinkageKeys!.map((k) => linkage.filters[k]),
       () => {
-        void refresh()
+        if (!disposed && !paused.value) {
+          void refresh()
+        }
       },
     )
   }
 
+  startStream()
   if (options.immediate !== false) {
     void refresh()
+  } else {
+    scheduleNextPoll()
   }
-  start()
 
   onScopeDispose(() => {
+    disposed = true
+    requestSeq += 1
     clearPolling()
     stopStream()
     if (typeof document !== 'undefined' && options.pauseWhenHidden !== false) {

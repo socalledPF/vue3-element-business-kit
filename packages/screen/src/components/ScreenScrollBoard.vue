@@ -26,52 +26,96 @@ const emit = defineEmits<{
 const ns = useNamespace('screen-scroll-board')
 const offsetIndex = ref(0)
 const hovered = ref(false)
+const focused = ref(false)
 let timer: ReturnType<typeof setInterval> | null = null
 
+const safeVisibleRows = computed(() => Math.max(1, Math.floor(Number(props.visibleRows) || 1)))
+const safeRowHeight = computed(() => Math.max(20, Number(props.rowHeight) || 38))
+
 const canScroll = computed(
-  () => props.autoScroll && props.data.length > props.visibleRows,
+  () => props.autoScroll && props.data.length > safeVisibleRows.value,
 )
 
 const displayRows = computed(() => {
   const list = props.data
   if (!list.length) return []
-  const count = Math.min(props.visibleRows, list.length)
+  const count = Math.min(safeVisibleRows.value, list.length)
   const out: Array<{ row: Recordable; originalIndex: number }> = []
+  const baseOffset = list.length > 0 ? offsetIndex.value % list.length : 0
   for (let i = 0; i < count; i++) {
-    const idx = (offsetIndex.value + i) % list.length
+    const idx = (baseOffset + i) % list.length
     out.push({ row: list[idx], originalIndex: idx })
   }
   return out
 })
 
+function isPageHidden(): boolean {
+  return typeof document !== 'undefined' && document.visibilityState === 'hidden'
+}
+
 function stepNext() {
-  if (!canScroll.value || (props.pauseOnHover && hovered.value)) return
+  if (
+    !canScroll.value ||
+    (props.pauseOnHover && (hovered.value || focused.value)) ||
+    isPageHidden()
+  ) {
+    return
+  }
   offsetIndex.value = (offsetIndex.value + 1) % props.data.length
 }
 
-function restartTimer() {
+function stopTimer() {
   if (timer) {
     clearInterval(timer)
     timer = null
   }
-  if (canScroll.value && props.scrollInterval > 0) {
+}
+
+function restartTimer() {
+  stopTimer()
+  if (canScroll.value && props.scrollInterval > 0 && !isPageHidden()) {
     timer = setInterval(stepNext, props.scrollInterval)
   }
 }
 
-watch([() => props.data.length, () => props.autoScroll, () => props.scrollInterval], () => {
-  offsetIndex.value = 0
+function handleVisibilityChange() {
+  if (isPageHidden()) {
+    stopTimer()
+  } else {
+    restartTimer()
+  }
+}
+
+watch(
+  () => props.data.length,
+  (len) => {
+    if (len <= 0 || len <= safeVisibleRows.value) {
+      offsetIndex.value = 0
+    } else {
+      offsetIndex.value = offsetIndex.value % len
+    }
+    restartTimer()
+  },
+)
+
+watch([() => props.autoScroll, () => props.scrollInterval, safeVisibleRows], () => {
+  if (props.data.length <= safeVisibleRows.value) {
+    offsetIndex.value = 0
+  }
   restartTimer()
 })
 
 onMounted(() => {
   restartTimer()
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
 })
 
 onBeforeUnmount(() => {
-  if (timer) {
-    clearInterval(timer)
-    timer = null
+  stopTimer()
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 })
 
@@ -111,6 +155,8 @@ defineExpose({
     :class="ns.b()"
     @mouseenter="hovered = true"
     @mouseleave="hovered = false"
+    @focusin="focused = true"
+    @focusout="focused = false"
   >
     <div :class="ns.e('head')">
       <span v-if="props.showIndex" :class="ns.e('index-col')">#</span>
@@ -127,7 +173,7 @@ defineExpose({
     <div
       v-if="displayRows.length === 0"
       :class="ns.e('empty')"
-      :style="{ height: `${props.rowHeight * Math.min(3, props.visibleRows)}px` }"
+      :style="{ height: `${safeRowHeight * Math.min(3, safeVisibleRows)}px` }"
     >
       {{ props.emptyText }}
     </div>
@@ -135,17 +181,18 @@ defineExpose({
     <div
       v-else
       :class="ns.e('body')"
-      :style="{ minHeight: `${props.rowHeight * Math.min(props.visibleRows, props.data.length)}px` }"
+      :style="{ minHeight: `${safeRowHeight * Math.min(safeVisibleRows, props.data.length)}px` }"
     >
       <div
         v-for="item in displayRows"
-        :key="`${item.originalIndex}-${offsetIndex}`"
+        :key="item.originalIndex"
         :class="[ns.e('row'), item.originalIndex % 2 === 1 ? 'is-striped' : '']"
-        :style="{ height: `${props.rowHeight}px` }"
+        :style="{ height: `${safeRowHeight}px` }"
         role="button"
         tabindex="0"
         @click="emit('row-click', item.row, item.originalIndex)"
         @keydown.enter.prevent="emit('row-click', item.row, item.originalIndex)"
+        @keydown.space.prevent="emit('row-click', item.row, item.originalIndex)"
       >
         <span v-if="props.showIndex" :class="ns.e('index-col')">
           {{ String(item.originalIndex + 1).padStart(2, '0') }}

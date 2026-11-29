@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import type { EffectScope } from 'vue'
+import { computed, effectScope, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { ProChart } from '@vebk/charts'
 import type { Recordable } from '@vebk/utils'
 import { useScreenData, useScreenLinkage, useScreenTheme } from '../runtime'
+import type { UseScreenDataOptions, UseScreenDataReturn } from '../runtime'
 import ScreenPanel from './ScreenPanel.vue'
 import type { ScreenChartCardProps } from './types'
 
@@ -25,29 +27,56 @@ const themeCtx = useScreenTheme()
 const linkage = useScreenLinkage()
 const chartRef = ref<InstanceType<typeof ProChart>>()
 
-const screenData = props.dataSource ? useScreenData(props.dataSource) : null
+const screenDataRef = shallowRef<UseScreenDataReturn<any> | null>(null)
+let dataScope: EffectScope | null = null
+
+function bindDataSource(ds?: UseScreenDataOptions<any>) {
+  dataScope?.stop()
+  dataScope = null
+  if (!ds) {
+    screenDataRef.value = null
+    return
+  }
+  dataScope = effectScope()
+  screenDataRef.value = dataScope.run(() => useScreenData(ds)) ?? null
+}
+
+watch(
+  () => props.dataSource,
+  (next) => {
+    bindDataSource(next)
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  dataScope?.stop()
+  dataScope = null
+})
 
 const resolvedOption = computed<Recordable | null>(() => {
   const theme = themeCtx.theme.value
+  const currentData = screenDataRef.value?.data.value
   const raw = props.buildOption
-    ? props.buildOption(screenData ? screenData.data.value : undefined, theme)
+    ? props.buildOption(currentData, theme)
     : (props.option ?? null)
 
   if (!raw) return null
   return {
     color: theme.chartColors,
     backgroundColor: 'transparent',
+    ...raw,
     textStyle: {
       color: theme.tokens['--vebk-screen-text-muted'],
       ...(raw.textStyle ?? {}),
     },
-    ...raw,
   }
 })
 
-const panelStatus = computed(() => screenData?.status.value)
-const panelUpdatedAt = computed(() => screenData?.updatedAt.value ?? null)
-const chartLoading = computed(() => screenData?.status.value === 'loading')
+const panelStatus = computed(() => screenDataRef.value?.status.value)
+const panelUpdatedAt = computed(() => screenDataRef.value?.updatedAt.value ?? null)
+const chartLoading = computed(() => screenDataRef.value?.status.value === 'loading')
+const exposedData = computed(() => screenDataRef.value?.data.value)
 
 function handleChartClick(params: any) {
   emit('chart-click', params)
@@ -62,10 +91,10 @@ function handleChartClick(params: any) {
 }
 
 defineExpose({
-  refresh: () => screenData?.refresh(),
+  refresh: () => screenDataRef.value?.refresh(),
   chartRef,
   status: panelStatus,
-  data: screenData?.data,
+  data: exposedData,
 })
 </script>
 

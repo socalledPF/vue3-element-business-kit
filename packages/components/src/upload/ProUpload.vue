@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { UploadFile, UploadFiles, UploadRawFile, UploadRequestOptions, UploadUserFile } from 'element-plus'
 import { ElButton, ElIcon, ElImageViewer, ElMessage, ElMessageBox, ElUpload } from 'element-plus'
 import { Plus, UploadFilled } from '@element-plus/icons-vue'
 import { useGlobalConfig, useLocale, useNamespace } from '@vebk/hooks'
+import { sanitizeUrl } from '@vebk/utils'
 import type { ProUploadFileItem, ProUploadModelValue, ProUploadProps } from './types'
 
 defineOptions({
@@ -38,12 +39,42 @@ const innerFileList = ref<UploadUserFile[]>([])
 const previewVisible = ref(false)
 const previewUrls = ref<string[]>([])
 const previewIndex = ref(0)
+const ownedObjectUrls = new Set<string>()
+let uidCounter = 0
+
+function nextUid(): number {
+  uidCounter += 1
+  return Date.now() * 1000 + (uidCounter % 1000)
+}
+
+function revokeUnusedObjectUrls(activeFiles: UploadUserFile[]) {
+  if (typeof URL === 'undefined' || !URL.revokeObjectURL || ownedObjectUrls.size === 0) return
+  const activeUrls = new Set(activeFiles.map((f) => f.url).filter(Boolean))
+  for (const blobUrl of Array.from(ownedObjectUrls)) {
+    if (!activeUrls.has(blobUrl)) {
+      URL.revokeObjectURL(blobUrl)
+      ownedObjectUrls.delete(blobUrl)
+    }
+  }
+}
+
+onBeforeUnmount(() => {
+  if (typeof URL === 'undefined' || !URL.revokeObjectURL) return
+  for (const blobUrl of ownedObjectUrls) {
+    URL.revokeObjectURL(blobUrl)
+  }
+  ownedObjectUrls.clear()
+})
 
 function isImageUrl(url?: string, name?: string): boolean {
-  const target = `${url ?? ''} ${name ?? ''}`.toLowerCase()
+  const safe = sanitizeUrl(url)
+  const target = `${safe ?? ''} ${name ?? ''}`.toLowerCase()
+  if (/data:image\/svg\+xml/i.test(target) || /\.svg(\?|$|\s)/i.test(target)) {
+    return false
+  }
   return (
     target.startsWith('data:image/') ||
-    /\.(png|jpe?g|gif|webp|svg|bmp|ico)(\?|$|\s)/.test(target)
+    /\.(png|jpe?g|gif|webp|bmp|ico|avif)(\?|$|\s)/.test(target)
   )
 }
 
@@ -64,8 +95,8 @@ function normalizeModelValue(val: ProUploadModelValue): UploadUserFile[] {
       .split(props.separator)
       .map((item) => item.trim())
       .filter(Boolean)
-      .map((url, idx) => ({
-        uid: Date.now() + idx,
+      .map((url) => ({
+        uid: nextUid(),
         name: getFileNameFromUrl(url),
         url,
         status: 'success' as const,
@@ -74,17 +105,17 @@ function normalizeModelValue(val: ProUploadModelValue): UploadUserFile[] {
   if (Array.isArray(val)) {
     return val
       .filter(Boolean)
-      .map((item, idx) => {
+      .map((item) => {
         if (typeof item === 'string') {
           return {
-            uid: Date.now() + idx,
+            uid: nextUid(),
             name: getFileNameFromUrl(item),
             url: item,
             status: 'success' as const,
           }
         }
         return {
-          uid: typeof item.uid === 'number' ? item.uid : Date.now() + idx,
+          uid: typeof item.uid === 'number' ? item.uid : nextUid(),
           name: item.name || getFileNameFromUrl(item.url),
           url: item.url,
           status: item.status ?? ('success' as const),
@@ -126,10 +157,17 @@ watch(
   () => props.modelValue,
   (next) => {
     const incoming = normalizeModelValue(next)
-    const currentUrls = innerFileList.value.map((f) => f.url).join('|')
+    const completedCurrentUrls = innerFileList.value
+      .filter((f) => Boolean(f.url) && f.status !== 'uploading' && f.status !== 'ready')
+      .map((f) => f.url)
+      .join('|')
     const nextUrls = incoming.map((f) => f.url).join('|')
-    if (currentUrls !== nextUrls) {
-      innerFileList.value = incoming
+    if (completedCurrentUrls !== nextUrls) {
+      const pendingItems = innerFileList.value.filter(
+        (f) => f.status === 'uploading' || f.status === 'ready',
+      )
+      innerFileList.value = [...incoming, ...pendingItems]
+      revokeUnusedObjectUrls(innerFileList.value)
     }
   },
   { immediate: true, deep: true },
@@ -220,6 +258,9 @@ async function handleHttpRequest(options: UploadRequestOptions) {
       typeof URL !== 'undefined' && URL.createObjectURL
         ? URL.createObjectURL(options.file)
         : `mock://${options.file.name}`
+    if (url.startsWith('blob:')) {
+      ownedObjectUrls.add(url)
+    }
     options.onProgress?.({ percent: 100 } as any)
     options.onSuccess?.({ url, name: options.file.name })
     return
@@ -260,6 +301,7 @@ function handleSuccess(response: unknown, uploadFile: UploadFile, uploadFiles: U
       : uploadFiles.map((f) => (f.uid === uploadFile.uid ? { ...f, url, status: 'success' as const } : f))
 
   innerFileList.value = nextFiles
+  revokeUnusedObjectUrls(nextFiles)
   syncEmit(nextFiles)
   const items = toProItems(nextFiles)
   const uploaded = items.find((i) => i.uid === uploadFile.uid) ?? {
@@ -292,27 +334,37 @@ async function handleBeforeRemove(): Promise<boolean> {
 
 function handleRemove(_file: UploadFile, uploadFiles: UploadFiles) {
   innerFileList.value = [...uploadFiles]
+  revokeUnusedObjectUrls(innerFileList.value)
   syncEmit(uploadFiles)
 }
 
-function openPreview(targetUrl?: string) {
+function openPreview(targetUrl?: string, targetName?: string) {
+  const safeTarget = sanitizeUrl(targetUrl)
+  const targetIsImage = targetUrl ? isImageUrl(targetUrl, targetName) : true
+  if (targetUrl && !targetIsImage) {
+    if (safeTarget && typeof window !== 'undefined') {
+      window.open(safeTarget, '_blank', 'noopener,noreferrer')
+    }
+    return
+  }
   const imageItems = innerFileList.value
     .filter((f) => Boolean(f.url) && isImageUrl(f.url, f.name))
-    .map((f) => f.url as string)
+    .map((f) => sanitizeUrl(f.url))
+    .filter((u): u is string => Boolean(u))
   if (!imageItems.length) {
-    if (targetUrl) {
-      window.open(targetUrl, '_blank', 'noopener,noreferrer')
+    if (safeTarget && typeof window !== 'undefined') {
+      window.open(safeTarget, '_blank', 'noopener,noreferrer')
     }
     return
   }
   previewUrls.value = imageItems
-  const idx = targetUrl ? imageItems.indexOf(targetUrl) : 0
+  const idx = safeTarget ? imageItems.indexOf(safeTarget) : 0
   previewIndex.value = idx >= 0 ? idx : 0
   previewVisible.value = true
 }
 
 function handlePreview(file: UploadFile) {
-  openPreview(file.url)
+  openPreview(file.url, file.name)
 }
 </script>
 
@@ -323,14 +375,14 @@ function handlePreview(file: UploadFile) {
         <template v-for="item in innerFileList" :key="item.uid ?? item.url">
           <img
             v-if="isImageUrl(item.url, item.name)"
-            :src="item.url"
+            :src="sanitizeUrl(item.url)"
             :alt="item.name"
             :class="ns.e('readonly-thumb')"
-            @click="openPreview(item.url)"
+            @click="openPreview(item.url, item.name)"
           />
           <a
             v-else
-            :href="item.url"
+            :href="sanitizeUrl(item.url)"
             target="_blank"
             rel="noopener noreferrer"
             :class="ns.e('readonly-link')"

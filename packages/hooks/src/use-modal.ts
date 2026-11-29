@@ -32,7 +32,7 @@ export function useModal<TData = any>(
   }
 
   const close = () => {
-    if (confirmLoading.value) return
+    if (confirmLoading.value || !visible.value) return
     visible.value = false
     options.onClose?.()
   }
@@ -46,13 +46,17 @@ export function useModal<TData = any>(
   ): Promise<TResult | undefined> => {
     if (confirmLoading.value) return undefined
     confirmLoading.value = true
+    let succeeded = false
     try {
       const result = await handler()
+      succeeded = true
       visible.value = false
-      options.onClose?.()
       return result
     } finally {
       confirmLoading.value = false
+      if (succeeded) {
+        options.onClose?.()
+      }
     }
   }
 

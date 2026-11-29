@@ -9,7 +9,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
-import { VebkResolver } from '@vebk/ui/resolver'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
 
 export default defineConfig({
   plugins: [
@@ -19,6 +19,12 @@ export default defineConfig({
         ElementPlusResolver(),
         VebkResolver({
           importStyle: 'css', // 'css' | 'sass' | false
+        }),
+        VebkChartsResolver({
+          importStyle: 'css', // 如安装了 @vebk/charts 可选启用
+        }),
+        VebkScreenResolver({
+          importStyle: 'css', // 如安装了 @vebk/screen 可选启用
         }),
       ],
     }),

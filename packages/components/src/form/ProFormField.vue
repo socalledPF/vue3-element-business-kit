@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, ref, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 import {
   ElCascader,
@@ -75,12 +75,20 @@ async function loadAsyncOptions() {
     if (reqId === optionsReqId) {
       asyncOptions.value = Array.isArray(result) ? result : []
     }
+  } catch {
+    if (reqId === optionsReqId) {
+      asyncOptions.value = []
+    }
   } finally {
     if (reqId === optionsReqId) {
       asyncLoading.value = false
     }
   }
 }
+
+onBeforeUnmount(() => {
+  optionsReqId += 1
+})
 
 watch(
   () => props.schema.options,
@@ -139,6 +147,7 @@ const resolvedFieldProps = computed<Recordable>(() => {
 const isSelectLike = computed(() =>
   [
     'select',
+    'pro-select',
     'radio',
     'checkbox',
     'date',
@@ -169,15 +178,17 @@ const innerValue = computed({
   set: (val) => emit('update:modelValue', val),
 })
 
+const isValueEmpty = computed(() => isEmptyValue(props.modelValue, { emptyArrayIsEmpty: true }))
+
 const readonlyText = computed(() => {
   const val = props.modelValue
-  if (isEmptyValue(val, { emptyArrayIsEmpty: true })) {
+  if (isValueEmpty.value) {
     return globalConfig.value.emptyText ?? '-'
   }
   if (valueType.value === 'switch') {
     return val ? t('common.yes') : t('common.no')
   }
-  if (['select', 'radio', 'checkbox'].includes(valueType.value)) {
+  if (['select', 'pro-select', 'radio', 'checkbox'].includes(valueType.value)) {
     const values = Array.isArray(val) ? val : [val]
     const labels = values.map((v) => {
       const found = resolvedOptions.value.find((o) => String(o.value) === String(v))
@@ -201,12 +212,12 @@ const readonlyText = computed(() => {
   <template v-else-if="props.readonly">
     <ProUpload
       v-if="valueType === 'upload'"
+      v-bind="resolvedFieldProps"
       :model-value="props.modelValue"
       readonly
-      v-bind="resolvedFieldProps"
     />
     <ProValueDisplay
-      v-else-if="props.schema.desensitize"
+      v-else-if="props.schema.desensitize && !isValueEmpty"
       :value="readonlyText"
       :desensitize="props.schema.desensitize"
       :desensitize-toggleable="props.schema.desensitizeToggleable ?? true"
@@ -216,41 +227,41 @@ const readonlyText = computed(() => {
 
   <ElInput
     v-else-if="valueType === 'input'"
+    v-bind="resolvedFieldProps"
     v-model="innerValue"
     :placeholder="resolvedPlaceholder"
     :clearable="resolvedClearable"
-    :disabled="props.disabled"
-    v-bind="resolvedFieldProps"
+    :disabled="props.disabled || Boolean(resolvedFieldProps.disabled)"
     @keyup.enter="emit('enter')"
   />
 
   <ElInput
     v-else-if="valueType === 'textarea'"
+    v-bind="resolvedFieldProps"
     v-model="innerValue"
     type="textarea"
-    :rows="3"
+    :rows="resolvedFieldProps.rows ?? 3"
     :placeholder="resolvedPlaceholder"
-    :disabled="props.disabled"
-    v-bind="resolvedFieldProps"
+    :disabled="props.disabled || Boolean(resolvedFieldProps.disabled)"
   />
 
   <ElInputNumber
     v-else-if="valueType === 'number'"
+    v-bind="resolvedFieldProps"
     v-model="innerValue"
     :placeholder="resolvedPlaceholder"
-    :disabled="props.disabled"
-    controls-position="right"
-    v-bind="resolvedFieldProps"
+    :disabled="props.disabled || Boolean(resolvedFieldProps.disabled)"
+    :controls-position="resolvedFieldProps.controlsPosition ?? 'right'"
   />
 
   <ElSelect
     v-else-if="valueType === 'select'"
+    v-bind="resolvedFieldProps"
     v-model="innerValue"
     :placeholder="resolvedPlaceholder"
     :clearable="resolvedClearable"
-    :disabled="props.disabled"
+    :disabled="props.disabled || Boolean(resolvedFieldProps.disabled)"
     :loading="optionsLoading"
-    v-bind="resolvedFieldProps"
   >
     <ElOption
       v-for="opt in resolvedOptions"
@@ -263,13 +274,13 @@ const readonlyText = computed(() => {
 
   <ProSelect
     v-else-if="valueType === 'pro-select'"
+    v-bind="resolvedFieldProps"
     v-model="innerValue"
     :dict-type="props.schema.dictType"
-    :options="Array.isArray(props.schema.options) ? props.schema.options : undefined"
+    :options="resolvedOptions.length ? resolvedOptions : undefined"
     :placeholder="resolvedPlaceholder"
     :clearable="resolvedClearable"
-    :disabled="props.disabled"
-    v-bind="resolvedFieldProps"
+    :disabled="props.disabled || Boolean(resolvedFieldProps.disabled)"
   />
 
   <ElRadioGroup

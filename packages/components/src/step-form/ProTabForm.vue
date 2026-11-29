@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { ElBadge, ElButton, ElTabPane, ElTabs } from 'element-plus'
 import { useLocale, useNamespace } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
-import { deepClone } from '@vebk/utils'
+import { deepClone, setByPath } from '@vebk/utils'
 import { ProForm } from '../form'
 import type { ProTabFormProps } from './types'
 
@@ -37,6 +37,22 @@ const sharedModel = reactive<Recordable>(
   deepClone(props.modelValue ?? props.initialValues ?? {}),
 )
 
+async function invokeHook(handler: unknown, ...args: any[]): Promise<any> {
+  if (Array.isArray(handler)) {
+    let last: any
+    for (const fn of handler) {
+      if (typeof fn === 'function') {
+        last = await fn(...args)
+      }
+    }
+    return last
+  }
+  if (typeof handler === 'function') {
+    return handler(...args)
+  }
+  return undefined
+}
+
 watch(
   () => props.activeTab,
   (val) => {
@@ -47,12 +63,27 @@ watch(
 )
 
 watch(
+  () => props.tabs,
+  (tabs) => {
+    if (tabs.length && !tabs.some((t) => t.name === currentTab.value)) {
+      currentTab.value = tabs[0].name
+    }
+  },
+)
+
+watch(
   () => props.modelValue,
   (next) => {
     if (!next) return
+    const nextKeys = new Set(Object.keys(next))
+    Object.keys(sharedModel).forEach((key) => {
+      if (!nextKeys.has(key)) {
+        delete sharedModel[key]
+      }
+    })
     Object.keys(next).forEach((key) => {
       if (sharedModel[key] !== next[key]) {
-        sharedModel[key] = next[key]
+        sharedModel[key] = deepClone(next[key])
       }
     })
   },
@@ -77,21 +108,36 @@ function handleModelUpdate(next: Recordable) {
 }
 
 function getFieldsValue(applyTransform = true): Recordable {
-  const merged: Recordable = deepClone(sharedModel)
+  const allTabProps = new Set<string>()
+  for (const tab of props.tabs) {
+    for (const s of tab.schemas) {
+      allTabProps.add(s.prop)
+    }
+  }
+  const merged: Recordable = {}
+  for (const [k, v] of Object.entries(deepClone(sharedModel))) {
+    if (!allTabProps.has(k)) {
+      merged[k] = v
+    }
+  }
   for (const tab of props.tabs) {
     const inst = tabFormRefs.value[tab.name]
-    if (inst) {
-      Object.assign(merged, inst.getFieldsValue(applyTransform))
+    if (!inst) continue
+    const tabProps = new Set(tab.schemas.map((s) => s.prop))
+    const tabValues = inst.getFieldsValue(applyTransform)
+    for (const [k, v] of Object.entries(tabValues)) {
+      if (tabProps.has(k) || !allTabProps.has(k)) {
+        merged[k] = v
+      }
     }
   }
   return merged
 }
 
 function setFieldsValue(values: Recordable) {
-  Object.assign(sharedModel, deepClone(values))
-  for (const tab of props.tabs) {
-    tabFormRefs.value[tab.name]?.setFieldsValue(values)
-  }
+  Object.entries(values).forEach(([k, v]) => {
+    setByPath(sharedModel, k, deepClone(v))
+  })
   emit('update:modelValue', { ...sharedModel })
 }
 
@@ -150,7 +196,7 @@ async function handleSubmit() {
   submitting.value = true
   try {
     if (props.onSubmit) {
-      await props.onSubmit(values)
+      await invokeHook(props.onSubmit, values)
     } else {
       emit('submit', values)
     }

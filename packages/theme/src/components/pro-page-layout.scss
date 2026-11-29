@@ -18,6 +18,10 @@
       border: 1px solid var(--vebk-border-color);
       border-radius: var(--vebk-radius-base);
       box-shadow: var(--vebk-shadow-sm);
+
+      .vebk-pro-page-layout__tabs {
+        margin-bottom: calc(var(--vebk-spacing-lg) * -1);
+      }
     }
   }
 
@@ -26,10 +30,21 @@
   }
 
   @include e(breadcrumb-link) {
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
     cursor: pointer;
 
     &:hover {
       color: var(--vebk-color-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vebk-color-primary);
+      outline-offset: 2px;
+      border-radius: 2px;
     }
   }
 
@@ -90,7 +105,6 @@
 
   @include e(tabs) {
     margin-top: 12px;
-    margin-bottom: -16px;
 
     .el-tabs__header {
       margin-bottom: 0;

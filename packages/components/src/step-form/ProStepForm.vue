@@ -31,11 +31,29 @@ const { t } = useLocale()
 
 const currentStep = ref(props.current)
 const submitting = ref(false)
+const navigating = ref(false)
 const stepFormRefs = ref<Record<string, InstanceType<typeof ProForm> | null>>({})
 
 const sharedModel = reactive<Recordable>(
   deepClone(props.modelValue ?? props.initialValues ?? {}),
 )
+
+async function invokeHook(handler: unknown, ...args: any[]): Promise<any> {
+  if (Array.isArray(handler)) {
+    let last: any
+    for (const fn of handler) {
+      if (typeof fn === 'function') {
+        last = await fn(...args)
+        if (last === false) return false
+      }
+    }
+    return last
+  }
+  if (typeof handler === 'function') {
+    return handler(...args)
+  }
+  return undefined
+}
 
 watch(
   () => props.current,
@@ -47,12 +65,27 @@ watch(
 )
 
 watch(
+  () => props.steps.length,
+  (len) => {
+    if (len > 0 && currentStep.value >= len) {
+      currentStep.value = len - 1
+    }
+  },
+)
+
+watch(
   () => props.modelValue,
   (next) => {
     if (!next) return
+    const nextKeys = new Set(Object.keys(next))
+    Object.keys(sharedModel).forEach((key) => {
+      if (!nextKeys.has(key)) {
+        delete sharedModel[key]
+      }
+    })
     Object.keys(next).forEach((key) => {
       if (sharedModel[key] !== next[key]) {
-        sharedModel[key] = next[key]
+        sharedModel[key] = deepClone(next[key])
       }
     })
   },
@@ -72,11 +105,29 @@ function handleModelUpdate(next: Recordable) {
 }
 
 function getFieldsValue(applyTransform = true): Recordable {
-  const merged: Recordable = deepClone(sharedModel)
+  const allStepProps = new Set<string>()
+  for (const step of props.steps) {
+    for (const s of step.schemas) {
+      allStepProps.add(s.prop)
+    }
+  }
+  const merged: Recordable = {}
+  // Preserve undeclared passthrough keys from sharedModel
+  for (const [k, v] of Object.entries(deepClone(sharedModel))) {
+    if (!allStepProps.has(k)) {
+      merged[k] = v
+    }
+  }
   for (const step of props.steps) {
     const formInst = stepFormRefs.value[step.key]
-    if (formInst) {
-      Object.assign(merged, formInst.getFieldsValue(applyTransform))
+    if (!formInst) continue
+    const stepProps = new Set(step.schemas.map((s) => s.prop))
+    const stepValues = formInst.getFieldsValue(applyTransform)
+    for (const [k, v] of Object.entries(stepValues)) {
+      // Include keys declared by this step OR newly created by this step's transform
+      if (stepProps.has(k) || !allStepProps.has(k)) {
+        merged[k] = v
+      }
     }
   }
   return merged
@@ -91,25 +142,43 @@ async function validateStep(index: number): Promise<boolean> {
 }
 
 async function goTo(targetIndex: number): Promise<boolean> {
-  if (targetIndex < 0 || targetIndex >= props.steps.length || targetIndex === currentStep.value) {
+  if (
+    navigating.value ||
+    targetIndex < 0 ||
+    targetIndex >= props.steps.length ||
+    targetIndex === currentStep.value
+  ) {
     return false
   }
-  if (targetIndex > currentStep.value) {
-    const valid = await validateStep(currentStep.value)
-    if (!valid) return false
-  }
-  const prev = currentStep.value
-  if (props.onStepChange) {
-    const allowed = await props.onStepChange(targetIndex, prev, getFieldsValue(true))
-    if (allowed === false) return false
-  }
+  navigating.value = true
+  try {
+    if (targetIndex > currentStep.value) {
+      for (let i = currentStep.value; i < targetIndex; i++) {
+        const valid = await validateStep(i)
+        if (!valid) {
+          if (i !== currentStep.value) {
+            currentStep.value = i
+            emit('update:current', i)
+          }
+          return false
+        }
+      }
+    }
+    const prev = currentStep.value
+    if (props.onStepChange) {
+      const allowed = await invokeHook(props.onStepChange, targetIndex, prev, getFieldsValue(true))
+      if (allowed === false) return false
+    }
 
-  currentStep.value = targetIndex
-  emit('update:current', targetIndex)
-  if (!props.onStepChange) {
-    emit('step-change', targetIndex, prev)
+    currentStep.value = targetIndex
+    emit('update:current', targetIndex)
+    if (!props.onStepChange) {
+      emit('step-change', targetIndex, prev)
+    }
+    return true
+  } finally {
+    navigating.value = false
   }
-  return true
 }
 
 async function next(): Promise<boolean> {
@@ -121,7 +190,7 @@ async function prev(): Promise<boolean> {
 }
 
 async function submit(): Promise<boolean> {
-  if (submitting.value) return false
+  if (submitting.value || navigating.value) return false
   for (let i = 0; i < props.steps.length; i++) {
     const ok = await validateStep(i)
     if (!ok) {
@@ -135,7 +204,7 @@ async function submit(): Promise<boolean> {
   submitting.value = true
   try {
     if (props.onFinish) {
-      const res = await props.onFinish(values)
+      const res = await invokeHook(props.onFinish, values)
       if (res === false) return false
     } else {
       emit('finish', values)

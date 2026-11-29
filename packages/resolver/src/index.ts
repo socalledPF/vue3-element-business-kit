@@ -40,6 +40,42 @@ export const VEBK_COMPONENT_STYLE_MAP: Record<string, string> = {
   ProDrawer: 'pro-drawer',
 }
 
+export const VEBK_COMPONENT_STYLE_DEPS: Record<string, string[]> = {
+  'pro-form': ['pro-form-list', 'pro-select', 'pro-upload', 'pro-dict-tag'],
+  'pro-form-list': ['pro-select', 'pro-upload', 'pro-dict-tag'],
+  'pro-search': ['pro-select', 'pro-upload', 'pro-dict-tag'],
+  'pro-step-form': ['pro-form'],
+  'pro-dialog': ['pro-form'],
+  'pro-drawer': ['pro-form'],
+  'pro-import': ['pro-dialog'],
+  'pro-descriptions': ['pro-dict-tag'],
+  'pro-table': [
+    'pro-search',
+    'pro-filter-views',
+    'pro-action-bar',
+    'pro-dict-tag',
+    'pro-select',
+    'pro-upload',
+  ],
+}
+
+function collectStyleNames(rootStyle: string): string[] {
+  const visited = new Set<string>()
+  const queue = [rootStyle]
+  while (queue.length > 0) {
+    const current = queue.shift()!
+    if (visited.has(current)) continue
+    visited.add(current)
+    const deps = VEBK_COMPONENT_STYLE_DEPS[current]
+    if (deps) {
+      for (const dep of deps) {
+        if (!visited.has(dep)) queue.push(dep)
+      }
+    }
+  }
+  return Array.from(visited)
+}
+
 function getSideEffects(
   styleName: string,
   options: Required<Pick<VebkResolverOptions, 'importStyle' | 'packageName' | 'ssr'>>,
@@ -47,16 +83,17 @@ function getSideEffects(
   const { importStyle, packageName } = options
   if (!importStyle) return undefined
 
+  const styleNames = collectStyleNames(styleName)
   if (importStyle === 'sass') {
     return [
       `${packageName}/theme/src/base.scss`,
-      `${packageName}/theme/src/components/${styleName}.scss`,
+      ...styleNames.map((name) => `${packageName}/theme/src/components/${name}.scss`),
     ]
   }
 
   return [
     `${packageName}/theme/base.css`,
-    `${packageName}/theme/components/${styleName}.css`,
+    ...styleNames.map((name) => `${packageName}/theme/components/${name}.css`),
   ]
 }
 
@@ -118,20 +155,28 @@ export const VEBK_SCREEN_COMPONENTS = new Set([
   'ScreenRenderer',
 ])
 
+const VEBK_SCREEN_CHART_DEPENDENT = new Set(['ScreenChartCard', 'ScreenRenderer'])
+
 export function VebkScreenResolver(
-  options: Pick<VebkResolverOptions, 'importStyle' | 'packageName'> = {},
+  options: Pick<VebkResolverOptions, 'importStyle' | 'packageName'> & { chartsPackageName?: string } = {},
 ): ComponentResolver {
   const packageName = options.packageName ?? '@vebk/screen'
+  const chartsPackageName = options.chartsPackageName ?? '@vebk/charts'
   const importStyle = options.importStyle ?? 'css'
 
   return {
     type: 'component',
     resolve(componentName: string) {
       if (!VEBK_SCREEN_COMPONENTS.has(componentName)) return undefined
+      const sideEffects = importStyle
+        ? VEBK_SCREEN_CHART_DEPENDENT.has(componentName)
+          ? [`${chartsPackageName}/dist/index.css`, `${packageName}/dist/index.css`]
+          : [`${packageName}/dist/index.css`]
+        : undefined
       return {
         name: componentName,
         from: packageName,
-        sideEffects: importStyle ? [`${packageName}/dist/index.css`] : undefined,
+        sideEffects,
       }
     },
   }

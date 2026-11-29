@@ -187,4 +187,57 @@ describe('@vebk/charts', () => {
     expect(wrapper.find('.vebk-pro-chart__canvas').attributes('role')).toBe('img')
     wrapper.unmount()
   })
+
+  it('ProChart handles explicit dark export, array title aria-label, and ProStatCard default precision & edge sparklines', async () => {
+    const { mod, instance } = createMockECharts()
+    const chart = mount(ProChart, {
+      props: {
+        echarts: mod,
+        theme: 'dark',
+        autoDarkTheme: false,
+        option: { title: [{ text: '多标题图表' }], series: [{ type: 'line', data: [1, 2] }] },
+      },
+    })
+
+    await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(1))
+    expect(chart.find('.vebk-pro-chart__canvas').attributes('aria-label')).toBe('多标题图表')
+
+    // Explicit theme="dark" exports dark background even when html.dark is absent
+    ;(chart.vm as any).exportImage('dark.png')
+    expect(instance.getDataURL).toHaveBeenCalledWith(
+      expect.objectContaining({ backgroundColor: '#141414' }),
+    )
+
+    // Imperative setOption is preserved across theme rebuilds
+    ;(chart.vm as any).setOption({ series: [{ type: 'bar', data: [9, 8] }] }, false)
+    await chart.setProps({ theme: undefined })
+    await vi.waitFor(() => expect(mod.init).toHaveBeenCalledTimes(2))
+    expect(instance.setOption).toHaveBeenLastCalledWith(
+      { series: [{ type: 'bar', data: [9, 8] }] },
+      false,
+    )
+
+    // ProStatCard default precision is 2 for money/percent, 0 for number; handles NaN, negative, and >24 bars
+    const defaultMoney = mount(ProStatCard, {
+      props: {
+        title: '默认两位小数',
+        value: 1234.5,
+        valueType: 'money',
+        sparkline: [-10, Number.NaN, 5, 15, ...Array.from({ length: 28 }, (_, i) => i - 5)],
+        sparklineType: 'bar',
+      },
+    })
+    expect(defaultMoney.text()).toContain('¥1,234.50')
+    const rects = defaultMoney.findAll('.vebk-pro-stat-card__sparkline rect')
+    expect(rects).toHaveLength(31) // NaN filtered out
+    const lastRect = rects[rects.length - 1]
+    const rightEdge = Number(lastRect.attributes('x')) + Number(lastRect.attributes('width'))
+    expect(rightEdge).toBeLessThanOrEqual(120.05)
+
+    // Single-point bar sparkline renders cleanly
+    const singleBar = mount(ProStatCard, {
+      props: { title: '单点柱状', value: 42, sparkline: [10], sparklineType: 'bar' },
+    })
+    expect(singleBar.findAll('.vebk-pro-stat-card__sparkline rect')).toHaveLength(1)
+  })
 })

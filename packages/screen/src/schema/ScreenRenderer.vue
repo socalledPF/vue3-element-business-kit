@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useSlots } from 'vue'
 import { useNamespace } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import {
@@ -21,26 +21,51 @@ const props = withDefaults(defineProps<ScreenRendererProps>(), {
 })
 
 const ns = useNamespace('screen-renderer')
+const slots = useSlots()
 const containerRef = ref<InstanceType<typeof ScreenContainer>>()
 
 const layoutMode = computed(() => props.schema.layoutMode ?? 'grid')
 
+function componentAcceptsProp(comp: unknown, propName: string): boolean {
+  const def = comp as { props?: Record<string, unknown> | string[] } | undefined
+  if (!def?.props) return false
+  if (Array.isArray(def.props)) return def.props.includes(propName)
+  return Object.prototype.hasOwnProperty.call(def.props, propName)
+}
+
+function resolveNodeSlot(node: ScreenNodeSchema): string | null {
+  if (node.slot && slots[node.slot]) return node.slot
+  const widgetSlot = `widget-${node.id}`
+  if (slots[widgetSlot]) return widgetSlot
+  return null
+}
+
 function resolveNodeProps(node: ScreenNodeSchema): Recordable {
   const def = getScreenWidget(node.type)
+  const comp = def?.component
   const merged: Recordable = {
     ...(def?.meta.defaultProps ?? {}),
     ...(node.props ?? {}),
   }
-  if (node.title && merged.title === undefined) {
+  if (node.title && merged.title === undefined && componentAcceptsProp(comp, 'title')) {
     merged.title = node.title
   }
-  if (node.dataSourceKey && props.dataSources?.[node.dataSourceKey] && !merged.dataSource) {
+  if (
+    node.dataSourceKey &&
+    props.dataSources?.[node.dataSourceKey] &&
+    !merged.dataSource &&
+    (node.type === 'chart-card' || componentAcceptsProp(comp, 'dataSource'))
+  ) {
     merged.dataSource = props.dataSources[node.dataSourceKey]
   }
-  if (node.type === 'chart-card' && props.echarts && !merged.echarts) {
+  if (
+    props.echarts &&
+    !merged.echarts &&
+    (node.type === 'chart-card' || componentAcceptsProp(comp, 'echarts'))
+  ) {
     merged.echarts = props.echarts
   }
-  if (!merged.sourceId) {
+  if (!merged.sourceId && componentAcceptsProp(comp, 'sourceId')) {
     merged.sourceId = node.id
   }
   return merged
@@ -72,6 +97,16 @@ function shouldWrapPanel(node: ScreenNodeSchema): boolean {
   if (node.panel !== undefined) return node.panel
   return node.type === 'scroll-board' || node.type === 'rank-bar' || node.type === 'video-wall'
 }
+
+const layoutContainerProps = computed(() =>
+  layoutMode.value === 'canvas'
+    ? { class: ns.e('canvas') }
+    : {
+        columns: props.schema.gridColumns ?? 24,
+        gap: props.schema.gridGap ?? 14,
+        rowTemplate: props.schema.gridRowTemplate,
+      },
+)
 
 defineExpose({
   containerRef,
@@ -110,56 +145,21 @@ defineExpose({
         </template>
       </ScreenHeader>
 
-      <div v-if="layoutMode === 'canvas'" :class="ns.e('canvas')">
-        <div
-          v-for="node in props.schema.nodes"
-          :key="node.id"
-          :class="ns.e('item')"
-          :style="getCanvasItemStyle(node)"
-          :data-widget-id="node.id"
-          :data-widget-type="node.type"
-        >
-          <slot
-            v-if="node.slot || $slots[`widget-${node.id}`]"
-            :name="node.slot ?? `widget-${node.id}`"
-            :node="node"
-            :linkage="linkage"
-            :theme="theme"
-          />
-          <ScreenPanel v-else-if="shouldWrapPanel(node)" :title="node.title">
-            <component
-              :is="getScreenWidget(node.type)?.component"
-              v-if="getScreenWidget(node.type)"
-              v-bind="resolveNodeProps(node)"
-            />
-            <div v-else :class="ns.e('unknown')">未注册的大屏组件类型：{{ node.type }}</div>
-          </ScreenPanel>
-          <component
-            :is="getScreenWidget(node.type)?.component"
-            v-else-if="getScreenWidget(node.type)"
-            v-bind="resolveNodeProps(node)"
-          />
-          <div v-else :class="ns.e('unknown')">未注册的大屏组件类型：{{ node.type }}</div>
-        </div>
-      </div>
-
-      <ScreenGrid
-        v-else
-        :columns="props.schema.gridColumns ?? 24"
-        :gap="props.schema.gridGap ?? 14"
-        :row-template="props.schema.gridRowTemplate"
+      <component
+        :is="layoutMode === 'canvas' ? 'div' : ScreenGrid"
+        v-bind="layoutContainerProps"
       >
         <div
           v-for="node in props.schema.nodes"
           :key="node.id"
           :class="ns.e('item')"
-          :style="getGridItemStyle(node)"
+          :style="layoutMode === 'canvas' ? getCanvasItemStyle(node) : getGridItemStyle(node)"
           :data-widget-id="node.id"
           :data-widget-type="node.type"
         >
           <slot
-            v-if="node.slot || $slots[`widget-${node.id}`]"
-            :name="node.slot ?? `widget-${node.id}`"
+            v-if="resolveNodeSlot(node)"
+            :name="resolveNodeSlot(node)!"
             :node="node"
             :linkage="linkage"
             :theme="theme"
@@ -179,7 +179,7 @@ defineExpose({
           />
           <div v-else :class="ns.e('unknown')">未注册的大屏组件类型：{{ node.type }}</div>
         </div>
-      </ScreenGrid>
+      </component>
     </template>
 
     <template v-if="$slots.overlay" #overlay="slotScope">

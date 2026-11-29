@@ -171,6 +171,7 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
   })
 
   it('openProDialog and openProDrawer mount imperatively and resolve on close', async () => {
+    vi.useFakeTimers()
     const dialogPromise = openProDialog({
       title: '命令式弹窗',
       content: '确认执行操作',
@@ -188,9 +189,11 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     expect(confirmBtn).toBeTruthy()
     confirmBtn!.click()
     await nextTick()
+    await vi.advanceTimersByTimeAsync(400)
 
-    // Ensure promise resolves even if transition doesn't fire in happy-dom
-    expect(dialogPromise).toBeInstanceOf(Promise)
+    const dialogResult = await dialogPromise
+    expect(dialogResult).toMatchObject({ confirmed: true, data: 'done' })
+    expect(document.body.textContent).not.toContain('命令式弹窗')
 
     const drawerPromise = openProDrawer({
       title: '命令式抽屉',
@@ -199,7 +202,16 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     })
     await nextTick()
     expect(document.body.textContent).toContain('命令式抽屉')
-    expect(drawerPromise).toBeInstanceOf(Promise)
+    const cancelDrawerBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('取消'),
+    )
+    cancelDrawerBtn!.click()
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(400)
+    const drawerResult = await drawerPromise
+    expect(drawerResult.confirmed).toBe(false)
+    expect(document.body.textContent).not.toContain('命令式抽屉')
+    vi.useRealTimers()
 
     // Declarative ProDrawer form validation + confirm + cancel
     const onDrawerConfirm = vi.fn(async (values?: Record<string, any>) => values)
@@ -219,10 +231,10 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     expect(onDrawerConfirm).toHaveBeenCalledWith({ title: '工单A' })
     expect(drawerWrapper.emitted('update:modelValue')?.pop()).toEqual([false])
 
-    // useProDialog / useProDrawer hook capture inside component setup
+    // useProDialog / useProDrawer hook capture inside component setup + scope auto-cleanup
     let dialogHook!: ReturnType<typeof useProDialog>
     let drawerHook!: ReturnType<typeof useProDrawer>
-    mount({
+    const host = mount({
       setup() {
         dialogHook = useProDialog()
         drawerHook = useProDrawer()
@@ -231,6 +243,53 @@ describe('ProTable, ProDialog, and ProDrawer', () => {
     })
     expect(typeof dialogHook.open).toBe('function')
     expect(typeof drawerHook.open).toBe('function')
+    const leakedDialog = dialogHook.open({ title: '自动回收弹窗', appendToBody: false })
+    await nextTick()
+    expect(document.body.textContent).toContain('自动回收弹窗')
+    host.unmount()
+    const disposedRes = await leakedDialog
+    expect(disposedRes.confirmed).toBe(false)
+    expect(document.body.textContent).not.toContain('自动回收弹窗')
+  })
+
+  it('ProTable preserves unnamed action column after hideInTable, resets with a single request, and honors desensitize/selectedOnly export', async () => {
+    const request = vi.fn(async () => ({
+      list: [{ id: 1, name: '王五', phone: '13812348000' }],
+      total: 1,
+    }))
+    const customExport = vi.fn()
+
+    const wrapper = mount(ProTable, {
+      props: {
+        rowKey: 'id',
+        request,
+        exportable: true,
+        exportConfig: { customExport, selectedOnly: true },
+        columns: [
+          { prop: 'keyword', label: '关键字', search: true, hideInTable: true },
+          { prop: 'name', label: '姓名' },
+          { prop: 'phone', label: '手机号', desensitize: 'phone' },
+          {
+            label: '操作',
+            valueType: 'action',
+            actions: () => [{ key: 'view', label: '查看详情' }],
+          },
+        ],
+      },
+    })
+
+    await vi.waitFor(() => expect(wrapper.text()).toContain('王五'))
+    // Unnamed action column after hideInTable: true column must stay visible
+    expect(wrapper.text()).toContain('查看详情')
+
+    // Reset must fire exactly one request (not 2-3 concurrent requests)
+    request.mockClear()
+    await (wrapper.vm as any).reset()
+    expect(request).toHaveBeenCalledTimes(1)
+
+    // selectedOnly: true with empty selection must NOT silently export full page
+    await (wrapper.vm as any).exportData()
+    expect(customExport).not.toHaveBeenCalled()
   })
 
   it('ProTable virtual mode mounts ElTableV2 for large datasets', async () => {
