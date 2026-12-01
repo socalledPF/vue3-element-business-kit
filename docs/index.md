@@ -10,6 +10,9 @@ hero:
       text: 快速开始
       link: /guide/getting-started
     - theme: alt
+      text: 架构设计
+      link: /guide/architecture
+    - theme: alt
       text: 浏览组件
       link: /components/pro-table
 

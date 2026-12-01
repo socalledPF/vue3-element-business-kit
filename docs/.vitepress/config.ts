@@ -24,6 +24,7 @@ export default defineConfig({
           text: '开发指南',
           items: [
             { text: '快速开始', link: '/guide/getting-started' },
+            { text: '架构设计 (Architecture)', link: '/guide/architecture' },
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
             { text: '多品牌主题预设 (useTheme)', link: '/guide/theme-presets' },

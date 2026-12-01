@@ -40,3 +40,9 @@ app.mount('#app')
   }
 }
 ```
+
+## 延伸阅读
+
+- [架构设计 (Architecture)](/guide/architecture)：深入了解 Monorepo 分层、跨包上下文穿透、按需样式闭包、构建体积预算与安全防线
+- [按需引入 (Resolver)](/guide/on-demand)：配合 `unplugin-vue-components` 自动按需导入组件与样式
+- [业务工具集 (`@vebk/ui/utils`)](/guide/utils)：树结构、国标表单校验器、安全文件下载与 `BigInt` 财务计算工具
