@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElButton, ElCard, ElMessage } from 'element-plus'
+import type { FormItemRule } from 'element-plus'
 import { Edit, Plus, View } from '@element-plus/icons-vue'
 import { useProDialog } from '@vebk/ui'
+import { createBusinessValidators, moneyToChinese } from '@vebk/ui/utils'
 import type {
   ProDescriptionItem,
   ProFormSchema,
@@ -58,6 +60,8 @@ function handleTabChange(next: string) {
   }
 }
 
+const v = createBusinessValidators({ trigger: 'blur' })
+
 const orderFormSchemas: ProFormSchema[] = [
   {
     prop: 'customerId',
@@ -101,6 +105,8 @@ const orderFormSchemas: ProFormSchema[] = [
     label: '合同金额',
     valueType: 'number',
     defaultValue: 96000,
+    // Cast bridges published @vebk/ui@1.1.0 BusinessFormRule variance (fixed in source for 1.1.1)
+    rules: [v.moneyRange({ required: true, min: 1000, max: 100_000_000 }) as FormItemRule],
     fieldProps: { min: 1000, step: 5000 },
   },
   { prop: 'remark', label: '交付备注', valueType: 'textarea' },
@@ -208,6 +214,11 @@ const orderDetailItems: ProDescriptionItem<OrderRecord>[] = [
   { prop: 'region', label: '部署区域', valueType: 'dict', dictType: 'cloud_region' },
   { prop: 'status', label: '履约状态', valueType: 'dict', dictType: 'order_status', dictMode: 'dot' },
   { prop: 'amount', label: '合同金额', valueType: 'money' },
+  {
+    prop: 'amountChinese',
+    label: '金额大写',
+    formatter: (_val, row) => moneyToChinese(row.amount, '-'),
+  },
   { prop: 'paidRate', label: '回款进度', valueType: 'percent' },
   { prop: 'owner', label: '客户经理' },
   { prop: 'createdAt', label: '下单时间', valueType: 'datetime' },

@@ -10,6 +10,9 @@ hero:
       text: 快速开始
       link: /guide/getting-started
     - theme: alt
+      text: 在线体验 Demo
+      link: https://socalledpf.github.io/vue3-element-business-kit/demo/
+    - theme: alt
       text: 架构设计
       link: /guide/architecture
     - theme: alt

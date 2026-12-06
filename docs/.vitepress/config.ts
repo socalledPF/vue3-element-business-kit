@@ -8,6 +8,7 @@ const rootDir = resolve(docsDir, '..')
 const examplesDir = resolve(docsDir, 'examples')
 
 export default defineConfig({
+  base: process.env.DOCS_BASE || '/',
   lang: 'zh-CN',
   title: '@vebk/ui',
   description: '基于 Vue 3 + Element Plus 的企业级前端业务组件库',
@@ -17,6 +18,10 @@ export default defineConfig({
       { text: '组件', link: '/components/pro-table' },
       { text: 'Hooks', link: '/hooks/overview' },
       { text: '路线图', link: '/guide/roadmap' },
+      { text: '在线体验 Demo', link: 'https://socalledpf.github.io/vue3-element-business-kit/demo/' },
+    ],
+    socialLinks: [
+      { icon: 'github', link: 'https://github.com/socalledPF/vue3-element-business-kit' },
     ],
     sidebar: {
       '/guide/': [
@@ -24,6 +29,7 @@ export default defineConfig({
           text: '开发指南',
           items: [
             { text: '快速开始', link: '/guide/getting-started' },
+            { text: 'Quick Start (EN)', link: '/guide/getting-started-en' },
             { text: '架构设计 (Architecture)', link: '/guide/architecture' },
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },

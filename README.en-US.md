@@ -1,0 +1,112 @@
+# vue3-element-business-kit (`@vebk/*`)
+
+<p align="center">
+  <a href="./README.md">简体中文</a> | <strong>English</strong>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@vebk/ui"><img src="https://img.shields.io/npm/v/@vebk/ui?label=%40vebk%2Fui&color=4f46e5" alt="@vebk/ui version" /></a>
+  <a href="https://www.npmjs.com/package/@vebk/charts"><img src="https://img.shields.io/npm/v/@vebk/charts?label=%40vebk%2Fcharts&color=0f9d58" alt="@vebk/charts version" /></a>
+  <a href="https://www.npmjs.com/package/@vebk/screen"><img src="https://img.shields.io/npm/v/@vebk/screen?label=%40vebk%2Fscreen&color=0284c7" alt="@vebk/screen version" /></a>
+  <a href="https://github.com/socalledPF/vue3-element-business-kit/actions/workflows/ci.yml"><img src="https://github.com/socalledPF/vue3-element-business-kit/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+</p>
+
+An open-source enterprise **Vue 3 + TypeScript + Element Plus** business component, dashboard analytics, and 7x24 big-screen visualization ecosystem — engineered with zero heavy-dependency core bloat, container-width responsiveness, strict API contract tests, and AI-Native artifacts (`llms.txt`, `component-schema.json`, Agent Skills).
+
+- **Live Documentation**: https://socalledpf.github.io/vue3-element-business-kit/
+- **Live Admin Demo (CloudPulse Console)**: https://socalledpf.github.io/vue3-element-business-kit/demo/
+- **English Quick Start**: [docs/guide/getting-started-en.md](./docs/guide/getting-started-en.md)
+- **Architecture & Roadmap**: [Architecture Guide](./docs/guide/architecture.md) | [Roadmap](./ROADMAP.md)
+
+---
+
+## Published Packages
+
+| Package | Purpose | Highlights |
+| --- | --- | --- |
+| **`@vebk/ui`** | Core enterprise mid-office suite | 18 `Pro*` components (`ProTable`, `ProForm`, `ProSearch`, `ProSelect`, `ProImport`, `ProStepForm`, `ProTabForm`, `ProPageLayout`, `ProSplitLayout`, `ProDialog`, `ProDrawer`, etc.), 10 headless hook families, `v-permission`, tree-shakeable `@vebk/ui/utils` subpath, `VebkResolver`, Volar types, and `llms.txt` |
+| **`@vebk/charts`** | Optional analytics & KPI widgets | `ProStatCard` (zero-dep SVG sparklines) + `ProChart` (auto-resize & dark-mode syncing ECharts wrapper with optional `echarts` peerDependency) + `VebkChartsResolver` |
+| **`@vebk/screen`** | Enterprise 7x24 big-screen SDK | 12 `Screen*` components, 3-layer stage (`#backdrop` / `#stage` / `#overlay` preventing GIS/3D scale offset), 4 realtime/scale/linkage/theme hooks, `ScreenRenderer` Schema JSON engine + `VebkScreenResolver` |
+
+---
+
+## Quick Install
+
+```bash
+pnpm add @vebk/ui element-plus @element-plus/icons-vue
+
+# Optional analytics & big-screen suites
+pnpm add @vebk/charts @vebk/screen echarts
+```
+
+### On-Demand Auto Import (Recommended)
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [
+    vue(),
+    Components({
+      resolvers: [
+        ElementPlusResolver({ importStyle: false }),
+        VebkResolver({ importStyle: 'css' }),
+        VebkChartsResolver({ importStyle: 'css' }),
+        VebkScreenResolver({ importStyle: 'css' }),
+      ],
+    }),
+  ],
+})
+```
+
+### Tree-Shakeable Business Utilities (`@vebk/ui/utils`)
+
+```ts
+import {
+  listToTree,
+  createBusinessValidators,
+  parseContentDisposition,
+  downloadBlob,
+  safeSum,
+  moneyToChinese,
+  createStorage,
+  parseQuery,
+  stringifyQuery,
+} from '@vebk/ui/utils'
+```
+
+---
+
+## Local Monorepo Commands
+
+```bash
+pnpm install
+pnpm dev              # Local Playground (http://localhost:5174)
+pnpm docs:dev         # VitePress Docs (http://localhost:5175)
+pnpm typecheck        # TypeScript strict check
+pnpm lint             # ESLint 9
+pnpm lint:style       # Stylelint (SCSS + Vue SFC)
+pnpm test:coverage    # Vitest suite (85%+ coverage gate)
+pnpm build            # Build @vebk/ui, @vebk/charts, @vebk/screen + gzip budgets
+pnpm test:e2e         # Playwright 5-viewport visual & CRUD regression
+
+# Standalone real-npm consumer demo (CloudPulse Console, http://localhost:5180)
+pnpm --dir examples/admin-demo install
+pnpm --dir examples/admin-demo dev
+```
+
+---
+
+## Governance & Community
+
+- **Contributing Guide**: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Code of Conduct**: [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md)
+- **Security Policy**: [SECURITY.md](./SECURITY.md)
+- **Changelog & Roadmap**: [CHANGELOG.md](./CHANGELOG.md) | [ROADMAP.md](./ROADMAP.md)
+- **License**: [MIT](./LICENSE)

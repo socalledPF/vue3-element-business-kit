@@ -5,6 +5,7 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
 
 export default defineConfig({
+  base: process.env.DEMO_BASE || './',
   plugins: [
     vue(),
     Components({

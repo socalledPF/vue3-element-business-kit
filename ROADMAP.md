@@ -1,95 +1,125 @@
-# `@vebk/ui` Iteration Roadmap
+# `@vebk/*` Open-Source Ecosystem Roadmap
 
-`@vebk/ui` 是面向企业内部多条中后台业务线的 **Vue 3 + TypeScript + Element Plus** 标准化前端业务组件库，目标是在保障稳定演进与低迁移成本的前提下，持续降低跨团队中后台研发样板代码，并建设工程化与 AI-Native 协同提效底座。
+`@vebk/ui`（以及官方扩展套件 `@vebk/charts`、`@vebk/screen`）定位为**开源企业级 Vue 3 + Element Plus 中后台与大屏可视化业务组件生态**，致力于以「10 秒在线可体验 → 1 分钟脚手架跑通 → 生产零风险接入 → AI-Native 协同提效」为演进主线，帮助团队消除中后台与数据大屏研发中的重复样板代码。
+
+> 架构分层、跨包上下文穿透、BFS 样式解析与构建预算细节请参考 [docs/guide/architecture.md](./docs/guide/architecture.md)。
 
 ---
 
 ## 核心治理与架构原则
 
-1. **重依赖隔离原则（保持主包轻量）**
-   - `@vebk/ui` 核心主包严禁直接耦合 `echarts`、`xlsx` / `exceljs` 等重型第三方库。
-   - 经营看板图表独立发布为可选子包 **`@vebk/charts`**（`echarts` 作为 `peerDependencies`）；表格导出与批量导入采用可插拔适配器接口，按需接入。
+1. **重依赖隔离原则（保持核心包轻量）**
+   - `@vebk/ui` 核心主包严禁直接耦合 `echarts`、`xlsx` / `exceljs`、GIS 地图或流媒体播放器等重型第三方库。
+   - 经营看板图表独立为可选包 **`@vebk/charts`**，企业大屏独立为可选包 **`@vebk/screen`**；表格导入导出与大屏地图/视频能力均通过标准化适配器接口按需接入。
 2. **容器级响应式设计标准**
-   - 面向嵌入侧边栏、左树右表、弹窗与抽屉的真实中后台布局，复合布局组件（如 `ProSearch`、`ProPageLayout`、`ProChart`）优先采用基于 `ResizeObserver` + CSS Grid 的**容器宽度响应式**，而非单一视口 `@media` 断点。
-3. **分层质量防线**
-   - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数与组件契约，目标核心覆盖率 ≥ 80%。
-   - 真实浏览器回归（Playwright）覆盖 `390px` / `640px` / `1024px` / `1440px` 四档容器尺寸、亮/暗双主题与关键交互链路，弥补 `happy-dom` 布局验证盲区。
-   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test`、多产物构建与体积预算。
+   - 面向嵌入可折叠侧边栏、左树右表、抽屉与弹窗的真实中后台布局，复合布局组件（`ProSearch`、`ProPageLayout`、`ProChart`、`ProTable` 虚拟滚动）统一基于 `ResizeObserver` + CSS Grid 适配**实际容器宽度**，而非单一视口 `@media` 断点。
+3. **五层分层质量防线**
+   - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数与公开 API 契约，核心包覆盖率强门禁 **≥ 85%**（当前实测 `86.97%`，`81/81` 用例全绿，`packages/utils` 覆盖率 `92.73%`）。
+   - 真实浏览器回归（Playwright）固定覆盖 `390px` / `640px` / `720px` / `1024px` / `1440px` **五档容器宽度**、亮/暗双主题、A11y 键盘导航与大屏关键交互链路。
+   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test:coverage`、`bench`、Element Plus 兼容矩阵与 9 项 gzip 体积预算门禁。
 4. **语义化版本与低迁移成本**
-   - `v0.2–v0.4` 期间如涉及次版本 API 调整，必须同步给出迁移说明与兼容降级期。
-   - 自 `v1.0.0 GA` 起严格遵循 SemVer，任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套 Codemod 迁移脚本。
+   - 自 `v1.0.0 GA` 起严格遵循 SemVer，通过 `tests/api-contract.spec.ts` 锁定全量公开导出契约与版本号一致性。
+   - 任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套迁移指南与 Codemod 脚本。
 5. **业务工具克制边界原则（拒绝通用工具库膨胀）**
-   - 工具层仅沉淀**与中后台业务组件强协同、零第三方重依赖**的高频场景能力（树结构、表单校验器工厂、文件下载、财务精度与安全存储/查询同步），并通过 `@vebk/ui/utils` 独立子路径提供细粒度 Tree-Shaking（按需可独立发布纯 TS 包 `@vebk/utils`）。
-   - 严禁重复造通用轮子：集合/函数工具交给 `es-toolkit` / `lodash-es`，复杂日期与时区交给 `dayjs`，HTTP 拦截器/鉴权交给业务脚手架，国密/对称加密交给独立安全 SDK。
+   - `@vebk/ui/utils` 仅沉淀**与中后台组件强协同、零第三方重依赖**的高频业务工具（树结构、国标表单校验器、安全文件下载、`BigInt` 财务精度、命名空间 TTL 存储与 URL 查询同步），严格控制子路径 gzip 体积（`≤ 10 kB`）。
+   - 通用集合/函数工具交给 `es-toolkit` / `lodash-es`，复杂日期与时区交给 `dayjs`，HTTP 拦截器/鉴权交给业务脚手架，国密/对称加密交给独立安全 SDK。
+6. **开源多包克制与独立演进原则**
+   - 依托 Changesets 独立版本治理，**核心社区主轨**与**大屏垂直副轨**并行推进、互不阻塞发版。
+   - `@vebk/ui/utils` 保持子路径克制策略（仅当社区出现明确非 Vue 跨框架需求时再独立拆包发布 `@vebk/utils`）；新生态按需独立发布为 `create-vebk`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`，严禁对核心三包产生任何反向依赖或体积膨胀。
 
 ---
 
-## 演进路线总览 (`v0.1.0` → `v1.1.0`)
+## 双轨演进全景图
 
-| 阶段 | 状态 | 阶段主题 | 核心能力与工程交付 | 退出验收标准 (Exit Criteria) |
+```text
+已交付基线 (v0.1 -> v1.1，已发布 npm)
+  @vebk/ui@1.1.0 | @vebk/charts@1.0.0 | @vebk/screen@1.0.1 | CloudPulse Demo | 架构设计文档
+       │
+       ├──▶ [主轨：开源社区与中后台核心演进]
+       │      v1.2.0 在线门户与社区治理 ──▶ v1.3.0 create-vebk + @vebk/mcp + Playground
+       │                                      ──▶ v1.4.0 Nuxt 3 SSR + 微前端兼容矩阵
+       │                                      ──▶ v1.5.0 ProTimeline / ProDiff / 表格与上传深化
+       │
+       └──▶ [独立副轨：@vebk/screen 垂直生态]
+              Phase 2 IOC 引擎适配器 (@vebk/screen-geo & @vebk/screen-video)
+                 ──▶ Phase 3 可视化低代码编排器 (@vebk/screen-designer)
+```
+
+---
+
+## 主轨里程碑规划：`v1.2.0` → `v1.5.0`（核心与开源社区生态）
+
+| 阶段 | 状态 | 阶段主题 | 核心交付范围 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
-| **`v0.1.0`** | ✅ 已完成 | 工程基线与 CRUD 基础套件 | 10 个核心 `Pro*` 组件、8 个无头 Hooks、`v-permission`、容器响应式 `ProSearch`、ESM/CJS/UMD/CSS/`.d.ts`/Volar 构建、`VebkResolver`、Vitest 27 用例、VitePress 交互文档与 Playground | 全链路构建与校验通过 |
-| **`v0.2.0`** | ✅ 已完成 | 质量防线 + 表格/表单核心深化 | Playwright 五档视口 E2E 回归、80%+ 覆盖率与 gzip 体积预算门禁；`ProTable` 行内编辑/树表与展开子表/CSV 与可插拔导出/跨页多选与汇总行；`ProFormList`、字段级权限脱敏与 `useFormDraft` | 核心包覆盖率 81.31% ≥ 80%；Playwright 真实浏览器 7/7 通过；体积预算全绿 |
-| **`v0.3.0`** | ✅ 已完成 | 高频通用控件 + 标准页面框架 | `ProSelect`（远程搜索分页/跨页回显/虚拟滚动）、`ProPageLayout` / `ProSplitLayout`、`ProFilterViews`（预设与本地持久化视图 + `ProTable` 集成）、`ProStepForm` / `ProTabForm`（跨页汇总校验角标）、`ProImport`（三步批量导入向导 + RFC-4180 CSV 解析器）及私有源发版指南 | 38/38 单测通过（80.59% ≥ 80%）；Playwright 8/8 通过；主包 gzip 38.82 kB、CSS 3.37 kB |
-| **`v0.4.0`** | ✅ 已完成 | 经营看板 + 品牌主题 + AI-Native | 独立子包 `@vebk/charts`（`ProStatCard` 零依赖 SVG 迷你图、`ProChart` ECharts 暗黑/容器自适应容器 + `VebkChartsResolver`）、`ProTable` 万级虚拟滚动 (`ElTableV2`)；多品牌 Design Token 主题预设 (`useTheme`/`applyTheme`/`VEBK_THEME_PRESETS`)；构建期自动生成 `llms.txt`、`component-schema.json` 与 `skills/vebk-ui/SKILL.md` | 44/44 单测通过（81.93% ≥ 80%）；Playwright 9/9 通过；`@vebk/ui` 零耦合 `echarts`（UMD 40.52 kB），`@vebk/charts` 仅 7.83 kB gzip |
-| **`v1.0.0 GA`** | ✅ 已完成 | 稳定契约 + 生产发布就绪 | 全量公开 API 契约冻结测试 (`tests/api-contract.spec.ts`)、全包升级至 `1.0.0` 并统一 `@vebk/charts` 插件契约、修复 Vue 3 `onXxx` + `emit` 潜在双触发与 Element Plus `2.14` `ElLink` 兼容、全量组件 A11y 键盘/WAI-ARIA 增强、覆盖率门禁提至 `85%`、性能基准 (`pnpm bench`)、CI Element Plus `2.8.8/2.9.5/latest` 兼容矩阵、`v0.x → v1.0` 迁移指南 + 零依赖 Codemod (`pnpm codemod:v1`) 与 `CHANGELOG.md` | 50/50 单测通过（**86.70% ≥ 85%**）；Playwright **10/10**（含 A11y 键盘回归）；5/5 性能基准全绿；试点验收清单就绪 |
-| **`@vebk/screen` Phase 1 MVP** | ✅ 已完成 | 企业级大屏可视化双轨套件 | 独立可选扩展包 `@vebk/screen`：4 大无头运行时（`useScreenScale` 双模缩放与反缩放坐标、`useScreenData` 轮询/WS/SSE/断网保底/演示态、`useScreenLinkage` 跨卡下钻、`useScreenTheme` 3 套主题）、11 个高频大屏组件（含 `ScreenMapStage` / `ScreenVideoWall` 零重依赖 IOC 适配协议）、`ScreenRenderer` Schema JSON 引擎 + 注册表、`VebkScreenResolver`、`skills/vebk-screen/SKILL.md` 及 BI/运维/IOC 三场景样板间 | 56/56 单测通过（**87.69% ≥ 85%**）；Playwright **11/11**；`@vebk/screen` gzip `19.71 kB / 25 kB`、CSS `2.84 kB / 6 kB`；`@vebk/ui` 零膨胀 |
-| **`v1.1.0`** | ✅ 已完成 | 高频中后台业务工具集 (`@vebk/ui/utils`) | 树结构工具 (`tree`)、Element Plus 业务校验器工厂 (`validators`)、文件下载与响应头解析 (`file`)、财务精准计算与展示格式化 (`finance` + `ProTable` 汇总防浮点漂移)、命名空间安全存储与筛选 URL 同步 (`storage` / `query`)，并新增 `@vebk/ui/utils` 独立 Tree-Shakeable 子路径导出 | 81/81 单测通过（全库 **86.97%**、`utils` **92.73% ≥ 90%**）；`@vebk/ui/es/utils/index.mjs` gzip **6.92 kB / 10 kB**、全量包 **58.28 kB / 60 kB**；`api-contract`、`llms.txt` 与文档完备 |
+| **`v1.2.0`** | ✅ 已完成 | 在线门户与开源社区治理闭环 | GitHub Pages 自动部署（VitePress 文档站 `/` + `/llms.txt` + CloudPulse 在线 Demo `/demo/`）；社区治理文件（`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`）；双语 `README.md` + `README.en-US.md` + 英文快速入门页 + npm/CI/License 徽章；外部消费者 Demo 升级至 `@vebk/ui@1.1.0` 并接入 CI 回归（同时修复 `BusinessFormRule` 与 `FormItemRule` 类型兼容） | Pages 子路径文档与 Demo 构建零报错；三份 Workflow YAML 解析通过；81/81 单测与 Edge 8 场景回归全绿 |
+| **`v1.3.0`** | 🎯 下一里程碑 | 极速上手脚手架与 AI-Native 2.0 | 独立发布 **`create-vebk`**（基于 CloudPulse 沉淀的交互式 CLI，支持按需勾选 RBAC / `@vebk/charts` / `@vebk/screen` / i18n）；独立发布 **`@vebk/mcp`**（本地 MCP Server，基于 `component-schema.json` 与 `llms.txt` 供 Cursor / Claude Code / Antigravity 直连检索组件契约与生成规范页面）；在线 SFC Playground 沙箱 | `pnpm create vebk` 生成项目在 Windows/macOS/Linux 上 `typecheck` + `build` 全绿；`@vebk/mcp` 协议测试与主流 AI IDE 实测通过；Playground 支持链接分享 |
+| **`v1.4.0`** | 📋 规划中 | 企业运行时生态兼容矩阵 | **Nuxt 3 SSR** 零水合报错适配（排查 `window`/`document`/`ResizeObserver`/Teleport 水合边界并新增 Nuxt SSR CI 冒烟）；**微前端（`qiankun` / `Wujie`）** 样式隔离、CSS Variables 穿透与命令式 `useProDialog`/`useProDrawer` 挂载容器适配；视觉回归快照防线 | Nuxt 3 SSR 冒烟项目零 Hydration Warning；qiankun / Wujie 沙箱内浮层与主题无样式泄漏；CI 兼容矩阵全绿 |
+| **`v1.5.0`** | 📋 规划中 | 中后台高频业务组件深化 | 新增审批与协作流组件 **`ProTimeline`**（操作日志/审批时间轴）与 **`ProDiff`**（结构化数据差异对比）；`ProTable` 新增列宽拖拽持久化与联动 `@vebk/ui/utils` 的 `syncUrl` 查询态同步；`ProUpload` 增强大文件分片/断点续传适配器协议与前端图片压缩钩子 | 核心覆盖率保持 **≥ 85%**；`@vebk/ui` 全量 gzip 严守体积预算；Playwright 覆盖新增交互与 A11y 键盘回归 |
 
 ---
 
-## `v0.2.0` 细粒度任务拆解（已完成）
+## 独立副轨规划：`@vebk/screen` 垂直生态（Phase 2 → Phase 3）
 
-### Epic A：分层质量防线与构建预算
-- [x] 引入 Playwright 测试工程 (`e2e/`)，覆盖 `ProSearch` 五档容器宽度响应式、`ProTable` 卡片对齐与行内编辑/展开/汇总及暗黑主题真实浏览器验证
-- [x] 在 `vitest.config.ts` 启用核心包覆盖率门槛（Statements / Lines ≥ 80%，当前 81.34%）
-- [x] 在 `internal/build` 新增产物体积统计与 gzip 预算阈值告警
-- [x] 激活 `.github/workflows/ci.yml` 中的 Playwright 真实浏览器回归 Job
-
-### Epic B：`ProTable` 复杂业务表格深化
-- [x] **行内编辑 (`editable`)**：支持单行/多行编辑切换，复用 `ProFormField` 控件与校验规则，支持 `onSave` 异步保存 loading 锁及自动切换保存/取消操作栏
-- [x] **树形与展开子表**：完整透传树表懒加载配置并提供 `#expand` 子表语义化插槽
-- [x] **跨页多选与汇总行**：基于 `rowKey` 持久化跨页选择状态 (`reserveSelection`) 并支持列级 `summary: 'sum' | 'avg' | 'count'` 智能汇总行
-- [x] **可插拔导出**：工具栏新增导出入口，内置 UTF-8 BOM CSV 导出并支持接入服务端异步导出或外部 Excel 适配器
-
-### Epic C：`ProForm` 复杂录入深化
-- [x] **`ProFormList` 动态数组子表单**：支持新增、复制、删除、上下排序、最小/最大条数约束与行内嵌套校验，并接入 `@vebk/ui` / `VebkResolver` / Volar
-- [x] **字段级权限与只读脱敏**：`ProFormSchema` 增加 `permission` 字段自动联动 `usePermission()`，只读预览支持敏感字段脱敏展示与明文切换
-- [x] **`useFormDraft` 草稿暂存 Hook**：自动防抖持久化未提交表单至 `localStorage` / `sessionStorage`，提供草稿恢复提示栏与提交后自动清理能力
+| 阶段 | 状态 | 目标包与定位 | 核心交付范围 | 退出验收标准 (Exit Criteria) |
+| --- | --- | --- | --- | --- |
+| **Phase 2** | 📋 规划中 | **`@vebk/screen-geo`** & **`@vebk/screen-video`**（IOC 垂直引擎适配器包） | 实现 `@vebk/screen` 的 `ScreenStageAdapter`（ECharts Geo / MapLibre / 高德地图开箱适配器，支持反缩放坐标拾取）与 `ScreenVideoAdapter`（HLS.js / flv.js / WebRTC 断流重连封装），重型引擎严格列为各自 `peerDependencies` | `@vebk/screen` 核心包体积零增长；适配器具备离线 Mock/回退能力与单元测试 |
+| **Phase 3** | 🔭 远期孵化 | **`@vebk/screen-designer`**（可视化低代码编排器） | 直接消费 Phase 1 既有 `ScreenSchema` 与 `registerScreenWidget()` 注册表元数据，提供画布拖拽/栅格对齐、图层管理、属性面板、主题实时预览与 Schema JSON 导入导出，运行时完全复用 `ScreenRenderer` | 导出的 JSON 零改动可被 `ScreenRenderer` 还原渲染；宿主自定义注册组件实时出现在物料栏 |
 
 ---
 
-## `v1.1.0` 细粒度任务拆解：高频中后台业务工具集（✅ 已完成）
+## `v1.2.0` 细粒度任务拆解（✅ 已完成：在线门户与社区治理闭环）
 
-定位为**与 `@vebk/ui` 组件天然协同、零第三方重依赖的企业中后台工具集**，已通过 `@vebk/ui/utils` 子路径按需导出（`"sideEffects": false`，gzip `6.92 kB / 10 kB`），如有跨框架或非 Vue 项目复用需求，可顺滑将内部 `packages/utils` 开放发布为独立纯 TS 包 **`@vebk/utils`**。
+### Epic A：GitHub Pages 门户自动化部署
+- [x] 新增 `.github/workflows/deploy-pages.yml`：先运行 `pnpm build` 生成 `llms.txt`，再构建 VitePress 文档站至根路径 `/`、构建 `examples/admin-demo`（配置子路径 `base`）并合入 `/demo/` 子目录，通过 `actions/deploy-pages@v4` 自动部署
+- [x] 在文档站首页（`docs/index.md`）与顶部导航增加「在线体验 Demo」直达入口，核验 Hash 路由与静态资源在 GitHub Pages 子路径下零 404
 
-### 已交付模块
-- [x] **树结构工具 (`tree`)**：`listToTree`、`treeToList`、`filterTree`、`findTreePath`、`mapTree`（可自定义 `id`/`parentId`/`children` 字段），服务组织架构树、权限菜单树、`ProSplitLayout` 左树、`ProTable` 树表与级联选择
-- [x] **业务校验器工厂 (`validators`)**：手机号、18 位身份证（含校验位算法）、统一社会信用代码、银行卡（Luhn 校验）、邮箱、金额区间、密码强度，直接生成兼容 Element Plus 的 `FormItemRule` 供 `ProForm` / `ProStepForm` / `ProTable` 行内编辑复用
-- [x] **文件与下载工具 (`file`)**：`downloadBlob`、`downloadByUrl`、`parseContentDisposition`（从服务端导出响应头安全解析文件名）、`formatFileSize`，补齐 `ProTable` 异步导出与 `ProUpload` 文件展示闭环
-- [x] **财务精度与展示格式化 (`finance`)**：`safeAdd` / `safeSub` / `safeMul` / `safeDiv` / `safeSum`（`BigInt` 缩放防浮点漂移，已反哺 `ProTable` 金额汇总行）、`formatDuration`、`formatRelativeTime`、`moneyToChinese`（人民币财务大写）
-- [x] **命名空间存储与 URL 筛选同步 (`storage` / `query`)**：带前缀、TTL 过期与隐私模式安全降级的 `createStorage`，以及列表筛选条件与 URL query 互转（`parseQuery` / `stringifyQuery`）
-- [x] **工程化与契约**：在 `internal/build` 与 `packages/ui/package.json` 暴露 `@vebk/ui/utils` 独立子路径与类型声明，补齐 `92.73%` 单元测试覆盖率、`api-contract` 契约锁定、AI `llms.txt` / `component-schema.json` 摘要及 VitePress 工具文档页 (`docs/guide/utils.md`)
+### Epic B：开源社区治理与双语门面
+- [x] 新增根级治理文件：`LICENSE`（MIT）、`CONTRIBUTING.md`（本地 Monorepo 启动、分支/Commit 规范、Changeset 发版、测试与体积预算门禁说明）、`CODE_OF_CONDUCT.md` 与 `SECURITY.md`（安全基线与漏洞响应通道）
+- [x] 新增英文 `README.en-US.md` 及中英文互跳导航；在 `README.md` 顶部补充三包 npm 版本、CI 状态、MIT License 与在线文档/Demo 直达徽章
+- [x] 在 VitePress 文档站新增英文快速入门页（`docs/guide/getting-started-en.md`），降低海外开发者与跨国团队接入成本
 
-### 明确不纳入范围（边界约束）
-- 通用集合/函数工具（`debounce`、`throttle`、`groupBy`、`uniqBy`、`omit`、`pick` 等）→ 建议宿主直接使用 `es-toolkit` 或 `lodash-es`
-- 完整日期与时区计算（农历、跨月加减、时区转换）→ 建议宿主使用 `dayjs`
-- 网络请求/Axios 拦截器与登录态封装 → 属于公司网关与业务脚手架层，不耦合进组件库
+### Epic C：外部消费验证闭环升级
+- [x] 将 `examples/admin-demo` 升级至线上 `@vebk/ui@1.1.0`，并在工作台/成员/订单页实战接入 `@vebk/ui/utils`（`safeSum`、`createBusinessValidators`、`moneyToChinese`），同步修复 `BusinessFormRule` 与 Element Plus `FormItemRule` 逆变类型兼容
+- [x] 在 `.github/workflows/ci.yml` 中新增 `admin-demo` 外部消费者构建与类型检查门禁，防止发布后依赖或类型声明出现外部消费回归
+
+---
+
+## 开源多包发布矩阵
+
+| 包名 / 子路径 | 当前状态 | 职责边界 | 重依赖约束 |
+| --- | --- | --- | --- |
+| **`@vebk/ui`**（含 `./utils`、`./resolver`） | ✅ 已发布 `1.1.0` | 核心中后台 18 组件、10 无头 Hooks、5 大业务工具子路径与按需解析器 | 严禁耦合 `echarts` / `xlsx` / GIS / 视频 SDK |
+| **`@vebk/charts`** | ✅ 已发布 `1.0.0` | 经营看板组件（`ProStatCard` / `ProChart`） | `echarts` 为可选 `peerDependencies` |
+| **`@vebk/screen`** | ✅ 已发布 `1.0.1` | 12 大屏组件、4 运行时 Hooks 与 `ScreenRenderer` Schema 引擎 | 仅依赖 `@vebk/charts`，零 GIS / 3D / 视频依赖 |
+| **`create-vebk`** | 📋 `v1.3.0` | 交互式项目脚手架生成器（基于 CloudPulse Console 模板） | 独立 CLI 包，零运行时耦合 |
+| **`@vebk/mcp`** | 📋 `v1.3.0` | 本地 AI IDE MCP Server（组件契约检索与规范代码生成） | 独立 Node/MCP 工具包 |
+| **`@vebk/screen-geo`** / **`@vebk/screen-video`** | 📋 Screen Phase 2 | IOC 地图与多协议监控视频流适配器 | 地图与播放器引擎作为各自 `peerDependencies` |
+| **`@vebk/screen-designer`** | 🔭 Screen Phase 3 | 可视化拖拽大屏编排设计器 | 独立包，运行时复用 `ScreenRenderer` |
+
+---
+
+## 已交付基线归档（`v0.1.0` → `v1.1.0`）
+
+| 阶段 | 状态 | 阶段主题 | 核心能力与实测交付 |
+| --- | --- | --- | --- |
+| **`v0.1.0`** | ✅ 已完成 | 工程基线与 CRUD 基础套件 | 10 大核心 `Pro*` 组件、8 个无头 Hooks、`v-permission`、容器响应式 `ProSearch`、ESM/CJS/UMD/CSS/`.d.ts`/Volar 构建、`VebkResolver`、VitePress 文档站与 Playground |
+| **`v0.2.0`** | ✅ 已完成 | 质量防线与表格/表单深化 | Playwright 五档视口 E2E、覆盖率与 gzip 体积预算门禁；`ProTable` 行内编辑/树表展开/跨页多选/汇总行/CSV 导出；`ProFormList`、字段脱敏与 `useFormDraft` |
+| **`v0.3.0`** | ✅ 已完成 | 高频通用控件与页面框架 | `ProSelect`（远程分页/回显/虚拟滚动）、`ProPageLayout`、`ProSplitLayout`、`ProFilterViews`、`ProStepForm`、`ProTabForm`、`ProImport` 与私有源发版指南 |
+| **`v0.4.0`** | ✅ 已完成 | 经营看板、主题预设与 AI-Native | 独立子包 `@vebk/charts`、`ProTable` 万级虚拟滚动 (`ElTableV2`)、多品牌 Design Token 主题 (`useTheme`)、构建期 `llms.txt` / `component-schema.json` 与 Agent Skill |
+| **`v1.0.0 GA`** | ✅ 已完成 | 生产稳定契约与 GA 发布 | 公开 API 契约冻结测试 (`tests/api-contract.spec.ts`)、全量 A11y 键盘/ARIA 增强、覆盖率门禁提至 **85%**、`pnpm bench`、CI Element Plus 兼容矩阵与 `pnpm codemod:v1` |
+| **`@vebk/screen` Phase 1** | ✅ 已完成 | 企业大屏可视化双轨套件 | 独立发布 `@vebk/screen@1.0.1`：4 大运行时 Hooks、三层画布 `ScreenContainer`、11 大屏组件、`ScreenRenderer` Schema 引擎、`VebkScreenResolver` 与 `skills/vebk-screen` |
+| **`v1.1.0`** | ✅ 已完成 | 高频中后台业务工具集与参考实现 | 独立子路径 `@vebk/ui/utils`（`tree`/`validators`/`file`/`finance`/`storage` & `query`，gzip `6.92 kB / 10 kB`，`utils` 覆盖率 `92.73%`，81/81 单测全绿）；`ProTable` 升级 `BigInt` 精准 `safeSum`；交付独立外部消费者 Demo `examples/admin-demo`（CloudPulse Console）与架构设计文档 `docs/guide/architecture.md` |
+
+### 业务工具集边界约定（社区提需参考）
+- 通用集合/函数工具（`debounce`、`throttle`、`groupBy`、`uniqBy`、`omit`、`pick` 等）→ 建议使用 `es-toolkit` 或 `lodash-es`
+- 完整日期与时区计算（农历、跨月加减、时区转换）→ 建议使用 `dayjs`
+- 网络请求/Axios 拦截器与登录态封装 → 属于宿主业务脚手架层，不耦合进组件库
 - 对称/非对称/国密加解密算法（AES/RSA/SM2/SM4）→ 涉及重依赖与安全合规审计，应由独立安全 SDK 提供
 
 ---
 
-## 远期 Backlog（`v1.x+` 按需孵化）
+## 开源协作与需求提报
 
-以下能力当前刻意不纳入 `v0.2–v1.0` 主干，待多条业务线出现明确共性需求后再立项推进：
-
-- 审批与协作流组件：操作日志/审批时间轴 (`ProTimeline`)、结构化数据差异对比 (`ProDiff`)
-- 大文件与多媒体增强：`ProUpload` 分片/断点续传、秒传哈希校验、前端图片裁剪压缩、常见 Office 文档在线预览
-
----
-
-## 内部协作与提需流程
-
-- **提交新组件/增强建议**：请使用 [Component / Feature Request](.github/ISSUE_TEMPLATE/component-request.yml) 模板，说明跨业务线复用价值与期望 API 形态。
+- **提交新组件/功能建议**：请使用 [Component / Feature Request](.github/ISSUE_TEMPLATE/component-request.yml) 模板，说明跨场景复用价值与期望 API 形态。
 - **反馈缺陷**：请使用 [Bug Report](.github/ISSUE_TEMPLATE/bug-report.yml) 模板，附带依赖版本、容器宽度及暗黑模式状态。
-- **版本变更记录**：每个功能或修复 PR 需执行 `pnpm changeset` 记录语义化版本变更。
+- **版本变更记录**：每个功能或修复 PR 需执行 `pnpm changeset` 记录语义化版本变更，由 `pnpm version-packages` 自动同步 `package.json` 与 `src/version.ts`。

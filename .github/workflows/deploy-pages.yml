@@ -1,0 +1,86 @@
+name: Deploy Portal (Docs & Demo)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'examples/admin-demo/**'
+      - 'packages/**'
+      - 'ROADMAP.md'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build VitePress Docs & CloudPulse Demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages & AI artifacts (llms.txt)
+        run: pnpm build
+
+      - name: Build VitePress Docs
+        env:
+          DOCS_BASE: /vue3-element-business-kit/
+        run: pnpm docs:build
+
+      - name: Install CloudPulse Admin Demo dependencies
+        run: pnpm --dir examples/admin-demo install --frozen-lockfile
+
+      - name: Build CloudPulse Admin Demo
+        env:
+          DEMO_BASE: /vue3-element-business-kit/demo/
+        run: pnpm --dir examples/admin-demo build
+
+      - name: Assemble GitHub Pages portal bundle
+        run: |
+          rm -rf docs/.vitepress/dist/demo
+          cp -r examples/admin-demo/dist docs/.vitepress/dist/demo
+          touch docs/.vitepress/dist/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/.vitepress/dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

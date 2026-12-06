@@ -1,6 +1,22 @@
-# vue3-element-business-kit (`@vebk/ui`)
+# vue3-element-business-kit (`@vebk/*`)
 
-基于 **Vue 3 + TypeScript + Element Plus** 构建的企业级前端业务组件库 Monorepo，提供高内聚业务组件、无头 Hooks、按需解析器、交互式文档站与完整构建/测试工程化体系。
+<p align="center">
+  <strong>简体中文</strong> | <a href="./README.en-US.md">English</a>
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@vebk/ui"><img src="https://img.shields.io/npm/v/@vebk/ui?label=%40vebk%2Fui&color=4f46e5" alt="@vebk/ui version" /></a>
+  <a href="https://www.npmjs.com/package/@vebk/charts"><img src="https://img.shields.io/npm/v/@vebk/charts?label=%40vebk%2Fcharts&color=0f9d58" alt="@vebk/charts version" /></a>
+  <a href="https://www.npmjs.com/package/@vebk/screen"><img src="https://img.shields.io/npm/v/@vebk/screen?label=%40vebk%2Fscreen&color=0284c7" alt="@vebk/screen version" /></a>
+  <a href="https://github.com/socalledPF/vue3-element-business-kit/actions/workflows/ci.yml"><img src="https://github.com/socalledPF/vue3-element-business-kit/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+</p>
+
+开源企业级 **Vue 3 + TypeScript + Element Plus** 中后台与大屏可视化业务组件生态，提供高内聚业务组件、无头 Hooks、按需解析器、业务工具子路径、交互式文档站与完整构建/测试工程化体系。
+
+- **在线文档站**：https://socalledpf.github.io/vue3-element-business-kit/
+- **在线企业后台 Demo（CloudPulse Console）**：https://socalledpf.github.io/vue3-element-business-kit/demo/
+- **架构设计 / 路线图**：[架构设计文档](./docs/guide/architecture.md) | [迭代路线图](./ROADMAP.md) | [贡献指南](./CONTRIBUTING.md)
 
 ## Architecture & Workspace
 
@@ -55,7 +71,8 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与里程碑验收标准：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
-- CI / 发版工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`
+- 迭代路线图与双轨演进规划（已发布 `v1.1.0`，下一阶段推进 `v1.2` 开源门户与社区治理、`v1.3–v1.5` 脚手架 / `@vebk/mcp` / Nuxt SSR 与微前端兼容及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
+- CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`
 

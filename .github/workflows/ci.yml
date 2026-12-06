@@ -159,3 +159,29 @@ jobs:
           name: playwright-test-results
           path: test-results/
           retention-days: 7
+
+  admin-demo:
+    name: External Consumer Smoke (examples/admin-demo)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install published @vebk/* packages
+        run: pnpm --dir examples/admin-demo install --frozen-lockfile
+
+      - name: Typecheck & Build CloudPulse Admin Demo
+        run: |
+          pnpm --dir examples/admin-demo typecheck
+          DEMO_BASE=/vue3-element-business-kit/demo/ pnpm --dir examples/admin-demo build

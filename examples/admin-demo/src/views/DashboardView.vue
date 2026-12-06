@@ -13,6 +13,7 @@ import {
 } from '@element-plus/icons-vue'
 import type { ProChart } from '@vebk/charts'
 import { formatMoney } from '@vebk/ui'
+import { safeSum } from '@vebk/ui/utils'
 import { approvalsRef, membersRef, ordersRef } from '../mock/db'
 import type { ApprovalRecord } from '../mock/db'
 import { currentRoleMeta } from '../store/auth'
@@ -24,7 +25,7 @@ const { primaryColor } = useAppTheme()
 const trendChartRef = ref<InstanceType<typeof ProChart>>()
 const mixChartRef = ref<InstanceType<typeof ProChart>>()
 
-const totalGmv = computed(() => ordersRef.value.reduce((acc, o) => acc + o.amount, 0))
+const totalGmv = computed(() => safeSum(ordersRef.value.map((o) => o.amount)))
 const activeMembers = computed(
   () => membersRef.value.filter((m) => m.status === 'active' || m.status === 'probation').length,
 )
