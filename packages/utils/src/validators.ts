@@ -5,8 +5,8 @@ export interface BusinessFormRule {
   message?: string
   trigger?: ValidatorTrigger
   validator?: (
-    rule: BusinessFormRule,
-    value: unknown,
+    rule: any,
+    value: any,
     callback: (error?: Error | string) => void,
   ) => void
 }

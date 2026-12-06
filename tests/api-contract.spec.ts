@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { createApp, defineComponent } from 'vue'
+import type { FormItemRule } from 'element-plus'
 import VebkUI, * as UIExports from '@vebk/ui'
 import VebkCharts, * as ChartsExports from '@vebk/charts'
 import VebkScreen, * as ScreenExports from '@vebk/screen'
@@ -230,5 +231,12 @@ describe('v1.x GA public API contract freeze', () => {
     for (const fn of FROZEN_UTILS_SUBPATH) {
       expect(typeof utilsMap[fn], `Missing @vebk/ui/utils export: ${fn}`).toBe('function')
     }
+
+    // Compile-time check: BusinessFormRule must be directly assignable to Element Plus FormItemRule
+    const businessRules: FormItemRule[] = [
+      UtilsKit.createBusinessValidators().phone({ required: true }),
+      UtilsKit.createBusinessValidators().moneyRange({ min: 0 }),
+    ]
+    expect(businessRules).toHaveLength(2)
   })
 })
