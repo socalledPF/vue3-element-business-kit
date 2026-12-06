@@ -1,5 +1,11 @@
 # @vebk/ui
 
+## 1.1.1
+
+### Patch Changes
+
+- Widen `BusinessFormRule.validator` parameter types in `@vebk/ui/utils` so rules returned by `createBusinessValidators()` and `create*Rule()` assign directly to Element Plus `FormItemRule` under `strictFunctionTypes`.
+
 ## 1.1.0
 
 ### Minor Changes

@@ -3,6 +3,11 @@
 All notable changes to `@vebk/ui`, `@vebk/charts`, and `@vebk/screen` are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [@vebk/ui 1.1.1] - 2026-12-06
+
+### Fixed
+- **`@vebk/ui/utils`**: Widened `BusinessFormRule.validator` parameter types (`rule: any, value: any`) so rules produced by `createBusinessValidators()` and `create*Rule()` are directly assignable to Element Plus `FormItemRule` under strict TypeScript (`strictFunctionTypes`), guarded by compile-time assertions in `tests/api-contract.spec.ts`.
+
 ## [@vebk/ui 1.1.0] - 2026-11-29
 
 ### Added
