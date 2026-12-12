@@ -1,6 +1,6 @@
 {
   "name": "@vebk/mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official Model Context Protocol (MCP) server for @vebk/ui, @vebk/charts, and @vebk/screen",
   "license": "MIT",
   "homepage": "https://socalledpf.github.io/vue3-element-business-kit/guide/ai-native",
