@@ -1,5 +1,5 @@
 import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
-import { computed, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, onScopeDispose, ref, shallowRef, toValue, watch } from 'vue'
 import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath } from '@vebk/utils'
 import type { VebkTableConfig } from './context'
@@ -273,8 +273,14 @@ export function useTable<TRow = Recordable, TQuery extends Recordable = Recordab
     latestRequestId += 1
   })
 
-  if (resolveRequestFn(options.request) && options.immediate !== false) {
-    void fetchData()
+  if (resolveRequestFn(options.request) && options.immediate !== false && typeof window !== 'undefined') {
+    if (getCurrentInstance()) {
+      onMounted(() => {
+        void fetchData()
+      })
+    } else {
+      void fetchData()
+    }
   }
 
   return {

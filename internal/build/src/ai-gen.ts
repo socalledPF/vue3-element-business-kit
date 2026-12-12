@@ -16,8 +16,8 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     name: 'ProConfigProvider',
     package: '@vebk/ui',
     category: 'Foundation',
-    summary: 'Global & nested config context for locale, table protocol, dict cache, permission, and upload adapter.',
-    keyProps: ['locale', 'elLocale', 'size', 'emptyText', 'table', 'dict', 'permission', 'upload'],
+    summary: 'Global & nested config context for locale, table protocol, dict cache, permission, upload adapter, and micro-frontend overlay container.',
+    keyProps: ['locale', 'elLocale', 'size', 'emptyText', 'table', 'dict', 'permission', 'upload', 'overlay'],
   },
   {
     name: 'ProTable',
@@ -114,15 +114,15 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     name: 'ProDialog',
     package: '@vebk/ui',
     category: 'Overlay',
-    summary: 'Business dialog with built-in ProForm validation, async onConfirm loading lock, fullscreen toggle, plus imperative openProDialog / useProDialog.',
-    keyProps: ['modelValue', 'title', 'subtitle', 'width', 'formSchemas', 'initialValues', 'onConfirm', 'showFullscreen'],
+    summary: 'Business dialog with built-in ProForm validation, async onConfirm loading lock, fullscreen toggle, scoped appendTo mounting, plus imperative openProDialog / useProDialog.',
+    keyProps: ['modelValue', 'title', 'subtitle', 'width', 'formSchemas', 'initialValues', 'onConfirm', 'showFullscreen', 'appendTo'],
   },
   {
     name: 'ProDrawer',
     package: '@vebk/ui',
     category: 'Overlay',
-    summary: 'Business drawer with built-in ProForm validation, async onConfirm loading lock, plus imperative openProDrawer / useProDrawer.',
-    keyProps: ['modelValue', 'title', 'subtitle', 'size', 'direction', 'formSchemas', 'initialValues', 'onConfirm'],
+    summary: 'Business drawer with built-in ProForm validation, async onConfirm loading lock, scoped appendTo mounting, plus imperative openProDrawer / useProDrawer.',
+    keyProps: ['modelValue', 'title', 'subtitle', 'size', 'direction', 'formSchemas', 'initialValues', 'onConfirm', 'appendTo'],
   },
   {
     name: 'ProDescriptions',
@@ -266,7 +266,7 @@ export const HOOKS_CATALOG = [
   { package: '@vebk/ui' as const, name: 'usePermission', summary: 'Global permission checks (some/every) synced with ProConfigProvider and v-permission.' },
   { package: '@vebk/ui' as const, name: 'useModal', summary: 'Declarative modal visibility, payload, and confirm loading lock state.' },
   { package: '@vebk/ui' as const, name: 'useFormDraft', summary: 'Debounced localStorage/sessionStorage form draft persistence with TTL & restore.' },
-  { package: '@vebk/ui' as const, name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, and dark mode hook.' },
+  { package: '@vebk/ui' as const, name: 'useTheme', summary: 'Multi-brand Design Token theme preset, primary color ramp generator, density, dark mode, micro-frontend target scoping, and ssrSafe hydration hook.' },
   { package: '@vebk/ui' as const, name: 'useProDialog / useProDrawer', summary: 'Imperative modal/drawer launchers inheriting current Vue component provides & ProConfigProvider.' },
   { package: '@vebk/ui' as const, name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
   { package: '@vebk/screen' as const, name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens.' },
@@ -307,6 +307,8 @@ export const ANTI_PATTERNS = [
   'Do NOT import echarts inside @vebk/ui core — use @vebk/charts (ProStatCard for KPI sparklines without echarts; ProChart with echarts peerDependency).',
   'Do NOT use viewport-only media queries for embedded search/filter bars — ProSearch already handles container-width responsiveness via ResizeObserver.',
   'Do NOT manually write CSV escaping or form draft localStorage glue — use ProTable exportable, ProImport, and ProForm draftKey / useFormDraft.',
+  'In Nuxt 3 / SSR apps, provide Element Plus ID_INJECTION_KEY & ZINDEX_INJECTION_KEY and pass useTheme({ ssrSafe: true }) to avoid hydration mismatches.',
+  'In qiankun / Wujie / Shadow DOM micro-frontends, isolate theme tokens with useTheme({ target }) and mount overlays inside the sub-app via ProConfigProvider :overlay="{ appendTo }".',
 ]
 
 function buildLlmsTxt(): string {

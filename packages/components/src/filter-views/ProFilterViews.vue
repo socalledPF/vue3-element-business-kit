@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElButton, ElIcon, ElInput, ElMessage, ElPopover } from 'element-plus'
 import { Close, Plus } from '@element-plus/icons-vue'
 import { useLocale, useNamespace } from '@vebk/hooks'
@@ -80,13 +80,18 @@ function persistCustomViews() {
   }
 }
 
-watch(
-  storageKey,
-  () => {
+let isMounted = false
+
+watch(storageKey, () => {
+  if (isMounted) {
     loadCustomViews()
-  },
-  { immediate: true },
-)
+  }
+})
+
+onMounted(() => {
+  isMounted = true
+  loadCustomViews()
+})
 
 const allViews = computed<ProFilterView[]>(() => [
   ...props.presetViews.map((v) => ({ ...v, preset: true })),
@@ -222,6 +227,7 @@ defineExpose({
         trigger="click"
         placement="bottom-start"
         :width="240"
+        :persistent="false"
       >
         <template #reference>
           <ElButton link type="primary" size="small" :icon="Plus" :class="ns.e('save-trigger')">

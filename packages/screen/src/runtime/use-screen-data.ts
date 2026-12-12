@@ -257,11 +257,13 @@ export function useScreenData<TData = any>(
     )
   }
 
-  startStream()
-  if (options.immediate !== false) {
-    void refresh()
-  } else {
-    scheduleNextPoll()
+  if (typeof window !== 'undefined') {
+    startStream()
+    if (options.immediate !== false) {
+      void refresh()
+    } else {
+      scheduleNextPoll()
+    }
   }
 
   onScopeDispose(() => {

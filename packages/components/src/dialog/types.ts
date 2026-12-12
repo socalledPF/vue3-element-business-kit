@@ -1,4 +1,5 @@
 import type { AppContext, Component, VNode } from 'vue'
+import type { VebkMountTarget } from '@vebk/hooks'
 import type { MaybePromise, Recordable } from '@vebk/utils'
 import type { ProFormProps, ProFormSchema } from '../form/types'
 
@@ -22,6 +23,7 @@ export interface ProDialogProps {
   confirmLoading?: boolean
   confirmDisabled?: boolean
   appendToBody?: boolean
+  appendTo?: VebkMountTarget
   formSchemas?: ProFormSchema[]
   formProps?: Partial<Omit<ProFormProps, 'schemas'>>
   initialValues?: Recordable

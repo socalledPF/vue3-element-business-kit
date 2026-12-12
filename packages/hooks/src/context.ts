@@ -55,6 +55,49 @@ export interface VebkUploadConfig {
   extractUrl?: (response: unknown) => string
 }
 
+export type VebkMountTarget =
+  | string
+  | HTMLElement
+  | ShadowRoot
+  | (() => HTMLElement | ShadowRoot | null | undefined)
+
+export interface VebkOverlayConfig {
+  /**
+   * Custom mount container for ProDialog / ProDrawer / useProDialog / useProDrawer.
+   * Keeps overlays inside qiankun / Wujie / Shadow DOM boundaries instead of host document.body.
+   */
+  appendTo?: VebkMountTarget
+  /**
+   * Default appendToBody behavior when no custom appendTo target is provided.
+   */
+  appendToBody?: boolean
+}
+
+export function resolveMountTarget(target?: VebkMountTarget): HTMLElement | ShadowRoot | null {
+  if (!target || typeof document === 'undefined') return null
+  if (typeof target === 'function') {
+    try {
+      return target() ?? null
+    } catch {
+      return null
+    }
+  }
+  if (typeof target === 'string') {
+    try {
+      return document.querySelector<HTMLElement>(target)
+    } catch {
+      return null
+    }
+  }
+  if (typeof ShadowRoot !== 'undefined' && target instanceof ShadowRoot) {
+    return target
+  }
+  if (typeof HTMLElement !== 'undefined' && target instanceof HTMLElement) {
+    return target
+  }
+  return null
+}
+
 export interface VebkGlobalConfig {
   locale: VebkLocale
   size: ComponentSize
@@ -64,6 +107,7 @@ export interface VebkGlobalConfig {
   dict: VebkDictConfig
   permission: VebkPermissionConfig
   upload: VebkUploadConfig
+  overlay: VebkOverlayConfig
 }
 
 export type VebkGlobalConfigInput = DeepPartial<VebkGlobalConfig>
@@ -85,6 +129,7 @@ export const DEFAULT_GLOBAL_CONFIG: VebkGlobalConfig = {
   },
   permission: {},
   upload: {},
+  overlay: {},
 }
 
 const fallbackConfigRef = ref<VebkGlobalConfig>(DEFAULT_GLOBAL_CONFIG)
@@ -121,6 +166,12 @@ export function mergeGlobalConfig(
   }
   if (override.upload?.extractUrl) {
     merged.upload.extractUrl = override.upload.extractUrl
+  }
+  if (override.overlay && 'appendTo' in override.overlay) {
+    merged.overlay = {
+      ...merged.overlay,
+      appendTo: override.overlay.appendTo as VebkMountTarget | undefined,
+    }
   }
   return merged
 }

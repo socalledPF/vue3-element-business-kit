@@ -1,5 +1,7 @@
-import { computed, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue'
 import type { ComponentSize } from '@vebk/utils'
+import { resolveMountTarget } from './context'
+import type { VebkMountTarget } from './context'
 
 export type VebkThemePresetKey =
   | 'default'
@@ -82,6 +84,16 @@ export interface VebkThemeState {
   radius: number
 }
 
+export type VebkThemeTarget = VebkMountTarget
+
+export interface ApplyThemeOptions {
+  /**
+   * Target element or ShadowRoot host to scope CSS variables and .dark class.
+   * Defaults to document.documentElement; pass a sub-app root in qiankun/Wujie to prevent host pollution.
+   */
+  target?: VebkThemeTarget
+}
+
 export interface UseThemeOptions {
   initialPreset?: VebkThemePresetKey
   initialPrimaryColor?: string
@@ -89,6 +101,14 @@ export interface UseThemeOptions {
   initialDark?: boolean
   initialRadius?: number
   persistenceKey?: string
+  /**
+   * Custom root element / selector / ShadowRoot for micro-frontend style isolation.
+   */
+  target?: VebkThemeTarget
+  /**
+   * When true, defers reading persisted theme from localStorage until onMounted() to avoid SSR hydration mismatches.
+   */
+  ssrSafe?: boolean
 }
 
 const HEX_COLOR_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -125,9 +145,20 @@ export function mixHexColor(baseHex: string, mixHex: string, ratio: number): str
   return toHex(r1 * (1 - w) + r2 * w, g1 * (1 - w) + g2 * w, b1 * (1 - w) + b2 * w)
 }
 
-export function applyTheme(state: Partial<VebkThemeState>): void {
-  if (typeof document === 'undefined') return
-  const root = document.documentElement
+function resolveThemeRootElement(target?: VebkThemeTarget): HTMLElement | null {
+  if (typeof document === 'undefined') return null
+  if (!target) return document.documentElement
+  const resolved = resolveMountTarget(target)
+  if (!resolved) return null
+  if (typeof ShadowRoot !== 'undefined' && resolved instanceof ShadowRoot) {
+    return resolved.host as HTMLElement
+  }
+  return resolved as HTMLElement
+}
+
+export function applyTheme(state: Partial<VebkThemeState>, options?: ApplyThemeOptions): void {
+  const root = resolveThemeRootElement(options?.target)
+  if (!root) return
 
   const dark =
     state.dark !== undefined ? Boolean(state.dark) : root.classList.contains('dark')
@@ -170,21 +201,25 @@ export function applyTheme(state: Partial<VebkThemeState>): void {
 export function useTheme(options: UseThemeOptions = {}) {
   const defaultPreset = VEBK_THEME_PRESETS[options.initialPreset ?? 'default']
   const storageKey = options.persistenceKey ? `vebk:theme:${options.persistenceKey}` : ''
+  const hasComponentInstance = Boolean(getCurrentInstance())
 
-  let saved: Partial<VebkThemeState> = {}
-  if (storageKey && typeof window !== 'undefined') {
+  const readSavedTheme = (): Partial<VebkThemeState> => {
+    if (!storageKey || typeof window === 'undefined') return {}
     try {
       const raw = window.localStorage.getItem(storageKey)
       if (raw) {
         const parsed = JSON.parse(raw)
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          saved = parsed as Partial<VebkThemeState>
+          return parsed as Partial<VebkThemeState>
         }
       }
     } catch {
       // Ignore storage error
     }
+    return {}
   }
+
+  const saved: Partial<VebkThemeState> = options.ssrSafe ? {} : readSavedTheme()
 
   const preset = ref<VebkThemePresetKey>(saved.preset ?? defaultPreset.key)
   const primaryColor = ref<string>(
@@ -208,7 +243,7 @@ export function useTheme(options: UseThemeOptions = {}) {
       dark: dark.value,
       radius: radius.value,
     }
-    applyTheme(state)
+    applyTheme(state, options.target ? { target: options.target } : undefined)
     if (storageKey && typeof window !== 'undefined') {
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(state))
@@ -246,7 +281,23 @@ export function useTheme(options: UseThemeOptions = {}) {
     radius.value = options.initialRadius ?? defaultPreset.radius
   }
 
-  watch([preset, primaryColor, density, dark, radius], syncTheme, { immediate: true })
+  watch([preset, primaryColor, density, dark, radius], syncTheme, {
+    immediate: !options.ssrSafe,
+  })
+
+  if (hasComponentInstance) {
+    onMounted(() => {
+      if (options.ssrSafe) {
+        const hydrated = readSavedTheme()
+        if (hydrated.preset) preset.value = hydrated.preset
+        if (hydrated.primaryColor) primaryColor.value = hydrated.primaryColor
+        if (hydrated.density) density.value = hydrated.density
+        if (typeof hydrated.dark === 'boolean') dark.value = hydrated.dark
+        if (typeof hydrated.radius === 'number') radius.value = hydrated.radius
+      }
+      syncTheme()
+    })
+  }
 
   return {
     preset,

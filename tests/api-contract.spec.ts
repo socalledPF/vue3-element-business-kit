@@ -55,6 +55,7 @@ const FROZEN_UI_HOOKS = [
 
 const FROZEN_UI_UTILS = [
   'applyTheme',
+  'resolveMountTarget',
   'mixHexColor',
   'VEBK_THEME_PRESETS',
   'formatMoney',

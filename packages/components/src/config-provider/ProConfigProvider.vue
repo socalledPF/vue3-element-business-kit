@@ -28,6 +28,7 @@ const mergedConfig = computed(() => {
   if (props.dict) override.dict = props.dict
   if (props.permission) override.permission = props.permission
   if (props.upload) override.upload = props.upload
+  if (props.overlay) override.overlay = props.overlay
   return mergeGlobalConfig(parentConfig.value, override)
 })
 

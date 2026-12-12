@@ -98,7 +98,13 @@ pnpm lint             # ESLint 9
 pnpm lint:style       # Stylelint (SCSS + Vue SFC)
 pnpm test:coverage    # Vitest suite (85%+ coverage gate)
 pnpm build            # Build @vebk/ui, @vebk/charts, @vebk/screen + gzip budgets
-pnpm test:e2e         # Playwright 5-viewport visual & CRUD regression
+pnpm test:e2e         # Playwright 5-viewport visual, design-token & CRUD regression
+pnpm test:visual      # Strict Playwright pixel-diff snapshot gate (VISUAL_SNAPSHOT=1)
+
+# Standalone Nuxt 3 Universal SSR zero-hydration smoke app
+pnpm --dir examples/nuxt-ssr-smoke install --no-frozen-lockfile
+pnpm --dir examples/nuxt-ssr-smoke build
+pnpm --dir examples/nuxt-ssr-smoke verify
 
 # Standalone real-npm consumer demo (CloudPulse Console, http://localhost:5180)
 pnpm --dir examples/admin-demo install

@@ -5,7 +5,7 @@
 ::: tip 架构与多包边界原则
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频引擎；图表与大屏独立发布为 `@vebk/charts` 与 `@vebk/screen`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下呈现稳定排版。
-- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `86.97%`、81 项单测全绿），配合 5 档视口 Playwright E2E、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
+- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `88.06%`、104 项单测全绿），配合 5 档视口 Playwright E2E + 视觉回归防线（`14/14`）、Nuxt 3 SSR 零水合冒烟、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
 - **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `@vebk/create`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
 :::
 
@@ -49,13 +49,13 @@
 - **AI IDE MCP Server (`@vebk/mcp`)**：离线自包含本地 MCP Server，内置构建期自动同步的 `component-schema.json` 与 `llms.txt`，提供 6 个只读 Tools（含 7 类标准页代码生成与反模式静态审计）、3 个 Resources、2 个 Prompts 及 10 题 MCP 评估集。
 - **零 CDN 在线 SFC Playground**：集成于官方文档站（`/playground`），支持 5 套官方示例、浏览器端毫秒级实时编译 `<script setup lang="ts">`、4 档容器宽度预览、URL Hash 分享链接以及文档内一键「在 Playground 中演练」。
 
-### `v1.4.0` — 企业运行时生态兼容矩阵（🎯 下一里程碑）
+### `v1.4.0` — 企业运行时生态兼容矩阵（✅ 已完成）
 
-- **Nuxt 3 SSR 适配**：全面排查 `window`、`document`、`ResizeObserver` 与浮层 Teleport 的服务端水合边界，新增 Nuxt 3 SSR 冒烟测试并接入 CI，实现零 Hydration Warning。
-- **微前端沙箱验证**：验证在 `qiankun` 与 `Wujie` 子应用场景下的样式前缀隔离、CSS Variables 穿透与 `useProDialog`/`useProDrawer` 命令式浮层挂载行为。
-- **视觉回归防线**：在现有 Playwright 五档视口 E2E 基础上引入关键组件视觉快照比对。
+- **Nuxt 3 SSR 零水合适配**：全面硬化 `ProTable`、`ProFilterViews`、`useTable`、`useTheme({ ssrSafe: true })`、`ProChart` 与 `useScreenData` 的服务端水合与副作用边界；新增真实无 `window` 的 Node SSR 单测、水合零警告单测以及独立 Nuxt 3 冒烟工程 `examples/nuxt-ssr-smoke`（接入 CI `nuxt-ssr-smoke` 门禁，实测 Nitro SSR `HTTP 200` + 浏览器 `0 Hydration Warning`），详见 [Nuxt 3 / SSR 零水合指南](/guide/ssr-nuxt)。
+- **微前端沙箱兼容（`qiankun` / `Wujie` / Shadow DOM）**：新增 `useTheme({ target })` / `applyTheme(state, { target })` 容器级主题隔离、`ProConfigProvider :overlay="{ appendTo }"` 与 `ProDialog` / `ProDrawer` / `useProDialog` / `useProDrawer` 作用域浮层挂载及 Shadow DOM 自动探测、`ProChart` 多容器暗黑观测与 `:host` / `[data-vebk-scope]` 主题 Token，详见 [微前端沙箱兼容指南](/guide/micro-frontend)。
+- **Playwright 视觉回归防线**：新增 `e2e/visual-regression.spec.ts` 与 `pnpm test:visual` / `pnpm test:visual:update`，覆盖亮/暗主题亮度对比度、多品牌主色计算样式、零横向溢出、卡片等高对齐与 8 张核心界面截图产物，并支持 `VISUAL_SNAPSHOT=1` 像素级快照比对。
 
-### `v1.5.0` — 中后台高频业务组件深化（📋 规划中）
+### `v1.5.0` — 中后台高频业务组件深化（🎯 下一里程碑）
 
 - **审批与协作流组件**：新增 `ProTimeline`（操作日志/审批流时间轴）与 `ProDiff`（结构化 JSON / 表单字段差异对比）。
 - **`ProTable` 进阶能力**：支持列宽拖拽与持久化，新增联动 `@vebk/ui/utils`（`parseQuery` / `stringifyQuery`）的 `syncUrl` 查询态同步开关。

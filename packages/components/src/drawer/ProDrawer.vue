@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElButton, ElDrawer } from 'element-plus'
-import { useLocale, useNamespace } from '@vebk/hooks'
+import { resolveMountTarget, useGlobalConfig, useLocale, useNamespace } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { ProForm } from '../form'
 import type { ProDrawerProps } from './types'
@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<ProDrawerProps>(), {
   confirmType: 'primary',
   confirmLoading: false,
   confirmDisabled: false,
-  appendToBody: true,
+  appendToBody: undefined,
   resetFormOnClose: true,
 })
 
@@ -36,6 +36,32 @@ const emit = defineEmits<{
 
 const ns = useNamespace('pro-drawer')
 const { t } = useLocale()
+const globalConfig = useGlobalConfig()
+const isMounted = ref(false)
+
+onMounted(() => {
+  isMounted.value = true
+})
+
+const resolvedTargetNode = computed(() => {
+  if (!isMounted.value) return null
+  const raw = props.appendTo ?? globalConfig.value.overlay?.appendTo
+  return raw ? resolveMountTarget(raw) : null
+})
+
+const isShadowTarget = computed(
+  () => typeof ShadowRoot !== 'undefined' && resolvedTargetNode.value instanceof ShadowRoot,
+)
+
+const effectiveAppendTo = computed<string | HTMLElement | undefined>(() => {
+  if (!resolvedTargetNode.value || isShadowTarget.value) return undefined
+  return resolvedTargetNode.value as HTMLElement
+})
+
+const effectiveAppendToBody = computed<boolean>(() => {
+  if (isShadowTarget.value || effectiveAppendTo.value) return false
+  return props.appendToBody ?? globalConfig.value.overlay?.appendToBody ?? true
+})
 
 const proFormRef = ref<InstanceType<typeof ProForm>>()
 const submitting = ref(false)
@@ -124,7 +150,8 @@ defineExpose({
     :close-on-click-modal="props.closeOnClickModal && !isBusy"
     :close-on-press-escape="props.closeOnPressEscape && !isBusy"
     :show-close="props.showClose && !isBusy"
-    :append-to-body="props.appendToBody"
+    :append-to="effectiveAppendTo"
+    :append-to-body="effectiveAppendToBody"
     :before-close="handleBeforeClose"
     :class="ns.b()"
     @open="emit('open')"

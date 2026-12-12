@@ -35,6 +35,8 @@ export default defineConfig({
             { text: '按需引入 (Resolver)', link: '/guide/on-demand' },
             { text: '全局配置与暗黑主题', link: '/guide/config-provider' },
             { text: '多品牌主题预设 (useTheme)', link: '/guide/theme-presets' },
+            { text: 'Nuxt 3 / SSR 零水合指南', link: '/guide/ssr-nuxt' },
+            { text: '微前端沙箱兼容 (qiankun/Wujie)', link: '/guide/micro-frontend' },
             { text: '业务工具集 (@vebk/ui/utils)', link: '/guide/utils' },
             { text: '国际化 (i18n)', link: '/guide/i18n' },
             { text: 'AI-Native 研发套件', link: '/guide/ai-native' },

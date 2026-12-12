@@ -11,11 +11,14 @@
     :dict="{ request: fetchDictByType, cacheTtl: 300000 }"
     :permission="{ hasPermission: (code, mode) => authStore.check(code, mode) }"
     :upload="{ request: uploadToOss }"
+    :overlay="{ appendTo: '#subapp-root' }"
   >
     <RouterView />
   </ProConfigProvider>
 </template>
 ```
+
+> 在 `qiankun` / `Wujie` / Shadow DOM 微前端子应用中，通过 `:overlay="{ appendTo }"` 可统一将子树内 `ProDialog` / `ProDrawer` 及命令式 `useProDialog` / `useProDrawer` 挂载至子应用容器内，详见 [微前端沙箱兼容指南](/guide/micro-frontend)。
 
 ## 暗黑模式与主题定制
 

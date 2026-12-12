@@ -66,3 +66,8 @@ applyTheme({
   dark: false,
 })
 ```
+
+## SSR 水合安全与微前端作用域隔离
+
+- **Nuxt 3 / SSR 场景**：传入 `ssrSafe: true`，`useTheme` 会在首帧保持与服务端一致的初始主题，待 `onMounted` 后再读取 `localStorage` 持久化偏好，详见 [Nuxt 3 / SSR 零水合指南](/guide/ssr-nuxt)。
+- **微前端 (`qiankun` / `Wujie` / Shadow DOM) 场景**：通过 `target` 指定子应用根容器或 `ShadowRoot`，避免污染主应用 `<html>`，详见 [微前端沙箱兼容指南](/guide/micro-frontend)。

@@ -46,6 +46,7 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 - `docs`: VitePress 交互式文档站（内置 `:::demo` 实时预览与源码高亮）
 - `playground`: 本地企业中后台 CRUD、经营看板与 3 大企业大屏综合联调应用
 - `examples/admin-demo`: 独立隔离的完整后台管理系统参考实现（CloudPulse Console，直接消费 npm 线上三包）
+- `examples/nuxt-ssr-smoke`: 独立 Nuxt 3 Universal SSR 零水合冒烟工程（Nitro 服务端渲染 + Playwright 浏览器水合回归）
 - `skills`: 内置 Coding Agent Skills（`skills/vebk-ui/SKILL.md` 与 `skills/vebk-screen/SKILL.md`）
 
 ## Common Commands
@@ -75,7 +76,7 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与双轨演进规划（已交付 `v1.0`–`v1.3`，下一阶段推进 `v1.4` Nuxt 3 SSR + 微前端兼容、`v1.5` 高频业务组件深化及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 迭代路线图与双轨演进规划（已交付 `v1.0`–`v1.4`，含 Nuxt 3 SSR 零水合与 `qiankun`/`Wujie` 微前端兼容矩阵；下一阶段推进 `v1.5` 高频业务组件深化及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
 - 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
 - CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`

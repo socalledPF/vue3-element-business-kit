@@ -14,9 +14,9 @@
 2. **容器级响应式设计标准**
    - 面向嵌入可折叠侧边栏、左树右表、抽屉与弹窗的真实中后台布局，复合布局组件（`ProSearch`、`ProPageLayout`、`ProChart`、`ProTable` 虚拟滚动）统一基于 `ResizeObserver` + CSS Grid 适配**实际容器宽度**，而非单一视口 `@media` 断点。
 3. **五层分层质量防线**
-   - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数与公开 API 契约，核心包覆盖率强门禁 **≥ 85%**（当前实测 `86.97%`，`81/81` 用例全绿，`packages/utils` 覆盖率 `92.73%`）。
-   - 真实浏览器回归（Playwright）固定覆盖 `390px` / `640px` / `720px` / `1024px` / `1440px` **五档容器宽度**、亮/暗双主题、A11y 键盘导航与大屏关键交互链路。
-   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test:coverage`、`bench`、Element Plus 兼容矩阵与 9 项 gzip 体积预算门禁。
+   - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数、Node SSR/水合、微前端沙箱与公开 API 契约，核心包覆盖率强门禁 **≥ 85%**（当前实测 `88.06%`，`104/104` 用例全绿，`packages/utils` 覆盖率 `92.79%`）。
+   - 真实浏览器回归（Playwright）固定覆盖 `390px` / `640px` / `720px` / `1024px` / `1440px` **五档容器宽度**、亮/暗双主题视觉回归与设计 Token 对比度防线（`14/14` E2E 用例 + 可选像素级快照 `pnpm test:visual`）、A11y 键盘导航与大屏关键交互链路。
+   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test:coverage`、`bench`、Element Plus 兼容矩阵、Nuxt 3 Universal SSR 零水合冒烟与 9 项 gzip 体积预算门禁。
 4. **语义化版本与低迁移成本**
    - 自 `v1.0.0 GA` 起严格遵循 SemVer，通过 `tests/api-contract.spec.ts` 锁定全量公开导出契约与版本号一致性。
    - 任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套迁移指南与 Codemod 脚本。
@@ -53,8 +53,8 @@
 | --- | --- | --- | --- | --- |
 | **`v1.2.0`** | ✅ 已完成 | 在线门户与开源社区治理闭环 | GitHub Pages 自动部署（VitePress 文档站 `/` + `/llms.txt` + CloudPulse 在线 Demo `/demo/`）；社区治理文件（`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`）；双语 `README.md` + `README.en-US.md` + 英文快速入门页 + npm/CI/License 徽章；外部消费者 Demo 升级至 `@vebk/ui@1.1.1` 并接入 CI 回归 | Pages 子路径文档与 Demo 已上线并验证 `HTTP 200`；`@vebk/ui@1.1.1` 发布成功；CI 5/5 Job 全绿 |
 | **`v1.3.0`** | ✅ 已完成 | 极速上手脚手架与 AI-Native 2.0 | 独立包 **`@vebk/create`**（零运行时依赖交互式 CLI，`pnpm create @vebk`，支持按需勾选 RBAC / `@vebk/charts` / `@vebk/screen` / i18n / 5 套品牌主题预设）；独立包 **`@vebk/mcp`**（离线自包含本地 MCP Server，提供 6 个 Tools、3 个 Resources、2 个 Prompts 与 10 题评估集）；VitePress 零 CDN 在线 SFC Playground（5 套预设 + 4 档容器宽度预览 + URL Hash 分享链接 + 组件文档直达演练） | `@vebk/create` 全量/极简模板生成与构建冒烟全绿；`@vebk/mcp` `InMemoryTransport` 与真实 `stdio` 子进程 JSON-RPC 回归通过；Playground 全部预设编译与分享编解码单测全绿 |
-| **`v1.4.0`** | 🎯 下一里程碑 | 企业运行时生态兼容矩阵 | **Nuxt 3 SSR** 零水合报错适配（排查 `window`/`document`/`ResizeObserver`/Teleport 水合边界并新增 Nuxt SSR CI 冒烟）；**微前端（`qiankun` / `Wujie`）** 样式隔离、CSS Variables 穿透与命令式 `useProDialog`/`useProDrawer` 挂载容器适配；视觉回归快照防线 | Nuxt 3 SSR 冒烟项目零 Hydration Warning；qiankun / Wujie 沙箱内浮层与主题无样式泄漏；CI 兼容矩阵全绿 |
-| **`v1.5.0`** | 📋 规划中 | 中后台高频业务组件深化 | 新增审批与协作流组件 **`ProTimeline`**（操作日志/审批时间轴）与 **`ProDiff`**（结构化数据差异对比）；`ProTable` 新增列宽拖拽持久化与联动 `@vebk/ui/utils` 的 `syncUrl` 查询态同步；`ProUpload` 增强大文件分片/断点续传适配器协议与前端图片压缩钩子 | 核心覆盖率保持 **≥ 85%**；`@vebk/ui` 全量 gzip 严守体积预算；Playwright 覆盖新增交互与 A11y 键盘回归 |
+| **`v1.4.0`** | ✅ 已完成 | 企业运行时生态兼容矩阵 | **Nuxt 3 SSR** 零水合报错适配（`ProTable` / `ProFilterViews` 延后 `localStorage` 水合、Popper `:persistent="false"`、`useTable` / `useScreenData` SSR 守卫、`useTheme({ ssrSafe: true })`、独立 `examples/nuxt-ssr-smoke` 冒烟工程与 CI 门禁）；**微前端（`qiankun` / `Wujie` / Shadow DOM）** 作用域主题 `target`、`ProConfigProvider.overlay.appendTo` 命令式浮层隔离、Shadow DOM 自动探测、`:host` / `[data-vebk-scope]` 主题 Token 与 `ProChart` 容器级暗黑监听；**Playwright 视觉回归防线**（`e2e/visual-regression.spec.ts` + `pnpm test:visual`）与双专题接入指南 | 真实 Nuxt 3.21 Nitro SSR 返回 `HTTP 200` 且浏览器水合 **0 Hydration Warning**；Node SSR / 水合 / qiankun / Wujie Shadow DOM 单测全绿（`104/104`，覆盖率 `88.06%`）；Playwright `14/14` 全绿；9 项 gzip 预算全绿 |
+| **`v1.5.0`** | 🎯 下一里程碑 | 中后台高频业务组件深化 | 新增审批与协作流组件 **`ProTimeline`**（操作日志/审批时间轴）与 **`ProDiff`**（结构化数据差异对比）；`ProTable` 新增列宽拖拽持久化与联动 `@vebk/ui/utils` 的 `syncUrl` 查询态同步；`ProUpload` 增强大文件分片/断点续传适配器协议与前端图片压缩钩子 | 核心覆盖率保持 **≥ 85%**；`@vebk/ui` 全量 gzip 严守体积预算；Playwright 覆盖新增交互与 A11y 键盘回归 |
 
 ---
 
@@ -91,7 +91,7 @@
 | **`@vebk/ui`**（含 `./utils`、`./resolver`） | ✅ 已发布 `1.1.1` | 核心中后台 18 组件、10 无头 Hooks、5 大业务工具子路径与按需解析器 | 严禁耦合 `echarts` / `xlsx` / GIS / 视频 SDK |
 | **`@vebk/charts`** | ✅ 已发布 `1.0.0` | 经营看板组件（`ProStatCard` / `ProChart`） | `echarts` 为可选 `peerDependencies` |
 | **`@vebk/screen`** | ✅ 已发布 `1.0.1` | 12 大屏组件、4 运行时 Hooks 与 `ScreenRenderer` Schema 引擎 | 仅依赖 `@vebk/charts`，零 GIS / 3D / 视频依赖 |
-| **`@vebk/create`** | ✅ `v1.3.0` 就绪 | 零运行时依赖交互式项目脚手架生成器（`pnpm create @vebk`，RBAC / Charts / Screen / i18n / 5 品牌主题） | 独立 CLI 包，零运行时耦合 |
+| **`@vebk/create`** | ✅ 已发布 `1.0.0` | 零运行时依赖交互式项目脚手架生成器（`pnpm create @vebk`，RBAC / Charts / Screen / i18n / 5 品牌主题） | 独立 CLI 包，零运行时耦合 |
 | **`@vebk/mcp`** | ✅ 已发布 `1.0.0` | 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计） | 独立 Node/MCP 工具包 |
 | **`@vebk/screen-geo`** / **`@vebk/screen-video`** | 📋 Screen Phase 2 | IOC 地图与多协议监控视频流适配器 | 地图与播放器引擎作为各自 `peerDependencies` |
 | **`@vebk/screen-designer`** | 🔭 Screen Phase 3 | 可视化拖拽大屏编排设计器 | 独立包，运行时复用 `ScreenRenderer` |

@@ -10,10 +10,43 @@ import {
   ref,
   render,
 } from 'vue'
+import type { ComputedRef } from 'vue'
+import {
+  getDefaultGlobalConfig,
+  resolveMountTarget,
+  VEBK_CONFIG_CONTEXT_KEY,
+} from '@vebk/hooks'
+import type { VebkGlobalConfig, VebkMountTarget } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { getInstalledAppContext } from '@vebk/utils'
 import ProDrawer from './ProDrawer.vue'
 import type { OpenProDrawerOptions, ProDrawerResult } from './types'
+
+function resolveImperativeMountParent(
+  explicitTarget?: VebkMountTarget,
+  inheritedProvides?: Record<PropertyKey, any>,
+  callerNode?: Node | null,
+): HTMLElement | ShadowRoot {
+  const fromExplicit = resolveMountTarget(explicitTarget)
+  if (fromExplicit) return fromExplicit
+
+  const providedRef = inheritedProvides?.[VEBK_CONFIG_CONTEXT_KEY as symbol] as
+    | ComputedRef<VebkGlobalConfig>
+    | undefined
+  const configTarget =
+    providedRef?.value?.overlay?.appendTo ?? getDefaultGlobalConfig().overlay?.appendTo
+  const fromConfig = resolveMountTarget(configTarget)
+  if (fromConfig) return fromConfig
+
+  if (callerNode && typeof ShadowRoot !== 'undefined') {
+    const rootNode = callerNode.getRootNode?.()
+    if (rootNode instanceof ShadowRoot) {
+      return rootNode
+    }
+  }
+
+  return document.body
+}
 
 function createInheritedContext(
   explicitContext?: AppContext | null,
@@ -36,6 +69,7 @@ interface InternalDrawerHandle<TResult> {
 function mountProDrawer<TResult = any>(
   options: OpenProDrawerOptions<TResult>,
   inheritedProvides?: Record<PropertyKey, any>,
+  callerNode?: Node | null,
 ): InternalDrawerHandle<TResult> {
   if (typeof document === 'undefined') {
     return {
@@ -47,8 +81,15 @@ function mountProDrawer<TResult = any>(
   let cleanupFn = () => {}
 
   const promise = new Promise<ProDrawerResult<TResult>>((resolve, reject) => {
+    const hostParent = resolveImperativeMountParent(
+      options.appendTo,
+      inheritedProvides,
+      callerNode,
+    )
+    const isScopedHost = hostParent !== document.body
     const container = document.createElement('div')
-    document.body.appendChild(container)
+    container.setAttribute('data-vebk-overlay-host', 'drawer')
+    hostParent.appendChild(container)
 
     let destroyed = false
     let settled = false
@@ -80,7 +121,11 @@ function mountProDrawer<TResult = any>(
       fallbackTimer = setTimeout(cleanup, 350)
     }
 
-    const { content, contentProps, appContext, onConfirm, ...drawerProps } = options
+    const { content, contentProps, appContext, onConfirm, appendTo: _appendTo, ...drawerProps } =
+      options
+    const resolvedAppendToBody = isScopedHost
+      ? (drawerProps.appendToBody ?? false)
+      : drawerProps.appendToBody
 
     const Wrapper = defineComponent({
       name: 'ProDrawerImperativeHost',
@@ -103,6 +148,8 @@ function mountProDrawer<TResult = any>(
             ProDrawer,
             {
               ...drawerProps,
+              appendTo: undefined,
+              appendToBody: resolvedAppendToBody,
               modelValue: visible.value,
               'onUpdate:modelValue': (val: boolean) => {
                 visible.value = val
@@ -167,12 +214,14 @@ export function useProDrawer() {
   const open = <TResult = any>(
     options: OpenProDrawerOptions<TResult>,
   ): Promise<ProDrawerResult<TResult>> => {
+    const callerNode = (instance?.vnode?.el as Node | null | undefined) ?? null
     const handle = mountProDrawer(
       {
         ...options,
         appContext: options.appContext ?? instance?.appContext,
       },
       options.appContext ? undefined : instance?.provides,
+      callerNode,
     )
     activeDisposers.add(handle.dispose)
     handle.promise.finally(() => {

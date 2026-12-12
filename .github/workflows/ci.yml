@@ -136,7 +136,7 @@ jobs:
           pnpm build
 
   e2e:
-    name: Playwright E2E & Viewport Layout
+    name: Playwright E2E, Viewport Layout & Visual Regression
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -196,3 +196,39 @@ jobs:
         run: |
           pnpm --dir examples/admin-demo typecheck
           DEMO_BASE=/vue3-element-business-kit/demo/ pnpm --dir examples/admin-demo build
+
+  nuxt-ssr-smoke:
+    name: Nuxt 3 SSR Zero-Hydration Smoke
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build local @vebk/* packages
+        run: pnpm build
+
+      - name: Install & Build Nuxt 3 SSR Smoke App
+        run: |
+          pnpm --dir examples/nuxt-ssr-smoke install --no-frozen-lockfile
+          pnpm --dir examples/nuxt-ssr-smoke build
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Verify Nitro SSR HTTP 200 & Zero Hydration Warnings
+        run: pnpm --dir examples/nuxt-ssr-smoke verify

@@ -27,6 +27,8 @@ export default tseslint.config(
       'docs/.vitepress/cache/**',
       'docs/.vitepress/dist/**',
       'examples/admin-demo/components.d.ts',
+      'examples/nuxt-ssr-smoke/.nuxt/**',
+      'examples/nuxt-ssr-smoke/.output/**',
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
@@ -60,7 +62,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/__tests__/**/*.{ts,tsx,vue}'],
+    files: ['**/__tests__/**/*.{ts,tsx,vue}', 'tests/**/*.{ts,tsx,vue}'],
     rules: {
       'vue/one-component-per-file': 'off',
     },

@@ -27,6 +27,9 @@ docs/.vitepress/dist
 playground/dist
 examples/admin-demo/dist
 examples/admin-demo/components.d.ts
+examples/nuxt-ssr-smoke/.nuxt
+examples/nuxt-ssr-smoke/.output
+examples/nuxt-ssr-smoke/pnpm-lock.yaml
 playwright-report
 test-results
 *.local

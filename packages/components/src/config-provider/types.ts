@@ -1,6 +1,7 @@
 import type { VebkLocale } from '@vebk/locale'
 import type {
   VebkDictConfig,
+  VebkOverlayConfig,
   VebkPermissionConfig,
   VebkTableConfig,
   VebkUploadConfig,
@@ -15,6 +16,7 @@ export interface ProConfigProviderProps {
   dict?: VebkDictConfig
   permission?: VebkPermissionConfig
   upload?: VebkUploadConfig
+  overlay?: VebkOverlayConfig
   useElConfigProvider?: boolean
   elLocale?: any
   elConfig?: Recordable

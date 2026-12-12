@@ -20,6 +20,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:visual": "node scripts/run-visual.mjs",
+    "test:visual:update": "node scripts/run-visual.mjs --update-snapshots",
     "bench": "node scripts/benchmark.mjs",
     "codemod:v1": "node scripts/codemod-v1.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",

@@ -31,12 +31,10 @@ const { t } = useLocale()
 
 const containerRef = ref<HTMLElement>()
 const chartInstance = shallowRef<EChartsLikeInstance | null>(null)
-const isDark = ref(
-  typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
-)
+const isDark = ref(false)
 
 let resizeObserver: ResizeObserver | null = null
-let darkObserver: MutationObserver | null = null
+let darkObservers: MutationObserver[] = []
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
 let cachedECharts: EChartsLikeModule | null = null
 let initSeq = 0
@@ -192,21 +190,63 @@ function setupResizeObserver() {
 }
 
 function teardownDarkObserver() {
-  darkObserver?.disconnect()
-  darkObserver = null
+  for (const obs of darkObservers) {
+    obs.disconnect()
+  }
+  darkObservers = []
+}
+
+function detectDarkMode(): boolean {
+  if (typeof document === 'undefined') return false
+  if (
+    document.documentElement.classList.contains('dark') ||
+    document.documentElement.getAttribute('data-theme') === 'dark'
+  ) {
+    return true
+  }
+  const el = containerRef.value
+  if (!el) return false
+  if (el.closest?.('.dark, [data-theme="dark"]')) {
+    return true
+  }
+  if (typeof ShadowRoot !== 'undefined') {
+    const rootNode = el.getRootNode?.()
+    if (rootNode instanceof ShadowRoot && rootNode.host instanceof HTMLElement) {
+      return (
+        rootNode.host.classList.contains('dark') ||
+        rootNode.host.getAttribute('data-theme') === 'dark'
+      )
+    }
+  }
+  return false
 }
 
 function setupDarkObserver() {
   teardownDarkObserver()
   if (props.autoDarkTheme && typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
-    isDark.value = document.documentElement.classList.contains('dark')
-    darkObserver = new MutationObserver(() => {
-      isDark.value = document.documentElement.classList.contains('dark')
-    })
-    darkObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    })
+    isDark.value = detectDarkMode()
+    const targets = new Set<Element>([document.documentElement])
+
+    const el = containerRef.value
+    const scopedAncestor = el?.closest?.('[data-vebk-scope], [data-qiankun]')
+    if (scopedAncestor) {
+      targets.add(scopedAncestor)
+    }
+    if (el && typeof ShadowRoot !== 'undefined') {
+      const rootNode = el.getRootNode?.()
+      if (rootNode instanceof ShadowRoot && rootNode.host instanceof HTMLElement) {
+        targets.add(rootNode.host)
+      }
+    }
+
+    const observeOpts = { attributes: true, attributeFilter: ['class', 'data-theme'] }
+    for (const target of targets) {
+      const obs = new MutationObserver(() => {
+        isDark.value = detectDarkMode()
+      })
+      obs.observe(target, observeOpts)
+      darkObservers.push(obs)
+    }
   }
 }
 
@@ -256,11 +296,11 @@ watch(
 )
 
 onMounted(() => {
+  setupDarkObserver()
   if (!showEmpty.value) {
     void initChart()
   }
   setupResizeObserver()
-  setupDarkObserver()
 })
 
 onBeforeUnmount(() => {

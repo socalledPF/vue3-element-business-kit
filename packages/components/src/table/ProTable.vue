@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineComponent, h, reactive, ref, triggerRef, watch } from 'vue'
+import { computed, defineComponent, h, onMounted, reactive, ref, triggerRef, watch } from 'vue'
 import type { VNodeChild } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
@@ -543,14 +543,22 @@ function saveColumnStates() {
 }
 
 const columnKeysSignature = computed(() => tableColumnsWithKey.value.map((c) => c.key).join('|'))
+let isMounted = false
 
-watch(
-  [columnKeysSignature, storageKey],
-  () => {
+columnStates.value = buildDefaultColumnStates()
+
+watch([columnKeysSignature, storageKey], () => {
+  if (isMounted) {
     loadColumnStates()
-  },
-  { immediate: true },
-)
+  } else {
+    columnStates.value = buildDefaultColumnStates()
+  }
+})
+
+onMounted(() => {
+  isMounted = true
+  loadColumnStates()
+})
 
 const columnLookup = computed(() => {
   const map = new Map<string, ProTableColumn>()
@@ -990,7 +998,12 @@ defineExpose({
             "
             :class="ns.e('tools')"
           >
-            <ElTooltip v-if="toolbarOptions.export" :content="t('proTable.export')" placement="top">
+            <ElTooltip
+              v-if="toolbarOptions.export"
+              :content="t('proTable.export')"
+              placement="top"
+              :persistent="false"
+            >
               <button
                 type="button"
                 :class="ns.e('tool-btn')"
@@ -1002,7 +1015,12 @@ defineExpose({
               </button>
             </ElTooltip>
 
-            <ElTooltip v-if="toolbarOptions.refresh" :content="t('proTable.refresh')" placement="top">
+            <ElTooltip
+              v-if="toolbarOptions.refresh"
+              :content="t('proTable.refresh')"
+              placement="top"
+              :persistent="false"
+            >
               <button
                 type="button"
                 :class="ns.e('tool-btn')"
@@ -1016,10 +1034,15 @@ defineExpose({
             <ElDropdown
               v-if="toolbarOptions.density"
               trigger="click"
+              :persistent="false"
               @command="handleDensityCommand"
             >
               <span>
-                <ElTooltip :content="t('proTable.density')" placement="top">
+                <ElTooltip
+                  :content="t('proTable.density')"
+                  placement="top"
+                  :persistent="false"
+                >
                   <button
                     type="button"
                     :class="ns.e('tool-btn')"
@@ -1049,10 +1072,15 @@ defineExpose({
               trigger="click"
               placement="bottom-end"
               :width="270"
+              :persistent="false"
             >
               <template #reference>
                 <span>
-                  <ElTooltip :content="t('proTable.columnSetting')" placement="top">
+                  <ElTooltip
+                    :content="t('proTable.columnSetting')"
+                    placement="top"
+                    :persistent="false"
+                  >
                     <button
                       type="button"
                       :class="ns.e('tool-btn')"
@@ -1130,6 +1158,7 @@ defineExpose({
               v-if="toolbarOptions.fullscreen"
               :content="isFullscreen ? t('proTable.exitFullscreen') : t('proTable.fullscreen')"
               placement="top"
+              :persistent="false"
             >
               <button
                 type="button"
