@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElButton, ElCard, ElMessage } from 'element-plus'
-import type { FormItemRule } from 'element-plus'
 import { Edit, Plus, View } from '@element-plus/icons-vue'
 import { useProDialog } from '@vebk/ui'
 import { createBusinessValidators, moneyToChinese } from '@vebk/ui/utils'
@@ -105,8 +104,7 @@ const orderFormSchemas: ProFormSchema[] = [
     label: '合同金额',
     valueType: 'number',
     defaultValue: 96000,
-    // Cast bridges published @vebk/ui@1.1.0 BusinessFormRule variance (fixed in source for 1.1.1)
-    rules: [v.moneyRange({ required: true, min: 1000, max: 100_000_000 }) as FormItemRule],
+    rules: [v.moneyRange({ required: true, min: 1000, max: 100_000_000 })],
     fieldProps: { min: 1000, step: 5000 },
   },
   { prop: 'remark', label: '交付备注', valueType: 'textarea' },

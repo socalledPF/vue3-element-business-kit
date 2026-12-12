@@ -14,7 +14,7 @@
     "@element-plus/icons-vue": "^2.3.1",
     "@vebk/charts": "^1.0.0",
     "@vebk/screen": "^1.0.1",
-    "@vebk/ui": "^1.1.0",
+    "@vebk/ui": "^1.1.1",
     "echarts": "^5.6.0",
     "element-plus": "^2.9.5",
     "vue": "^3.5.13",

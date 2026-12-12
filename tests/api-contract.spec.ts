@@ -9,6 +9,8 @@ import VebkCharts, * as ChartsExports from '@vebk/charts'
 import VebkScreen, * as ScreenExports from '@vebk/screen'
 import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/resolver'
 import * as UtilsKit from '@vebk/ui/utils'
+import { version as createVebkVersion } from '../packages/create-vebk/src/version'
+import { version as mcpVersion } from '../packages/mcp/src/version'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readPkgVersion = (rel: string) =>
@@ -123,6 +125,9 @@ describe('v1.x GA public API contract freeze', () => {
     expect(VebkScreen.version).toBe(screenVersion)
     expect(ScreenExports.version).toBe(screenVersion)
     expect(typeof VebkScreen.install).toBe('function')
+
+    expect(createVebkVersion).toBe(readPkgVersion('packages/create-vebk'))
+    expect(mcpVersion).toBe(readPkgVersion('packages/mcp'))
 
     const app = createApp(defineComponent({ template: '<div />' }))
     app.use(VebkUI)

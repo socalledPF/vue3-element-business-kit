@@ -400,8 +400,12 @@ function buildLlmsTxt(): string {
 
 export async function generateAiArtifacts(rootDir: string): Promise<void> {
   const uiDir = resolve(rootDir, 'packages/ui')
+  const mcpDataDir = resolve(rootDir, 'packages/mcp/data')
   const docsPublicDir = resolve(rootDir, 'docs/public')
-  await mkdir(docsPublicDir, { recursive: true })
+  await Promise.all([
+    mkdir(docsPublicDir, { recursive: true }),
+    mkdir(mcpDataDir, { recursive: true }),
+  ])
 
   const uiPkg = JSON.parse(await readFile(resolve(uiDir, 'package.json'), 'utf8')) as {
     version?: string
@@ -427,6 +431,8 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
   await Promise.all([
     writeFile(resolve(uiDir, 'llms.txt'), llmsTxt, 'utf8'),
     writeFile(resolve(docsPublicDir, 'llms.txt'), llmsTxt, 'utf8'),
+    writeFile(resolve(mcpDataDir, 'llms.txt'), llmsTxt, 'utf8'),
     writeFile(resolve(uiDir, 'component-schema.json'), `${schemaJson}\n`, 'utf8'),
+    writeFile(resolve(mcpDataDir, 'component-schema.json'), `${schemaJson}\n`, 'utf8'),
   ])
 }

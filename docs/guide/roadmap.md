@@ -43,13 +43,13 @@
 - **开源社区治理与双语门面**：补齐 `LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、英文 `README.en-US.md`、[Quick Start (EN)](/guide/getting-started-en) 以及 npm/CI/License 徽章。
 - **外部消费验证闭环**：将 `examples/admin-demo` 升级至线上 `@vebk/ui@1.1.0`，实战接入 `@vebk/ui/utils` 的 `safeSum`、`createBusinessValidators` 与 `moneyToChinese`，并纳入 CI `admin-demo` 回归任务（同时在源码中修复了 `BusinessFormRule` 与 `FormItemRule` 的逆变兼容）。
 
-### `v1.3.0` — 极速上手脚手架与 AI-Native 2.0（🎯 下一里程碑）
+### `v1.3.0` — 极速上手脚手架与 AI-Native 2.0（✅ 已完成）
 
-- **交互式脚手架 `create-vebk`**：将 CloudPulse Console 沉淀为 `pnpm create vebk` 模板生成器，支持交互勾选 RBAC 权限、多主题、`@vebk/charts`、`@vebk/screen` 与中英文预设。
-- **AI IDE MCP Server (`@vebk/mcp`)**：基于构建期产出的 `component-schema.json` 与 `llms.txt` 发布独立本地 MCP Server，供 Cursor、Claude Code、Antigravity 等 AI IDE 直连检索组件 Props/Slots/黄金范式并精准生成业务页面。
-- **在线 SFC Playground**：提供浏览器内免安装试玩 `@vebk/ui` 组件与分享复现链接的能力。
+- **交互式脚手架 `create-vebk`**：零运行时依赖的 `pnpm create vebk` 模板生成器，支持交互勾选 RBAC 权限、5 套品牌主题预设、`@vebk/charts`、`@vebk/screen` 与中英文 i18n，并内置非交互 `--yes` / `--minimal` 模式与生成产物冒烟验证。
+- **AI IDE MCP Server (`@vebk/mcp`)**：离线自包含本地 MCP Server，内置构建期自动同步的 `component-schema.json` 与 `llms.txt`，提供 6 个只读 Tools（含 7 类标准页代码生成与反模式静态审计）、3 个 Resources、2 个 Prompts 及 10 题 MCP 评估集。
+- **零 CDN 在线 SFC Playground**：集成于官方文档站（`/playground`），支持 5 套官方示例、浏览器端毫秒级实时编译 `<script setup lang="ts">`、4 档容器宽度预览、URL Hash 分享链接以及文档内一键「在 Playground 中演练」。
 
-### `v1.4.0` — 企业运行时生态兼容矩阵（📋 规划中）
+### `v1.4.0` — 企业运行时生态兼容矩阵（🎯 下一里程碑）
 
 - **Nuxt 3 SSR 适配**：全面排查 `window`、`document`、`ResizeObserver` 与浮层 Teleport 的服务端水合边界，新增 Nuxt 3 SSR 冒烟测试并接入 CI，实现零 Hydration Warning。
 - **微前端沙箱验证**：验证在 `qiankun` 与 `Wujie` 子应用场景下的样式前缀隔离、CSS Variables 穿透与 `useProDialog`/`useProDrawer` 命令式浮层挂载行为。

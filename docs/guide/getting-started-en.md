@@ -2,12 +2,26 @@
 
 `@vebk/ui` is an open-source enterprise **Vue 3.4+ / TypeScript 5 / Element Plus 2.8+** business component suite, paired with optional **`@vebk/charts`** (KPI cards & ECharts wrapper) and **`@vebk/screen`** (7x24 big-screen visualization & Schema JSON engine).
 
+- **Online SFC Playground**: [Open Playground](/playground)
 - **Live Admin Demo (CloudPulse Console)**: [Open Live Demo](https://socalledpf.github.io/vue3-element-business-kit/demo/)
 - **Source Repository**: [GitHub](https://github.com/socalledPF/vue3-element-business-kit)
 
 ---
 
-## 1. Installation
+## 0. One-Minute Project Scaffold (`create-vebk`)
+
+```bash
+# Interactive wizard (RBAC / @vebk/charts / @vebk/screen / i18n / Brand theme)
+pnpm create vebk my-admin
+
+# Non-interactive presets
+pnpm create vebk my-admin --yes
+pnpm create vebk my-crud --minimal --yes
+```
+
+---
+
+## 1. Manual Installation
 
 ```bash
 pnpm add @vebk/ui element-plus @element-plus/icons-vue

@@ -1,0 +1,42 @@
+<evaluation>
+  <qa_pair>
+    <question>Using @vebk/mcp read-only tools, how many total components are registered across @vebk/ui, @vebk/charts, and @vebk/screen in the catalog?</question>
+    <answer>32</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many components in the @vebk catalog belong exclusively to the @vebk/screen package?</question>
+    <answer>12</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which @vebk/ui component is aliased as SchemaForm and exposes a draftKey prop for localStorage/sessionStorage persistence?</question>
+    <answer>ProForm</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many exposed methods are listed in keyExpose for ProTable?</question>
+    <answer>9</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which @vebk package exports ProStatCard and ProChart so that @vebk/ui stays free of ECharts?</question>
+    <answer>@vebk/charts</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which @vebk/ui/utils utility group provides BigInt-scaled financial arithmetic including safeSum and moneyToChinese?</question>
+    <answer>finance</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many utility groups are documented under @vebk/ui/utils in the catalog?</question>
+    <answer>5</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which @vebk/screen component provides a 1/4/9 split CCTV/WebRTC/HLS monitor wall with a pluggable adapter prop?</question>
+    <answer>ScreenVideoWall</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>According to @vebk guardrails and vebk_audit_code, which composable hook should be preferred over bare openProDialog() inside script setup so dialogs inherit nested ProConfigProvider context?</question>
+    <answer>useProDialog</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the exact ruleId reported by vebk_audit_code when external code imports from private workspace packages like @vebk/utils instead of @vebk/ui/utils?</question>
+    <answer>vebk/no-private-workspace-import</answer>
+  </qa_pair>
+</evaluation>

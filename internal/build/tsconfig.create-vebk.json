@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/create-vebk/src",
+    "outDir": "../../packages/create-vebk/dist",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../../packages/create-vebk/src/**/*.ts"
+  ],
+  "exclude": [
+    "../../packages/create-vebk/src/__tests__/**"
+  ]
+}

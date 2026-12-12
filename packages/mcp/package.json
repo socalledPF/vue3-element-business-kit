@@ -1,0 +1,52 @@
+{
+  "name": "@vebk/mcp",
+  "version": "1.0.0",
+  "description": "Official Model Context Protocol (MCP) server for @vebk/ui, @vebk/charts, and @vebk/screen",
+  "license": "MIT",
+  "homepage": "https://socalledpf.github.io/vue3-element-business-kit/guide/ai-native",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/mcp"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "vebk",
+    "vue3",
+    "element-plus",
+    "ai-native",
+    "cursor",
+    "claude-code"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "vebk-mcp": "./dist/cli.mjs"
+  },
+  "main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "data",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.0"
+  }
+}

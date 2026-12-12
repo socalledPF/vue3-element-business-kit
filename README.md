@@ -15,7 +15,9 @@
 开源企业级 **Vue 3 + TypeScript + Element Plus** 中后台与大屏可视化业务组件生态，提供高内聚业务组件、无头 Hooks、按需解析器、业务工具子路径、交互式文档站与完整构建/测试工程化体系。
 
 - **在线文档站**：https://socalledpf.github.io/vue3-element-business-kit/
+- **在线 SFC Playground**：https://socalledpf.github.io/vue3-element-business-kit/playground
 - **在线企业后台 Demo（CloudPulse Console）**：https://socalledpf.github.io/vue3-element-business-kit/demo/
+- **一分钟脚手架 / AI MCP**：`pnpm create vebk my-admin` | `npx -y @vebk/mcp`
 - **架构设计 / 路线图**：[架构设计文档](./docs/guide/architecture.md) | [迭代路线图](./ROADMAP.md) | [贡献指南](./CONTRIBUTING.md)
 
 ## Architecture & Workspace
@@ -32,6 +34,8 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 - `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/utils` / `@vebk/ui/resolver` / `llms.txt` / `component-schema.json`）
 - `packages/charts` (`@vebk/charts`): 可选数据分析扩展包（`ProStatCard` + `ProChart`，`echarts` 为可选 peerDependency，零污染主包）
 - `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
+- `packages/create-vebk` (`create-vebk`): 零运行时依赖交互式项目脚手架（`pnpm create vebk`，按需勾选 RBAC / Charts / Screen / i18n / 品牌主题）
+- `packages/mcp` (`@vebk/mcp`): 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计）
 - `packages/components` (`@vebk/components`): 18 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`）+ `v-permission` 指令 + 命令式弹窗/抽屉
 - `packages/hooks` (`@vebk/hooks`): `useGlobalConfig`, `useRequest`, `useTable`, `useDict`, `usePermission`, `useModal`, `useFormDraft`, `useTheme`, `useLocale`, `useNamespace`
 - `packages/theme` (`@vebk/theme`): SCSS BEM 样式体系与 `--vebk-*` CSS Variables（原生兼容 Element Plus 主题与暗黑模式）
@@ -71,7 +75,7 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与双轨演进规划（已发布 `v1.1.0`，下一阶段推进 `v1.2` 开源门户与社区治理、`v1.3–v1.5` 脚手架 / `@vebk/mcp` / Nuxt SSR 与微前端兼容及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 迭代路线图与双轨演进规划（已交付 `v1.0`–`v1.3`，下一阶段推进 `v1.4` Nuxt 3 SSR + 微前端兼容、`v1.5` 高频业务组件深化及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
 - 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
 - CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`

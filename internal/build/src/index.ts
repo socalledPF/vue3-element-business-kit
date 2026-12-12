@@ -18,6 +18,8 @@ const packagesDir = resolve(rootDir, 'packages')
 const uiDir = resolve(packagesDir, 'ui')
 const chartsDir = resolve(packagesDir, 'charts')
 const screenDir = resolve(packagesDir, 'screen')
+const createVebkDir = resolve(packagesDir, 'create-vebk')
+const mcpDir = resolve(packagesDir, 'mcp')
 const themeSrcDir = resolve(packagesDir, 'theme/src')
 
 const workspaceAliases = [
@@ -87,6 +89,9 @@ async function cleanOutputs() {
     ...uiTargets.map((target) => rm(resolve(uiDir, target), { recursive: true, force: true })),
     ...chartTargets.map((target) => rm(resolve(chartsDir, target), { recursive: true, force: true })),
     ...screenTargets.map((target) => rm(resolve(screenDir, target), { recursive: true, force: true })),
+    rm(resolve(createVebkDir, 'dist'), { recursive: true, force: true }),
+    rm(resolve(mcpDir, 'dist'), { recursive: true, force: true }),
+    rm(resolve(mcpDir, 'data'), { recursive: true, force: true }),
   ])
 }
 
@@ -612,6 +617,70 @@ export {}
   )
 }
 
+async function buildCreateVebkPackage() {
+  await mkdir(resolve(createVebkDir, 'dist'), { recursive: true })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    build: {
+      outDir: resolve(createVebkDir, 'dist'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      ssr: true,
+      target: 'node20',
+      rollupOptions: {
+        input: {
+          index: resolve(createVebkDir, 'src/index.ts'),
+          cli: resolve(createVebkDir, 'src/bin.ts'),
+        },
+        external: [/^node:.*/],
+        output: {
+          format: 'es',
+          entryFileNames: '[name].mjs',
+          chunkFileNames: 'chunks/[name]-[hash].mjs',
+          banner: (chunk) => (chunk.name === 'cli' ? '#!/usr/bin/env node\n' : ''),
+        },
+      },
+    },
+  })
+
+  await runVueTsc(resolve(__dirname, '../tsconfig.create-vebk.json'))
+}
+
+async function buildMcpPackage() {
+  await mkdir(resolve(mcpDir, 'dist'), { recursive: true })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    build: {
+      outDir: resolve(mcpDir, 'dist'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      ssr: true,
+      target: 'node20',
+      rollupOptions: {
+        input: {
+          index: resolve(mcpDir, 'src/index.ts'),
+          cli: resolve(mcpDir, 'src/bin.ts'),
+        },
+        external: [/^node:.*/, '@modelcontextprotocol/sdk', /^@modelcontextprotocol\/sdk\/.*/, 'zod'],
+        output: {
+          format: 'es',
+          entryFileNames: '[name].mjs',
+          chunkFileNames: 'chunks/[name]-[hash].mjs',
+          banner: (chunk) => (chunk.name === 'cli' ? '#!/usr/bin/env node\n' : ''),
+        },
+      },
+    },
+  })
+
+  await runVueTsc(resolve(__dirname, '../tsconfig.mcp.json'))
+}
+
 async function checkBundleBudgets() {
   const violations: string[] = []
   console.log('[vebk/build] Bundle size & gzip budget report:')
@@ -663,6 +732,12 @@ async function run() {
   console.log('[vebk/build] Building independent @vebk/screen package...')
   await buildScreenPackage()
 
+  console.log('[vebk/build] Building create-vebk CLI package...')
+  await buildCreateVebkPackage()
+
+  console.log('[vebk/build] Building @vebk/mcp server package...')
+  await buildMcpPackage()
+
   console.log('[vebk/build] Generating AI-Native llms.txt & component-schema.json...')
   await generateAiArtifacts(rootDir)
 
@@ -670,7 +745,7 @@ async function run() {
 
   const elapsed = ((Date.now() - start) / 1000).toFixed(2)
   console.log(
-    `[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')}, ${posix.normalize('packages/charts')} & ${posix.normalize('packages/screen')}`,
+    `[vebk/build] Done in ${elapsed}s -> ${posix.normalize('packages/ui')}, ${posix.normalize('packages/charts')}, ${posix.normalize('packages/screen')}, ${posix.normalize('packages/create-vebk')} & ${posix.normalize('packages/mcp')}`,
   )
 }
 

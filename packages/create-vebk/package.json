@@ -1,0 +1,47 @@
+{
+  "name": "create-vebk",
+  "version": "1.0.0",
+  "description": "Interactive CLI scaffolder for Vue 3 + Element Plus + @vebk/ui enterprise admin & big-screen projects",
+  "license": "MIT",
+  "homepage": "https://socalledpf.github.io/vue3-element-business-kit/",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/create-vebk"
+  },
+  "keywords": [
+    "create-vebk",
+    "vebk",
+    "vue3",
+    "element-plus",
+    "admin-template",
+    "scaffold",
+    "cli",
+    "enterprise"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "create-vebk": "./dist/cli.mjs"
+  },
+  "main": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

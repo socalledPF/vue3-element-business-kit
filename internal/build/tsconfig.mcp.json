@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/mcp/src",
+    "outDir": "../../packages/mcp/dist",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": [
+    "../../packages/mcp/src/**/*.ts"
+  ],
+  "exclude": [
+    "../../packages/mcp/src/__tests__/**"
+  ]
+}

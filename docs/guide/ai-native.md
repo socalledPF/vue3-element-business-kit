@@ -1,17 +1,52 @@
 # AI-Native 研发套件
 
-为帮助内部各业务线通过 AI 编码助手（Cursor、Claude Code、Antigravity、Copilot 等）以高准确率直接生成符合 `@vebk/ui` 规范的标准中后台业务代码，组件库在构建管线中自动产出三类 AI 契约资产：
+为帮助业务团队通过 AI 编码助手（Cursor、Claude Code、Antigravity、Windsurf、Copilot 等）以高准确率直接生成符合 `@vebk/ui`、`@vebk/charts` 与 `@vebk/screen` 规范的标准代码，组件库提供四位一体的 AI-Native 研发基础设施：
 
-## 1. `llms.txt`（标准文档索引）
+## 1. 本地 MCP Server (`@vebk/mcp`)
+
+`@vebk/mcp` 是官方独立的 Model Context Protocol (MCP) 服务，内置离线快照（`component-schema.json` + `llms.txt`），无需联网、毫秒级响应，内网开发机亦可直接使用。
+
+### Cursor / Antigravity / Windsurf 配置 (`mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "vebk": {
+      "command": "npx",
+      "args": ["-y", "@vebk/mcp"]
+    }
+  }
+}
+```
+
+### Claude Code CLI 一键接入
+
+```bash
+claude mcp add vebk -- npx -y @vebk/mcp
+```
+
+### 内置能力一览
+
+- **6 个只读只检 Tools**：
+  - `vebk_list_components`：按包名（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）或分类分页浏览全部 32 个组件
+  - `vebk_get_component`：查询精确 Props / Slots / Expose / 按需 Resolver 配置及反模式提示（支持别名与拼写纠错建议）
+  - `vebk_search_catalog`：跨组件、Hooks、`@vebk/ui/utils` 与防坑守则的全文排序检索
+  - `vebk_list_hooks_and_utils`：检索 12 个无头 Hooks 与 5 大 `@vebk/ui/utils` 工具分组及选型边界
+  - `vebk_generate_page_scaffold`：一键生成 7 类企业标准页 SFC 脚手架（`crud-table`、`split-org-crud`、`step-wizard`、`tab-settings`、`analytics-dashboard`、`big-screen-command`、`batch-import`）
+  - `vebk_audit_code`：静态审计 Vue / TS 代码片段，自动识别包边界违规、命令式浮层上下文丢失、浮点金额汇总漂移等问题并给出修复建议
+- **3 个 Resources**：`vebk://llms.txt`、`vebk://component-schema.json`、`vebk://anti-patterns`
+- **2 个 Prompts**：`create_crud_page`、`create_big_screen`
+
+## 2. `llms.txt`（标准文档索引）
 
 每次执行 `pnpm build` 时，构建脚本自动扫描 `@vebk/ui`、`@vebk/charts` 与 `@vebk/screen` 全部导出组件与无头 Hooks，生成符合 [llmstxt.org](https://llmstxt.org) 规范的精简上下文文件：
 
 - npm 包内导出：`@vebk/ui/llms.txt`（位于 `packages/ui/llms.txt`）
 - 文档站静态路径：`/llms.txt`（位于 `docs/public/llms.txt`）
 
-## 2. `component-schema.json`（机器可读组件契约）
+## 3. `component-schema.json`（机器可读组件契约）
 
-包内同步导出 `@vebk/ui/component-schema.json`，完整声明了 `@vebk/ui`、`@vebk/charts` 与 `@vebk/screen` 的组件分类、核心 Props、Slots、Expose 方法与反模式规则，供内部脚手架、低代码画布或 AI Tool 校验生成代码。
+包内同步导出 `@vebk/ui/component-schema.json`，完整声明了 `@vebk/ui`、`@vebk/charts` 与 `@vebk/screen` 的组件分类、核心 Props、Slots、Expose 方法与反模式规则，供 `@vebk/mcp`、脚手架或低代码画布消费：
 
 ```ts
 import schema from '@vebk/ui/component-schema.json'
@@ -19,7 +54,7 @@ import schema from '@vebk/ui/component-schema.json'
 console.log(schema.components.map((c) => c.name))
 ```
 
-## 3. Coding Agent Skills (`skills/vebk-ui` & `skills/vebk-screen`)
+## 4. Coding Agent Skills (`skills/vebk-ui` & `skills/vebk-screen`)
 
 仓库根目录内置两套可直接分发的 Agent Skills：
 

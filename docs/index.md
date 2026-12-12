@@ -10,14 +10,14 @@ hero:
       text: 快速开始
       link: /guide/getting-started
     - theme: alt
+      text: 在线 Playground
+      link: /playground
+    - theme: alt
       text: 在线体验 Demo
       link: https://socalledpf.github.io/vue3-element-business-kit/demo/
     - theme: alt
       text: 架构设计
       link: /guide/architecture
-    - theme: alt
-      text: 浏览组件
-      link: /components/pro-table
 
 features:
   - title: 配置化 CRUD 与流程全家桶

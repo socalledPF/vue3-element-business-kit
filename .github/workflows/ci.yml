@@ -47,7 +47,7 @@ jobs:
       - name: Unit Tests & Coverage
         run: pnpm test:coverage
 
-      - name: Build @vebk/ui, @vebk/charts & @vebk/screen
+      - name: Build @vebk/ui, @vebk/charts, @vebk/screen, create-vebk & @vebk/mcp
         run: pnpm build
 
       - name: Verify package tarballs & zero private dependencies
@@ -65,15 +65,26 @@ jobs:
           test -f packages/screen/es/index.mjs
           test -f packages/screen/dist/index.css
           test -f packages/screen/global.d.ts
+          test -f packages/create-vebk/dist/cli.mjs
+          test -f packages/create-vebk/dist/index.mjs
+          test -f packages/create-vebk/dist/index.d.ts
+          test -f packages/mcp/dist/cli.mjs
+          test -f packages/mcp/dist/index.mjs
+          test -f packages/mcp/dist/index.d.ts
+          test -f packages/mcp/data/component-schema.json
+          test -f packages/mcp/data/llms.txt
           node -e "
             const fs = require('node:fs');
-            for (const p of ['packages/ui/package.json', 'packages/charts/package.json', 'packages/screen/package.json']) {
+            for (const p of ['packages/ui/package.json', 'packages/charts/package.json', 'packages/screen/package.json', 'packages/create-vebk/package.json', 'packages/mcp/package.json']) {
               const pkg = JSON.parse(fs.readFileSync(p, 'utf8'));
               const deps = Object.keys(pkg.dependencies || {});
               const bad = deps.filter((d) => /^@vebk\/(components|hooks|locale|resolver|theme|utils)$/.test(d));
               if (bad.length) throw new Error(p + ' leaks private deps: ' + bad.join(', '));
             }
           "
+
+      - name: Smoke test create-vebk CLI & @vebk/mcp stdio server
+        run: node scripts/smoke-v13.mjs
 
       - name: Run Performance Benchmarks
         run: pnpm bench

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ElButton, ElMessage } from 'element-plus'
-import type { FormItemRule } from 'element-plus'
 import { Delete, Edit, Plus, Upload, View } from '@element-plus/icons-vue'
 import { useProDialog } from '@vebk/ui'
 import { createBusinessValidators, moneyToChinese } from '@vebk/ui/utils'
@@ -83,15 +82,14 @@ const memberFormSchemas: ProFormSchema[] = [
     colSpan: 12,
   },
   { prop: 'g_contact', label: '联系与薪酬', valueType: 'group' },
-  // Cast bridges published @vebk/ui@1.1.0 BusinessFormRule variance (fixed in source for 1.1.1)
-  { prop: 'phone', label: '手机号', rules: [v.phone({ required: true }) as FormItemRule], colSpan: 12 },
-  { prop: 'email', label: '企业邮箱', rules: [v.email({ required: true }) as FormItemRule], colSpan: 12 },
+  { prop: 'phone', label: '手机号', rules: [v.phone({ required: true })], colSpan: 12 },
+  { prop: 'email', label: '企业邮箱', rules: [v.email({ required: true })], colSpan: 12 },
   {
     prop: 'salary',
     label: '月薪标准',
     valueType: 'number',
     defaultValue: 20000,
-    rules: [v.moneyRange({ required: true, min: 4000, max: 200000 }) as FormItemRule],
+    rules: [v.moneyRange({ required: true, min: 4000, max: 200000 })],
     colSpan: 12,
     fieldProps: { min: 4000, step: 1000 },
   },

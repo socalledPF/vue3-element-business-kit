@@ -3,7 +3,13 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const packages = ['packages/ui', 'packages/charts', 'packages/screen']
+const packages = [
+  'packages/ui',
+  'packages/charts',
+  'packages/screen',
+  'packages/create-vebk',
+  'packages/mcp',
+]
 
 for (const rel of packages) {
   const pkgJsonPath = path.join(rootDir, rel, 'package.json')

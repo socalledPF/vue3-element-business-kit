@@ -16,6 +16,9 @@ packages/screen/es
 packages/screen/lib
 packages/screen/dist
 packages/screen/global.d.ts
+packages/create-vebk/dist
+packages/mcp/dist
+packages/mcp/data
 packages/ui/llms.txt
 packages/ui/component-schema.json
 docs/public/llms.txt

@@ -51,9 +51,9 @@
 
 | 阶段 | 状态 | 阶段主题 | 核心交付范围 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
-| **`v1.2.0`** | ✅ 已完成 | 在线门户与开源社区治理闭环 | GitHub Pages 自动部署（VitePress 文档站 `/` + `/llms.txt` + CloudPulse 在线 Demo `/demo/`）；社区治理文件（`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`）；双语 `README.md` + `README.en-US.md` + 英文快速入门页 + npm/CI/License 徽章；外部消费者 Demo 升级至 `@vebk/ui@1.1.0` 并接入 CI 回归（同时修复 `BusinessFormRule` 与 `FormItemRule` 类型兼容） | Pages 子路径文档与 Demo 构建零报错；三份 Workflow YAML 解析通过；81/81 单测与 Edge 8 场景回归全绿 |
-| **`v1.3.0`** | 🎯 下一里程碑 | 极速上手脚手架与 AI-Native 2.0 | 独立发布 **`create-vebk`**（基于 CloudPulse 沉淀的交互式 CLI，支持按需勾选 RBAC / `@vebk/charts` / `@vebk/screen` / i18n）；独立发布 **`@vebk/mcp`**（本地 MCP Server，基于 `component-schema.json` 与 `llms.txt` 供 Cursor / Claude Code / Antigravity 直连检索组件契约与生成规范页面）；在线 SFC Playground 沙箱 | `pnpm create vebk` 生成项目在 Windows/macOS/Linux 上 `typecheck` + `build` 全绿；`@vebk/mcp` 协议测试与主流 AI IDE 实测通过；Playground 支持链接分享 |
-| **`v1.4.0`** | 📋 规划中 | 企业运行时生态兼容矩阵 | **Nuxt 3 SSR** 零水合报错适配（排查 `window`/`document`/`ResizeObserver`/Teleport 水合边界并新增 Nuxt SSR CI 冒烟）；**微前端（`qiankun` / `Wujie`）** 样式隔离、CSS Variables 穿透与命令式 `useProDialog`/`useProDrawer` 挂载容器适配；视觉回归快照防线 | Nuxt 3 SSR 冒烟项目零 Hydration Warning；qiankun / Wujie 沙箱内浮层与主题无样式泄漏；CI 兼容矩阵全绿 |
+| **`v1.2.0`** | ✅ 已完成 | 在线门户与开源社区治理闭环 | GitHub Pages 自动部署（VitePress 文档站 `/` + `/llms.txt` + CloudPulse 在线 Demo `/demo/`）；社区治理文件（`LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`）；双语 `README.md` + `README.en-US.md` + 英文快速入门页 + npm/CI/License 徽章；外部消费者 Demo 升级至 `@vebk/ui@1.1.1` 并接入 CI 回归 | Pages 子路径文档与 Demo 已上线并验证 `HTTP 200`；`@vebk/ui@1.1.1` 发布成功；CI 5/5 Job 全绿 |
+| **`v1.3.0`** | ✅ 已完成 | 极速上手脚手架与 AI-Native 2.0 | 独立包 **`create-vebk`**（零运行时依赖交互式 CLI，支持按需勾选 RBAC / `@vebk/charts` / `@vebk/screen` / i18n / 5 套品牌主题预设）；独立包 **`@vebk/mcp`**（离线自包含本地 MCP Server，提供 6 个 Tools、3 个 Resources、2 个 Prompts 与 10 题评估集）；VitePress 零 CDN 在线 SFC Playground（5 套预设 + 4 档容器宽度预览 + URL Hash 分享链接 + 组件文档直达演练） | `create-vebk` 全量/极简模板生成与构建冒烟全绿；`@vebk/mcp` `InMemoryTransport` 与真实 `stdio` 子进程 JSON-RPC 回归通过；Playground 全部预设编译与分享编解码单测全绿 |
+| **`v1.4.0`** | 🎯 下一里程碑 | 企业运行时生态兼容矩阵 | **Nuxt 3 SSR** 零水合报错适配（排查 `window`/`document`/`ResizeObserver`/Teleport 水合边界并新增 Nuxt SSR CI 冒烟）；**微前端（`qiankun` / `Wujie`）** 样式隔离、CSS Variables 穿透与命令式 `useProDialog`/`useProDrawer` 挂载容器适配；视觉回归快照防线 | Nuxt 3 SSR 冒烟项目零 Hydration Warning；qiankun / Wujie 沙箱内浮层与主题无样式泄漏；CI 兼容矩阵全绿 |
 | **`v1.5.0`** | 📋 规划中 | 中后台高频业务组件深化 | 新增审批与协作流组件 **`ProTimeline`**（操作日志/审批时间轴）与 **`ProDiff`**（结构化数据差异对比）；`ProTable` 新增列宽拖拽持久化与联动 `@vebk/ui/utils` 的 `syncUrl` 查询态同步；`ProUpload` 增强大文件分片/断点续传适配器协议与前端图片压缩钩子 | 核心覆盖率保持 **≥ 85%**；`@vebk/ui` 全量 gzip 严守体积预算；Playwright 覆盖新增交互与 A11y 键盘回归 |
 
 ---
@@ -88,11 +88,11 @@
 
 | 包名 / 子路径 | 当前状态 | 职责边界 | 重依赖约束 |
 | --- | --- | --- | --- |
-| **`@vebk/ui`**（含 `./utils`、`./resolver`） | ✅ 已发布 `1.1.0` | 核心中后台 18 组件、10 无头 Hooks、5 大业务工具子路径与按需解析器 | 严禁耦合 `echarts` / `xlsx` / GIS / 视频 SDK |
+| **`@vebk/ui`**（含 `./utils`、`./resolver`） | ✅ 已发布 `1.1.1` | 核心中后台 18 组件、10 无头 Hooks、5 大业务工具子路径与按需解析器 | 严禁耦合 `echarts` / `xlsx` / GIS / 视频 SDK |
 | **`@vebk/charts`** | ✅ 已发布 `1.0.0` | 经营看板组件（`ProStatCard` / `ProChart`） | `echarts` 为可选 `peerDependencies` |
 | **`@vebk/screen`** | ✅ 已发布 `1.0.1` | 12 大屏组件、4 运行时 Hooks 与 `ScreenRenderer` Schema 引擎 | 仅依赖 `@vebk/charts`，零 GIS / 3D / 视频依赖 |
-| **`create-vebk`** | 📋 `v1.3.0` | 交互式项目脚手架生成器（基于 CloudPulse Console 模板） | 独立 CLI 包，零运行时耦合 |
-| **`@vebk/mcp`** | 📋 `v1.3.0` | 本地 AI IDE MCP Server（组件契约检索与规范代码生成） | 独立 Node/MCP 工具包 |
+| **`create-vebk`** | ✅ `v1.3.0` 就绪 | 零运行时依赖交互式项目脚手架生成器（RBAC / Charts / Screen / i18n / 5 品牌主题） | 独立 CLI 包，零运行时耦合 |
+| **`@vebk/mcp`** | ✅ `v1.3.0` 就绪 | 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计） | 独立 Node/MCP 工具包 |
 | **`@vebk/screen-geo`** / **`@vebk/screen-video`** | 📋 Screen Phase 2 | IOC 地图与多协议监控视频流适配器 | 地图与播放器引擎作为各自 `peerDependencies` |
 | **`@vebk/screen-designer`** | 🔭 Screen Phase 3 | 可视化拖拽大屏编排设计器 | 独立包，运行时复用 `ScreenRenderer` |
 

@@ -10,6 +10,7 @@ import '@vebk/theme/index.scss'
 import '@vebk/charts/styles/index.scss'
 import '@vebk/screen/styles/index.scss'
 import DemoBlock from './DemoBlock.vue'
+import SfcPlayground from './SfcPlayground.vue'
 import './custom.css'
 
 const theme: Theme = {
@@ -21,6 +22,7 @@ const theme: Theme = {
     app.use(VebkCharts)
     app.use(VebkScreen)
     app.component('DemoBlock', DemoBlock)
+    app.component('SfcPlayground', SfcPlayground)
   },
 }
 

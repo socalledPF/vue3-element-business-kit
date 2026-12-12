@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { Component } from 'vue'
+import { withBase } from 'vitepress'
 import { ElButton, ElIcon, ElMessage } from 'element-plus'
-import { CopyDocument, Document } from '@element-plus/icons-vue'
+import { CopyDocument, Document, VideoPlay } from '@element-plus/icons-vue'
 import type { ProUploadRequestOptions, VebkDictItem } from '@vebk/ui'
 import { copyToClipboard, ProConfigProvider } from '@vebk/ui'
+import { buildShareHash } from './playground-presets'
 
 const props = defineProps<{
   path: string
@@ -83,6 +85,12 @@ async function handleCopy() {
     ElMessage.error('复制失败，请手动复制')
   }
 }
+
+function handleOpenPlayground() {
+  if (typeof window === 'undefined' || !decodedSource.value) return
+  const targetUrl = `${withBase('/playground')}${buildShareHash(decodedSource.value)}`
+  window.open(targetUrl, '_blank', 'noopener,noreferrer')
+}
 </script>
 
 <template>
@@ -104,6 +112,10 @@ async function handleCopy() {
     </div>
 
     <div class="vebk-demo-block__actions">
+      <ElButton v-if="decodedSource" link size="small" @click="handleOpenPlayground">
+        <ElIcon><VideoPlay /></ElIcon>
+        <span>在 Playground 中演练</span>
+      </ElButton>
       <ElButton link size="small" @click="handleCopy">
         <ElIcon><CopyDocument /></ElIcon>
         <span>复制源码</span>
