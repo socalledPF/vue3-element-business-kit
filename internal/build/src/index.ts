@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib'
 import vue from '@vitejs/plugin-vue'
 import fg from 'fast-glob'
 import * as sass from 'sass'
-import { build as viteBuild } from 'vite'
+import { build as viteBuild, transformWithEsbuild } from 'vite'
 import { generateAiArtifacts } from './ai-gen'
 
 const execFileAsync = promisify(execFile)
@@ -79,6 +79,8 @@ const COMPONENT_NAMES = [
   'ProTable',
   'ProDialog',
   'ProDrawer',
+  'ProTimeline',
+  'ProDiff',
 ]
 
 async function cleanOutputs() {
@@ -191,6 +193,15 @@ async function buildFullBundle() {
       },
     },
   })
+
+  // Vite 6 lib mode disables minifyWhitespace on ES outputs; minify full CDN ESM cleanly via esbuild
+  const fullMjsPath = resolve(uiDir, 'dist/index.full.mjs')
+  const fullMjsRaw = await readFile(fullMjsPath, 'utf8')
+  const minified = await transformWithEsbuild(fullMjsRaw, 'index.full.mjs', {
+    minify: true,
+    format: 'esm',
+  })
+  await writeFile(fullMjsPath, minified.code, 'utf8')
 }
 
 async function buildTheme() {

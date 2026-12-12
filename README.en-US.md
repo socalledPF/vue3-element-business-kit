@@ -27,7 +27,7 @@ An open-source enterprise **Vue 3 + TypeScript + Element Plus** business compone
 
 | Package | Purpose | Highlights |
 | --- | --- | --- |
-| **`@vebk/ui`** | Core enterprise mid-office suite | 18 `Pro*` components (`ProTable`, `ProForm`, `ProSearch`, `ProSelect`, `ProImport`, `ProStepForm`, `ProTabForm`, `ProPageLayout`, `ProSplitLayout`, `ProDialog`, `ProDrawer`, etc.), 10 headless hook families, `v-permission`, tree-shakeable `@vebk/ui/utils` subpath, `VebkResolver`, Volar types, and `llms.txt` |
+| **`@vebk/ui`** | Core enterprise mid-office suite | 20 `Pro*` components (`ProTable`, `ProForm`, `ProSearch`, `ProSelect`, `ProImport`, `ProStepForm`, `ProTabForm`, `ProPageLayout`, `ProSplitLayout`, `ProTimeline`, `ProDiff`, `ProDialog`, `ProDrawer`, etc.), 10 headless hook families, `v-permission`, tree-shakeable `@vebk/ui/utils` subpath, `VebkResolver`, Volar types, and `llms.txt` |
 | **`@vebk/charts`** | Optional analytics & KPI widgets | `ProStatCard` (zero-dep SVG sparklines) + `ProChart` (auto-resize & dark-mode syncing ECharts wrapper with optional `echarts` peerDependency) + `VebkChartsResolver` |
 | **`@vebk/screen`** | Enterprise 7x24 big-screen SDK | 12 `Screen*` components, 3-layer stage (`#backdrop` / `#stage` / `#overlay` preventing GIS/3D scale offset), 4 realtime/scale/linkage/theme hooks, `ScreenRenderer` Schema JSON engine + `VebkScreenResolver` |
 | **`@vebk/create`** | Zero-dep CLI project scaffolder | Interactive & CI (`--yes` / `--minimal`) Vue 3 + Element Plus + `@vebk/*` app generator (`pnpm create @vebk`) with optional RBAC, Charts, Screen, i18n, and 5 brand theme presets |

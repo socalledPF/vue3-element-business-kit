@@ -4,7 +4,7 @@ layout: home
 hero:
   name: '@vebk/ui'
   text: 企业级 Vue 3 + Element Plus 业务组件库
-  tagline: 统一配置底座、无头业务 Hooks、18 大高频 Pro* 中后台组件，配套 @vebk/charts 经营看板与 @vebk/screen 企业级大屏套件。
+  tagline: 统一配置底座、无头业务 Hooks、20 大高频 Pro* 中后台组件，配套 @vebk/charts 经营看板与 @vebk/screen 企业级大屏套件。
   actions:
     - theme: brand
       text: 快速开始
@@ -21,7 +21,7 @@ hero:
 
 features:
   - title: 配置化 CRUD 与流程全家桶
-    details: ProTable、ProSearch、ProForm、ProFormList、ProStepForm、ProTabForm、ProImport 与 ProDescriptions 共享统一 Schema 与值渲染引擎。
+    details: ProTable、ProSearch、ProForm、ProFormList、ProStepForm、ProTabForm、ProImport、ProTimeline、ProDiff 与 ProDescriptions 共享统一 Schema 与值渲染引擎。
   - title: 全局业务底座与无头 Hooks
     details: ProConfigProvider 统一注入分页协议、字典缓存与并发去重、权限校验、上传适配、多品牌主题及中英文国际化。
   - title: 数据看板与 7×24 企业大屏套件

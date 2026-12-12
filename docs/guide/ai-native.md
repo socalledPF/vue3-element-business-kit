@@ -28,7 +28,7 @@ claude mcp add vebk -- npx -y @vebk/mcp
 ### 内置能力一览
 
 - **6 个只读只检 Tools**：
-  - `vebk_list_components`：按包名（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）或分类分页浏览全部 32 个组件
+  - `vebk_list_components`：按包名（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）或分类分页浏览全部 34 个组件
   - `vebk_get_component`：查询精确 Props / Slots / Expose / 按需 Resolver 配置及反模式提示（支持别名与拼写纠错建议）
   - `vebk_search_catalog`：跨组件、Hooks、`@vebk/ui/utils` 与防坑守则的全文排序检索
   - `vebk_list_hooks_and_utils`：检索 12 个无头 Hooks 与 5 大 `@vebk/ui/utils` 工具分组及选型边界

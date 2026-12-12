@@ -25,7 +25,7 @@
 |  L4: 对外发布包 (Published npm Packages) & 外部消费验证                         |
 |                                                                              |
 |   @vebk/ui (主包)               @vebk/charts (可选)       @vebk/screen (可选) |
-|   |- . (18 组件 + 10 Hooks)     |- ProStatCard            |- 12 Screen* 组件  |
+|   |- . (20 组件 + 10 Hooks)     |- ProStatCard            |- 12 Screen* 组件  |
 |   |- ./utils (5 大业务工具集)    |- ProChart (echarts?)    |- ScreenRenderer   |
 |   |- ./resolver (3大 Resolver)  |- ./global               |- 4 大屏运行时     |
 |   |- ./locale/* & ./theme/*                               |- ./global        |
@@ -37,7 +37,7 @@
                                      | 构建期由 internal/build 打包与重写 .d.ts
 +------------------------------------------------------------------------------+
 |  L3: 内部组件与按需解析层 (Private Workspace Packages)                         |
-|   @vebk/components (18 Pro* 组件 + v-permission + 命令式弹窗/抽屉)             |
+|   @vebk/components (20 Pro* 组件 + v-permission + 命令式弹窗/抽屉)             |
 |   @vebk/resolver   (VebkResolver / VebkChartsResolver / VebkScreenResolver)  |
 +------------------------------------------------------------------------------+
                                      ^

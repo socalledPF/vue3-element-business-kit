@@ -153,6 +153,28 @@ export const zhCn: VebkLocale = {
     requiredField: '{label}不能为空',
     invalidNumber: '{label}必须为有效数字',
   },
+  proTimeline: {
+    empty: '暂无操作记录',
+    expand: '展开详情',
+    collapse: '收起',
+    showMore: '展开其余 {count} 条记录',
+    filterAll: '全部',
+    detail: '变更明细',
+  },
+  proDiff: {
+    field: '字段',
+    before: '变更前',
+    after: '变更后',
+    added: '新增',
+    removed: '删除',
+    changed: '修改',
+    unchanged: '无变更',
+    onlyChanged: '仅看变更项',
+    viewSplit: '双栏对比',
+    viewInline: '行内对比',
+    noDiff: '前后内容完全一致',
+    copyJson: '复制 Diff JSON',
+  },
 }
 
 export default zhCn

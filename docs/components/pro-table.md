@@ -33,7 +33,9 @@ pro-table/advanced
 | `filterViews` | 内置顶部筛选视图条（支持预设与本地持久化视图） | `ProFilterViewsProps` | - |
 | `virtual` | 开启万级大数据虚拟滚动模式（底层基于 `ElAutoResizer` + `ElTableV2`） | `boolean` | `false` |
 | `virtualHeight` / `rowHeight` | 虚拟表格容器高度（px）与单行行高（px） | `number` | `480` / `48` |
-| `persistenceKey` | 列显隐/顺序/固定配置的本地持久化键 | `string` | - |
+| `persistenceKey` | 列显隐/顺序/固定与拖拽列宽的本地持久化键 | `string` | - |
+| `columnResizable` | 开启列宽拖拽调整（配合 `persistenceKey` 自动持久化并随「重置列」复原） | `boolean` | `false` |
+| `syncUrl` | 联动 `parseQuery` / `stringifyQuery` 双向同步查询参数、分页与排序至 URL Query（保留无关参数与 Hash，SSR 安全） | `boolean \| ProTableSyncUrlConfig` | `false` |
 
 ## Expose
 

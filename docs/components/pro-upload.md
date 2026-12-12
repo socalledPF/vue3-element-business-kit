@@ -20,3 +20,11 @@ pro-upload/basic
 | `limit` | 最大允许上传数量 | `number` | - |
 | `readonly` | 只读预览态 | `boolean` | `false` |
 | `request` | 自定义上传函数（默认继承 `ProConfigProvider.upload.request`） | `Function` | - |
+| `chunked` | 大文件分片/断点续传/秒传标准上传适配器协议（支持 `chunkSize`、`concurrency`、`retries`、`checkUploaded`、`uploadChunk`、`mergeChunks`） | `ProUploadChunkConfig` | - |
+| `compressImage` | 前端图片压缩配置或自定义压缩钩子（内置零依赖 Canvas 2D 缩放压缩，自动跳过 SVG / GIF 与小图） | `boolean \| ProUploadImageCompressOptions` | - |
+
+## Events
+
+- `update:modelValue` / `change` / `success` / `error` / `validation-error`
+- `chunk-progress`：分片上传聚合进度 `{ file, fileId, uploadedChunks, totalChunks, percent }`
+- `compress`：前端压缩完成回调 `{ original, compressed, ratio }`

@@ -22,6 +22,9 @@ Follow these conventions to generate idiomatic, concise, zero-boilerplate Vue 3 
 | Batch CSV / Excel upload & validation | `ProImport` (`columns`, `parseFile`, `validateRows`) | Custom file-reader + preview table |
 | Standard admin page / tree+table split | `ProPageLayout` + `ProSplitLayout` | Ad-hoc flex wrappers |
 | Detail drawer / page with masking | `ProDescriptions` (`desensitize`, `copyable`, `valueType`) | Manual `ElDescriptions` formatting |
+| Approval history / operation audit logs | `ProTimeline` (`showFilter`, `maxVisible`, `detail`, `meta`) | Custom `ElTimeline` + filter glue |
+| Before/after JSON or form field diff | `ProDiff` + `computeStructuredDiff` (`fields`, `mode`, `onlyChanged`) | Manual object comparison tables |
+| Big file chunked upload / image compression | `ProUpload` (`chunked`, `compressImage`) | Ad-hoc slicing & canvas glue |
 | Status tags / row action menus | `ProDictTag` + `ProActionBar` (`permission`, `confirm`) | Repeated `v-if` + `ElDropdown` |
 | KPI cards & ECharts dashboards | `@vebk/charts` (`ProStatCard`, `ProChart`) | Bundling ECharts into core UI |
 | Brand theme / density / dark mode | `useTheme` (`VEBK_THEME_PRESETS`, `setPreset`, `setDark`) | Hardcoded CSS overrides |

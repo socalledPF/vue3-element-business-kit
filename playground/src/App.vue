@@ -28,12 +28,14 @@ import elEn from 'element-plus/es/locale/lang/en'
 import elZhCn from 'element-plus/es/locale/lang/zh-cn'
 import type {
   ProDescriptionItem,
+  ProDiffField,
   ProFilterView,
   ProFormSchema,
   ProImportColumn,
   ProStepFormStep,
   ProTabFormTab,
   ProTableColumn,
+  ProTimelineItem,
   VebkThemePresetKey,
 } from '@vebk/ui'
 import {
@@ -42,6 +44,7 @@ import {
   ProConfigProvider,
   ProDescriptions,
   ProDictTag,
+  ProDiff,
   ProDrawer,
   ProForm,
   ProImport,
@@ -51,6 +54,7 @@ import {
   ProStepForm,
   ProTabForm,
   ProTable,
+  ProTimeline,
   ProUpload,
   useProDialog,
   useTheme,
@@ -554,6 +558,74 @@ const virtualLedgerColumns: ProTableColumn[] = [
   { prop: 'completion', label: '履约进度', width: 130, valueType: 'percent', align: 'right' },
   { prop: 'createdAt', label: '记账时间', width: 190, valueType: 'datetime' },
 ]
+
+// ======================== v1.5.0 ProTimeline & ProDiff showcase ========================
+const auditTimelineItems: ProTimelineItem[] = [
+  {
+    id: 't1',
+    title: '发起合同金额变更审批',
+    operator: '林致远',
+    role: '研发负责人',
+    timestamp: '2026-12-10 09:30:00',
+    status: 'approved',
+    tag: '已通过',
+    description: '年度云主机扩容预算调整',
+    meta: [{ label: '单号', value: 'AP-2026-1501' }],
+    detail: { beforeAmount: 100000, afterAmount: 128000 },
+  },
+  {
+    id: 't2',
+    title: '风控合规复核退回',
+    operator: '陈知行',
+    role: '风控审计',
+    timestamp: '2026-12-10 11:20:00',
+    status: 'rejected',
+    tag: '已驳回',
+    description: '请补充供应商资质与三方比价附件',
+  },
+  {
+    id: 't3',
+    title: 'CFO 终审处理中',
+    operator: '苏清澜',
+    role: 'CFO',
+    timestamp: '2026-12-10 15:00:00',
+    status: 'processing',
+    tag: '审批中',
+  },
+]
+
+const contractDiffBefore = {
+  customer: '星辰云科技',
+  amount: 100000,
+  status: 'draft',
+  phone: '13812345678',
+  remark: '首期试用协议',
+}
+
+const contractDiffAfter = {
+  customer: '星辰云科技',
+  amount: 128000,
+  status: 'approved',
+  phone: '13812349999',
+  owner: '林致远',
+}
+
+const contractDiffFields: ProDiffField[] = [
+  { prop: 'customer', label: '签约客户' },
+  { prop: 'amount', label: '合同金额', valueType: 'money' },
+  {
+    prop: 'status',
+    label: '审批状态',
+    valueType: 'dict',
+    dictOptions: [
+      { label: '草稿', value: 'draft' },
+      { label: '已生效', value: 'approved' },
+    ],
+  },
+  { prop: 'phone', label: '联系电话', desensitize: 'phone' },
+  { prop: 'remark', label: '旧备注' },
+  { prop: 'owner', label: '合同负责人' },
+]
 </script>
 
 <template>
@@ -917,6 +989,31 @@ const virtualLedgerColumns: ProTableColumn[] = [
                         :tabs="multiTabs"
                         :initial-values="{ tenantName: '华东大区', adminEmail: '' }"
                         :on-submit="async (v) => ElMessage.success(`跨页提交：${JSON.stringify(v)}`)"
+                      />
+                    </ElCard>
+                  </div>
+
+                  <div class="pg-grid-2">
+                    <ElCard shadow="never">
+                      <template #header>ProTimeline 审批流与操作审计时间轴 (v1.5)</template>
+                      <ProTimeline
+                        :items="auditTimelineItems"
+                        :max-visible="2"
+                        show-filter
+                        card
+                        clickable
+                        :status-labels="{ approved: '已通过', rejected: '已驳回', processing: '审批中' }"
+                        @item-click="(item) => ElMessage.info(`查看审批节点：${item.title}`)"
+                      />
+                    </ElCard>
+
+                    <ElCard shadow="never">
+                      <template #header>ProDiff 结构化字段差异对比 (v1.5)</template>
+                      <ProDiff
+                        title="合同审批变更对比"
+                        :before="contractDiffBefore"
+                        :after="contractDiffAfter"
+                        :fields="contractDiffFields"
                       />
                     </ElCard>
                   </div>

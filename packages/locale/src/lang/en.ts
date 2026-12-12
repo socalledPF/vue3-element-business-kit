@@ -153,6 +153,28 @@ export const en: VebkLocale = {
     requiredField: '{label} is required',
     invalidNumber: '{label} must be a valid number',
   },
+  proTimeline: {
+    empty: 'No activity records',
+    expand: 'Details',
+    collapse: 'Collapse',
+    showMore: 'Show {count} more records',
+    filterAll: 'All',
+    detail: 'Details',
+  },
+  proDiff: {
+    field: 'Field',
+    before: 'Before',
+    after: 'After',
+    added: 'Added',
+    removed: 'Removed',
+    changed: 'Changed',
+    unchanged: 'Unchanged',
+    onlyChanged: 'Changes only',
+    viewSplit: 'Split',
+    viewInline: 'Inline',
+    noDiff: 'No differences detected',
+    copyJson: 'Copy Diff JSON',
+  },
 }
 
 export default en

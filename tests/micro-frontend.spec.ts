@@ -184,19 +184,17 @@ describe('Micro-frontend (qiankun / Wujie / Shadow DOM) sandbox compatibility', 
     app.use(VebkUI)
     app.use(VebkCharts)
     app.mount(scopeEl)
-    await nextTick()
-    await new Promise((r) => setTimeout(r, 20))
-
-    expect(initSpy).toHaveBeenCalled()
+    await vi.waitFor(() => {
+      expect(initSpy).toHaveBeenCalled()
+    })
     expect(initSpy.mock.calls[0][1]).toBeUndefined()
 
     // Toggle dark ONLY on scoped micro-app container (host documentElement remains light)
     scopeEl.classList.add('dark')
-    await new Promise((r) => setTimeout(r, 30))
-    await nextTick()
-
-    const latestThemeArg = initSpy.mock.calls[initSpy.mock.calls.length - 1][1]
-    expect(latestThemeArg).toBe('dark')
+    await vi.waitFor(() => {
+      const latestThemeArg = initSpy.mock.calls[initSpy.mock.calls.length - 1]?.[1]
+      expect(latestThemeArg).toBe('dark')
+    })
     expect(document.documentElement.classList.contains('dark')).toBe(false)
 
     app.unmount()

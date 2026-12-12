@@ -40,8 +40,10 @@ import {
   getByPath,
   isEmptyValue,
   isPlainObject,
+  parseQuery,
   safeSum,
   setByPath,
+  stringifyQuery,
 } from '@vebk/utils'
 import { ProActionBar } from '../action-bar'
 import type { ProActionItem } from '../action-bar/types'
@@ -50,7 +52,12 @@ import ProFormField from '../form/ProFormField.vue'
 import type { ProFormSchema, ProFormValueType } from '../form/types'
 import { ProSearch } from '../search'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
-import type { ProTableColumn, ProTableEditableConfig, ProTableProps } from './types'
+import type {
+  ProTableColumn,
+  ProTableEditableConfig,
+  ProTableProps,
+  ProTableSyncUrlConfig,
+} from './types'
 
 defineOptions({
   name: 'ProTable',
@@ -93,6 +100,8 @@ const props = withDefaults(defineProps<ProTableProps>(), {
   virtual: false,
   virtualHeight: 480,
   rowHeight: 48,
+  columnResizable: false,
+  syncUrl: false,
 })
 
 const emit = defineEmits<{
@@ -104,6 +113,7 @@ const emit = defineEmits<{
   (e: 'row-save', row: any, index: number, changes: Recordable): void
   (e: 'row-cancel-edit', row: any, index: number): void
   (e: 'export', payload: { rows: any[]; params: Recordable }): void
+  (e: 'column-resize', key: string, newWidth: number, oldWidth: number): void
 }>()
 
 const ns = useNamespace('pro-table')
@@ -190,6 +200,20 @@ const resolvedSearchSchemas = computed<ProFormSchema[]>(() => {
   return items.sort((a, b) => a.order - b.order).map((i) => i.schema)
 })
 
+const syncUrlConfig = computed<Required<ProTableSyncUrlConfig> | null>(() => {
+  if (!props.syncUrl) return null
+  if (props.syncUrl === true) {
+    return { prefix: '', mode: 'replace', syncPagination: true, syncSort: true, exclude: [] }
+  }
+  return {
+    prefix: props.syncUrl.prefix ?? '',
+    mode: props.syncUrl.mode ?? 'replace',
+    syncPagination: props.syncUrl.syncPagination !== false,
+    syncSort: props.syncUrl.syncSort !== false,
+    exclude: props.syncUrl.exclude ?? [],
+  }
+})
+
 const {
   data: tableData,
   loading,
@@ -198,6 +222,7 @@ const {
   pageSize,
   pageSizes,
   searchParams,
+  sortState,
   search,
   reload,
   refresh,
@@ -209,7 +234,7 @@ const {
   request: () => props.request,
   staticData: () => props.data,
   defaultParams: () => props.defaultParams,
-  immediate: props.immediate,
+  immediate: props.immediate && !props.syncUrl,
   pagination: () => props.pagination,
   tableConfig: () => props.tableConfig,
   beforeSearch: props.beforeSearch,
@@ -456,11 +481,12 @@ async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
   }
 }
 
-// Column settings with optional localStorage persistence
+// Column settings with optional localStorage persistence (visibility, order, fixed, width)
 interface ColumnStateItem {
   key: string
   visible: boolean
   fixed?: boolean | 'left' | 'right'
+  width?: number
 }
 
 function getColumnKey(col: ProTableColumn, index: number): string {
@@ -516,10 +542,15 @@ function loadColumnStates() {
 
     for (const item of saved) {
       if (item && typeof item === 'object' && typeof item.key === 'string' && defaultMap.has(item.key)) {
+        const persistedWidth =
+          typeof item.width === 'number' && Number.isFinite(item.width) && item.width >= 40
+            ? Math.round(item.width)
+            : undefined
         merged.push({
           key: item.key,
           visible: Boolean(item.visible),
           fixed: normalizeFixed(item.fixed),
+          width: persistedWidth,
         })
         defaultMap.delete(item.key)
       }
@@ -555,9 +586,146 @@ watch([columnKeysSignature, storageKey], () => {
   }
 })
 
+const managedUrlKeys = new Set<string>()
+let urlSyncReady = false
+
+function restoreStateFromUrl() {
+  const cfg = syncUrlConfig.value
+  if (!cfg || typeof window === 'undefined') return
+  const parsed = parseQuery(window.location.search, { parseNumbers: true, parseBooleans: true })
+  const excludeSet = new Set(cfg.exclude)
+  const prefix = cfg.prefix
+  const reserved = new Set(['page', 'pageSize', 'sortField', 'sortOrder'])
+  const allowedSearchKeys = new Set<string>([
+    ...resolvedSearchSchemas.value.map((s) => s.prop),
+    ...Object.keys(props.defaultParams ?? {}),
+  ])
+
+  const restoredSearch: Recordable = {}
+  for (const [rawKey, rawVal] of Object.entries(parsed)) {
+    if (prefix && !rawKey.startsWith(prefix)) continue
+    const key = prefix ? rawKey.slice(prefix.length) : rawKey
+    if (!key || excludeSet.has(key)) continue
+    if (reserved.has(key)) continue
+    if (!prefix && allowedSearchKeys.size > 0 && !allowedSearchKeys.has(key)) continue
+    restoredSearch[key] = rawVal
+    managedUrlKeys.add(rawKey)
+  }
+
+  if (Object.keys(restoredSearch).length > 0) {
+    searchParams.value = {
+      ...(props.defaultParams ?? {}),
+      ...restoredSearch,
+    }
+    searchRef.value?.setValues(restoredSearch, { replace: true })
+  }
+
+  if (cfg.syncPagination) {
+    const pVal = Number(parsed[`${prefix}page`])
+    if (Number.isInteger(pVal) && pVal > 0) {
+      currentPage.value = pVal
+      managedUrlKeys.add(`${prefix}page`)
+    }
+    const sVal = Number(parsed[`${prefix}pageSize`])
+    if (Number.isInteger(sVal) && sVal > 0) {
+      pageSize.value = sVal
+      managedUrlKeys.add(`${prefix}pageSize`)
+    }
+  }
+
+  if (cfg.syncSort) {
+    const sf = parsed[`${prefix}sortField`]
+    const so = parsed[`${prefix}sortOrder`]
+    if (typeof sf === 'string' && sf && (so === 'asc' || so === 'desc')) {
+      sortState.value = { prop: sf, order: so === 'asc' ? 'ascending' : 'descending' }
+      managedUrlKeys.add(`${prefix}sortField`)
+      managedUrlKeys.add(`${prefix}sortOrder`)
+    }
+  }
+}
+
+function syncStateToUrl() {
+  const cfg = syncUrlConfig.value
+  if (!cfg || !urlSyncReady || typeof window === 'undefined') return
+  const prefix = cfg.prefix
+  const excludeSet = new Set(cfg.exclude)
+  const existing = parseQuery(window.location.search)
+
+  // Clear previously managed keys before writing fresh state
+  for (const key of managedUrlKeys) {
+    delete existing[key]
+  }
+  for (const schema of resolvedSearchSchemas.value) {
+    delete existing[`${prefix}${schema.prop}`]
+  }
+  if (cfg.syncPagination) {
+    delete existing[`${prefix}page`]
+    delete existing[`${prefix}pageSize`]
+  }
+  if (cfg.syncSort) {
+    delete existing[`${prefix}sortField`]
+    delete existing[`${prefix}sortOrder`]
+  }
+
+  const nextQuery: Recordable = { ...existing }
+  for (const [k, v] of Object.entries(searchParams.value)) {
+    if (excludeSet.has(k) || isEmptyValue(v, { emptyArrayIsEmpty: true })) continue
+    const fullKey = `${prefix}${k}`
+    nextQuery[fullKey] = v
+    managedUrlKeys.add(fullKey)
+  }
+
+  if (cfg.syncPagination) {
+    if (currentPage.value > 1) {
+      nextQuery[`${prefix}page`] = currentPage.value
+      managedUrlKeys.add(`${prefix}page`)
+    }
+    const defaultSize =
+      (typeof props.pagination === 'object' ? props.pagination.pageSize : undefined) ??
+      props.tableConfig?.defaultPageSize ??
+      globalConfig.value.table?.defaultPageSize ??
+      10
+    if (pageSize.value !== defaultSize) {
+      nextQuery[`${prefix}pageSize`] = pageSize.value
+      managedUrlKeys.add(`${prefix}pageSize`)
+    }
+  }
+
+  if (cfg.syncSort && sortState.value.prop && sortState.value.order) {
+    nextQuery[`${prefix}sortField`] = sortState.value.prop
+    nextQuery[`${prefix}sortOrder`] = sortState.value.order === 'ascending' ? 'asc' : 'desc'
+    managedUrlKeys.add(`${prefix}sortField`)
+    managedUrlKeys.add(`${prefix}sortOrder`)
+  }
+
+  const rawQs = stringifyQuery(nextQuery)
+  const qs = rawQs ? `?${rawQs}` : ''
+  const nextUrl = `${window.location.pathname}${qs}${window.location.hash}`
+  const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`
+  if (nextUrl !== currentUrl) {
+    const method = cfg.mode === 'push' ? 'pushState' : 'replaceState'
+    window.history[method](window.history.state, '', nextUrl)
+  }
+}
+
+watch(
+  [searchParams, currentPage, pageSize, sortState],
+  () => {
+    syncStateToUrl()
+  },
+  { deep: true },
+)
+
 onMounted(() => {
   isMounted = true
   loadColumnStates()
+  if (syncUrlConfig.value) {
+    restoreStateFromUrl()
+    urlSyncReady = true
+    if (props.immediate && props.request) {
+      void refresh()
+    }
+  }
 })
 
 const columnLookup = computed(() => {
@@ -584,8 +752,20 @@ const visibleColumns = computed(() =>
       ...item.col,
       _key: item.state.key,
       fixed: item.state.fixed,
+      width: item.state.width ?? item.col.width,
     })),
 )
+
+function handleHeaderDragend(newWidth: number, oldWidth: number, column: Recordable) {
+  const key = column?.columnKey || column?.property
+  if (!key) return
+  const target = columnStates.value.find((item) => item.key === key)
+  if (!target) return
+  const rounded = Math.max(40, Math.round(newWidth))
+  target.width = rounded
+  saveColumnStates()
+  emit('column-resize', target.key, rounded, Math.round(oldWidth))
+}
 
 const hasLeftFixedColumn = computed(() =>
   visibleColumns.value.some((col) => col.fixed === true || col.fixed === 'left'),
@@ -1214,7 +1394,7 @@ defineExpose({
         :data="tableData"
         :row-key="props.rowKey"
         :size="density"
-        :border="props.border"
+        :border="props.border || props.columnResizable"
         :stripe="props.stripe"
         :tree-props="props.treeProps"
         :lazy="props.lazy"
@@ -1228,6 +1408,7 @@ defineExpose({
         v-bind="props.tableProps"
         @selection-change="handleSelectionChange"
         @sort-change="handleSortChange"
+        @header-dragend="handleHeaderDragend"
       >
         <ElTableColumn
           v-if="props.showExpand || $slots.expand"
@@ -1285,10 +1466,12 @@ defineExpose({
           <ElTableColumn
             v-else
             :type="col.type ?? 'default'"
+            :column-key="col._key"
             :prop="col.prop"
             :label="col.label"
             :width="col.width"
             :min-width="col.minWidth"
+            :resizable="col.resizable ?? (props.columnResizable || props.border)"
             :fixed="col.fixed"
             :align="col.align"
             :header-align="col.headerAlign"

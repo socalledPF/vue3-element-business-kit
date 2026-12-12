@@ -44,6 +44,19 @@ export interface ProTableTreeProps {
   checkStrictly?: boolean
 }
 
+export interface ProTableSyncUrlConfig {
+  /** Optional query key prefix to isolate multiple tables on the same page */
+  prefix?: string
+  /** History update strategy (default: 'replace') */
+  mode?: 'replace' | 'push'
+  /** Sync currentPage & pageSize to URL (default: true) */
+  syncPagination?: boolean
+  /** Sync sortField & sortOrder to URL (default: true) */
+  syncSort?: boolean
+  /** Search field keys excluded from URL syncing */
+  exclude?: string[]
+}
+
 export interface ProTableColumn<TRow = any> {
   prop?: string
   label?: string
@@ -51,6 +64,7 @@ export interface ProTableColumn<TRow = any> {
   type?: 'selection' | 'index' | 'expand'
   width?: string | number
   minWidth?: string | number
+  resizable?: boolean
   fixed?: boolean | 'left' | 'right'
   align?: 'left' | 'center' | 'right'
   headerAlign?: 'left' | 'center' | 'right'
@@ -144,6 +158,14 @@ export interface ProTableProps<TRow = any> {
   rowHeight?: number
   defaultSize?: ComponentSize
   persistenceKey?: string
+  /**
+   * Enable column width drag resizing (auto-persisted when `persistenceKey` is set)
+   */
+  columnResizable?: boolean
+  /**
+   * Sync search params, pagination, and sorting with URL query string via parseQuery/stringifyQuery
+   */
+  syncUrl?: boolean | ProTableSyncUrlConfig
   tableConfig?: VebkTableConfig
   beforeSearch?: (params: Recordable) => Recordable
   transformResponse?: (response: unknown) => { list: TRow[]; total: number }

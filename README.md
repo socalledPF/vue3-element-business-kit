@@ -26,7 +26,7 @@
 
 ```text
 L4 发布包与外部验证  @vebk/ui (主包 + ./utils + ./resolver) | @vebk/charts | @vebk/screen | examples/admin-demo
-L3 组件与解析层      @vebk/components (18 Pro* 组件 + v-permission) | @vebk/resolver (3 大 Resolver)
+L3 组件与解析层      @vebk/components (20 Pro* 组件 + v-permission) | @vebk/resolver (3 大 Resolver)
 L2 无头状态底座      @vebk/hooks (useGlobalConfig / useRequest / useTable / useDict / useTheme ...)
 L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM + --vebk-* Tokens)
 ```
@@ -36,7 +36,7 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 - `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
 - `packages/create-vebk` (`@vebk/create`): 零运行时依赖交互式项目脚手架（`pnpm create @vebk`，按需勾选 RBAC / Charts / Screen / i18n / 品牌主题）
 - `packages/mcp` (`@vebk/mcp`): 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计）
-- `packages/components` (`@vebk/components`): 18 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`）+ `v-permission` 指令 + 命令式弹窗/抽屉
+- `packages/components` (`@vebk/components`): 20 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`, `ProTimeline`, `ProDiff`）+ `v-permission` 指令 + 命令式弹窗/抽屉
 - `packages/hooks` (`@vebk/hooks`): `useGlobalConfig`, `useRequest`, `useTable`, `useDict`, `usePermission`, `useModal`, `useFormDraft`, `useTheme`, `useLocale`, `useNamespace`
 - `packages/theme` (`@vebk/theme`): SCSS BEM 样式体系与 `--vebk-*` CSS Variables（原生兼容 Element Plus 主题与暗黑模式）
 - `packages/locale` (`@vebk/locale`): `zh-cn` / `en` 国际化语言包
@@ -76,7 +76,7 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与双轨演进规划（已交付 `v1.0`–`v1.4`，含 Nuxt 3 SSR 零水合与 `qiankun`/`Wujie` 微前端兼容矩阵；下一阶段推进 `v1.5` 高频业务组件深化及 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 迭代路线图与双轨演进规划（主轨 `v1.0`–`v1.5` 全部交付，含 Nuxt 3 SSR 零水合、`qiankun`/`Wujie` 微前端兼容、`ProTimeline`/`ProDiff`、`ProTable` 列宽持久化与 `syncUrl`、`ProUpload` 分片续传与压缩；下一阶段推进独立副轨 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
 - 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
 - CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`

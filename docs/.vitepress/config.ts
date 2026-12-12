@@ -77,6 +77,7 @@ export default defineConfig({
             { text: 'ProSelect 远程分页选择器', link: '/components/pro-select' },
             { text: 'ProStepForm / TabForm 流程表单', link: '/components/pro-step-form' },
             { text: 'ProImport 批量导入向导', link: '/components/pro-import' },
+            { text: 'ProTimeline 审批与操作时间轴', link: '/components/pro-timeline' },
           ],
         },
         {
@@ -84,6 +85,7 @@ export default defineConfig({
           items: [
             { text: 'ProTable 高级表格', link: '/components/pro-table' },
             { text: 'ProDescriptions 详情展示', link: '/components/pro-descriptions' },
+            { text: 'ProDiff 结构化差异对比', link: '/components/pro-diff' },
           ],
         },
         {

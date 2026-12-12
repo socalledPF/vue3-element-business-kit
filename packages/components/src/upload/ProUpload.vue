@@ -5,7 +5,13 @@ import { ElButton, ElIcon, ElImageViewer, ElMessage, ElMessageBox, ElUpload } fr
 import { Plus, UploadFilled } from '@element-plus/icons-vue'
 import { useGlobalConfig, useLocale, useNamespace } from '@vebk/hooks'
 import { sanitizeUrl } from '@vebk/utils'
-import type { ProUploadFileItem, ProUploadModelValue, ProUploadProps } from './types'
+import type {
+  ProUploadChunkProgress,
+  ProUploadFileItem,
+  ProUploadModelValue,
+  ProUploadProps,
+} from './types'
+import { compressUploadImage, runChunkedUpload } from './upload-pipeline'
 
 defineOptions({
   name: 'ProUpload',
@@ -29,6 +35,8 @@ const emit = defineEmits<{
   (e: 'success', file: ProUploadFileItem, files: ProUploadFileItem[]): void
   (e: 'error', error: Error, file: UploadFile): void
   (e: 'validation-error', payload: { reason: 'type' | 'size' | 'limit'; file?: File }): void
+  (e: 'chunk-progress', payload: ProUploadChunkProgress): void
+  (e: 'compress', payload: { original: File; compressed: File; ratio: number }): void
 }>()
 
 const ns = useNamespace('pro-upload')
@@ -40,6 +48,7 @@ const previewVisible = ref(false)
 const previewUrls = ref<string[]>([])
 const previewIndex = ref(0)
 const ownedObjectUrls = new Set<string>()
+const activeAbortControllers = new Set<AbortController>()
 let uidCounter = 0
 
 function nextUid(): number {
@@ -59,6 +68,10 @@ function revokeUnusedObjectUrls(activeFiles: UploadUserFile[]) {
 }
 
 onBeforeUnmount(() => {
+  for (const ctrl of activeAbortControllers) {
+    ctrl.abort()
+  }
+  activeAbortControllers.clear()
   if (typeof URL === 'undefined' || !URL.revokeObjectURL) return
   for (const blobUrl of ownedObjectUrls) {
     URL.revokeObjectURL(blobUrl)
@@ -229,18 +242,37 @@ function matchesAccept(file: File, accept?: string): boolean {
   })
 }
 
-function handleBeforeUpload(rawFile: UploadRawFile): boolean {
+function handleBeforeUpload(rawFile: UploadRawFile): boolean | Promise<boolean | File> {
   if (props.accept && !matchesAccept(rawFile, props.accept)) {
     ElMessage.warning(t('proUpload.invalidType', { accept: props.accept }))
     emit('validation-error', { reason: 'type', file: rawFile })
     return false
   }
-  if (props.maxSize && rawFile.size / 1024 / 1024 > props.maxSize) {
-    ElMessage.warning(t('proUpload.exceedSize', { maxSize: props.maxSize }))
-    emit('validation-error', { reason: 'size', file: rawFile })
-    return false
+
+  if (!props.compressImage) {
+    if (props.maxSize && rawFile.size / 1024 / 1024 > props.maxSize) {
+      ElMessage.warning(t('proUpload.exceedSize', { maxSize: props.maxSize }))
+      emit('validation-error', { reason: 'size', file: rawFile })
+      return false
+    }
+    return true
   }
-  return true
+
+  return compressUploadImage(rawFile, props.compressImage).then((compressed) => {
+    let targetFile: File = rawFile
+    if (compressed !== rawFile) {
+      ;(compressed as UploadRawFile).uid = rawFile.uid
+      const ratio = rawFile.size > 0 ? Number((compressed.size / rawFile.size).toFixed(4)) : 1
+      emit('compress', { original: rawFile, compressed, ratio })
+      targetFile = compressed
+    }
+    if (props.maxSize && targetFile.size / 1024 / 1024 > props.maxSize) {
+      ElMessage.warning(t('proUpload.exceedSize', { maxSize: props.maxSize }))
+      emit('validation-error', { reason: 'size', file: targetFile })
+      return false
+    }
+    return targetFile === rawFile ? true : targetFile
+  })
 }
 
 function handleExceed(files: File[]) {
@@ -251,6 +283,32 @@ function handleExceed(files: File[]) {
 }
 
 async function handleHttpRequest(options: UploadRequestOptions) {
+  const chunkCfg = props.chunked
+  const chunkThreshold = chunkCfg ? (chunkCfg.threshold ?? chunkCfg.chunkSize ?? 2 * 1024 * 1024) : Infinity
+
+  if (chunkCfg && options.file.size >= chunkThreshold) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : undefined
+    if (controller) activeAbortControllers.add(controller)
+    try {
+      const res = await runChunkedUpload(options.file, chunkCfg, {
+        signal: controller?.signal,
+        onProgress: (percent: number) => {
+          options.onProgress?.({ percent } as any)
+        },
+        onChunkProgress: (payload) => {
+          emit('chunk-progress', payload)
+        },
+      })
+      options.onSuccess?.(res)
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err))
+      options.onError?.(error as any)
+    } finally {
+      if (controller) activeAbortControllers.delete(controller)
+    }
+    return
+  }
+
   const customReq = resolvedRequest.value
   if (!customReq) {
     // Fallback local object URL preview when no backend endpoint is configured
@@ -408,7 +466,9 @@ function handlePreview(file: UploadFile) {
       :show-file-list="showFileList"
       :before-upload="handleBeforeUpload"
       :before-remove="handleBeforeRemove"
-      :http-request="resolvedRequest || resolvedAction === '#' ? handleHttpRequest : undefined"
+      :http-request="
+        props.chunked || resolvedRequest || resolvedAction === '#' ? handleHttpRequest : undefined
+      "
       :on-exceed="handleExceed"
       :on-success="handleSuccess"
       :on-error="handleError"

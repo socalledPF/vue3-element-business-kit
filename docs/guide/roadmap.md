@@ -5,7 +5,7 @@
 ::: tip 架构与多包边界原则
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频引擎；图表与大屏独立发布为 `@vebk/charts` 与 `@vebk/screen`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下呈现稳定排版。
-- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `88.06%`、104 项单测全绿），配合 5 档视口 Playwright E2E + 视觉回归防线（`14/14`）、Nuxt 3 SSR 零水合冒烟、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
+- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `88.01%`、108 项单测全绿），配合 5 档视口 Playwright E2E + 视觉回归防线（`15/15`）、Nuxt 3 SSR 零水合冒烟、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
 - **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `@vebk/create`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
 :::
 
@@ -55,17 +55,17 @@
 - **微前端沙箱兼容（`qiankun` / `Wujie` / Shadow DOM）**：新增 `useTheme({ target })` / `applyTheme(state, { target })` 容器级主题隔离、`ProConfigProvider :overlay="{ appendTo }"` 与 `ProDialog` / `ProDrawer` / `useProDialog` / `useProDrawer` 作用域浮层挂载及 Shadow DOM 自动探测、`ProChart` 多容器暗黑观测与 `:host` / `[data-vebk-scope]` 主题 Token，详见 [微前端沙箱兼容指南](/guide/micro-frontend)。
 - **Playwright 视觉回归防线**：新增 `e2e/visual-regression.spec.ts` 与 `pnpm test:visual` / `pnpm test:visual:update`，覆盖亮/暗主题亮度对比度、多品牌主色计算样式、零横向溢出、卡片等高对齐与 8 张核心界面截图产物，并支持 `VISUAL_SNAPSHOT=1` 像素级快照比对。
 
-### `v1.5.0` — 中后台高频业务组件深化（🎯 下一里程碑）
+### `v1.5.0` — 中后台高频业务组件深化（✅ 已完成）
 
-- **审批与协作流组件**：新增 `ProTimeline`（操作日志/审批流时间轴）与 `ProDiff`（结构化 JSON / 表单字段差异对比）。
-- **`ProTable` 进阶能力**：支持列宽拖拽与持久化，新增联动 `@vebk/ui/utils`（`parseQuery` / `stringifyQuery`）的 `syncUrl` 查询态同步开关。
-- **`ProUpload` 大文件与多媒体协议**：提供分片/断点续传标准上传适配器协议与前端图片压缩钩子（仍不内置重型 Office 解析库）。
+- **审批与协作流组件**：新增 [ProTimeline](/components/pro-timeline)（状态胶囊筛选、角色与操作人元数据、安全附件、详情 JSON 折叠、`maxVisible` 展开与键盘激活）与 [ProDiff](/components/pro-diff) + `computeStructuredDiff`（Schema 格式化/脱敏对比或递归深度 Diff、双栏/行内切换、仅看变更与复制 Diff JSON）。
+- **`ProTable` 进阶能力**：新增 `columnResizable` 拖拽列宽持久化（写入 `persistenceKey` `localStorage` 并支持重置复原）与 SSR 安全 `syncUrl`（联动 `parseQuery` / `stringifyQuery` 同步查询、分页与排序态并保留无关 URL 参数与 Hash）。
+- **`ProUpload` 大文件与多媒体协议**：新增零重依赖 `chunked` 分片/断点续传/秒传标准上传适配器协议（并发池、重试、聚合进度与卸载中止）以及 `compressImage` 前端图片压缩钩子（内置 Canvas 2D 压缩兜底）。
 
 ---
 
 ## 独立副轨规划：`@vebk/screen` 垂直生态
 
-### Phase 2 — IOC 垂直引擎适配器包（📋 规划中）
+### Phase 2 — IOC 垂直引擎适配器包（🎯 下一里程碑）
 
 - **`@vebk/screen-geo`**：为 `ScreenMapStage` 提供 ECharts Geo、MapLibre、高德地图的开箱即用 `ScreenStageAdapter` 实现，内置反缩放坐标拾取支持。
 - **`@vebk/screen-video`**：为 `ScreenVideoWall` 提供 HLS.js、flv.js 与 WebRTC 的标准 `ScreenVideoAdapter` 封装，支持断流自动重连与离线占位。

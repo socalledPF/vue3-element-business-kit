@@ -12,6 +12,7 @@ import VebkUI, {
   ProDescriptions,
   ProDialog,
   ProDictTag,
+  ProDiff,
   ProDrawer,
   ProFilterViews,
   ProForm,
@@ -24,6 +25,7 @@ import VebkUI, {
   ProStepForm,
   ProTabForm,
   ProTable,
+  ProTimeline,
   ProUpload,
   resolveMountTarget,
   useTheme,
@@ -142,11 +144,21 @@ describe('True Node.js SSR safety (no window / no document)', () => {
                         data: [{ id: 1, name: '陈知行', amount: 9600 }],
                       }),
                   }),
-                  // Remote request table must NOT fire unawaited fetches on SSR
+                  // Remote request table with syncUrl must NOT fire unawaited fetches or touch window on SSR
                   h(ProTable, {
                     rowKey: 'id',
+                    syncUrl: true,
+                    columnResizable: true,
                     columns: [{ prop: 'name', label: '远程列' }],
                     request: remoteRequest,
+                  }),
+                  h(ProTimeline, {
+                    items: [{ id: 1, title: 'SSR 审批通过', status: 'approved' }],
+                  }),
+                  h(ProDiff, {
+                    title: 'SSR 差异对比',
+                    before: { quota: 10 },
+                    after: { quota: 20 },
                   }),
                   h(ProDialog, { modelValue: false, title: 'SSR 弹窗' }),
                   h(ProDrawer, { modelValue: false, title: 'SSR 抽屉' }),
@@ -205,6 +217,8 @@ describe('True Node.js SSR safety (no window / no document)', () => {
     expect(html).toContain('SSR 业务总览')
     expect(html).toContain('星辰云')
     expect(html).toContain('vebk-pro-table')
+    expect(html).toContain('SSR 审批通过')
+    expect(html).toContain('SSR 差异对比')
     expect(html).toContain('订阅营收')
     expect(html).toContain('SSR 指挥大屏')
     expect(html).toContain('Schema SSR')

@@ -6,6 +6,7 @@ import {
   ProDescriptions,
   ProDialog,
   ProDictTag,
+  ProDiff,
   ProDrawer,
   ProFilterViews,
   ProForm,
@@ -18,6 +19,7 @@ import {
   ProStepForm,
   ProTabForm,
   ProTable,
+  ProTimeline,
   ProUpload,
   SchemaForm,
   vPermission,
@@ -60,6 +62,8 @@ const components: Plugin[] = [
   ProTable,
   ProDialog,
   ProDrawer,
+  ProTimeline,
+  ProDiff,
 ]
 
 const installedApps = new WeakSet<App>()

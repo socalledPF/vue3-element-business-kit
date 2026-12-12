@@ -265,4 +265,52 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     const bottomCoverage = (gridBox!.y + gridBox!.height - containerBox!.y) / containerBox!.height
     expect(bottomCoverage).toBeGreaterThanOrEqual(0.9)
   })
+
+  test('v1.5 ProTimeline and ProDiff interactive workflows & keyboard A11y work end-to-end', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    await page.getByRole('tab', { name: /页面框架与流程向导/ }).click()
+
+    // 1. ProTimeline: maxVisible=2 -> expand all -> detail toggle -> keyboard status filter
+    const timeline = page.locator('.vebk-pro-timeline')
+    await expect(timeline).toBeVisible()
+    await expect(timeline.locator('.vebk-pro-timeline__item')).toHaveCount(2)
+    await timeline.getByRole('button', { name: /展开其余 1 条记录/ }).click()
+    await expect(timeline.locator('.vebk-pro-timeline__item')).toHaveCount(3)
+
+    // Detail toggle expands JSON payload with aria-expanded
+    const detailBtn = timeline.locator('.vebk-pro-timeline__detail-toggle button').first()
+    await expect(detailBtn).toHaveAttribute('aria-expanded', 'false')
+    await detailBtn.click()
+    await expect(detailBtn).toHaveAttribute('aria-expanded', 'true')
+    await expect(timeline.locator('.vebk-pro-timeline__detail-box')).toContainText('128000')
+
+    // Keyboard Space activates rejected status filter pill
+    const rejectedPill = timeline.locator('.vebk-pro-timeline__filter-pill').filter({ hasText: '已驳回' })
+    await rejectedPill.focus()
+    await page.keyboard.press('Space')
+    await expect(rejectedPill).toHaveAttribute('aria-pressed', 'true')
+    await expect(timeline.locator('.vebk-pro-timeline__item')).toHaveCount(1)
+
+    // 2. ProDiff: renders formatted + desensitized fields, toggles onlyChanged & inline mode
+    const diff = page.locator('.vebk-pro-diff')
+    await expect(diff).toBeVisible()
+    await expect(diff).toContainText('138****5678')
+    await expect(diff).toContainText('¥128,000.00')
+    await expect(diff.locator('.vebk-pro-diff__row')).toHaveCount(6)
+
+    // Toggle onlyChanged switch -> hides unchanged customer row (6 -> 5)
+    await diff.locator('.el-switch').click()
+    await expect(diff.locator('.vebk-pro-diff__row')).toHaveCount(5)
+
+    // Switch to inline comparison mode via keyboard Enter
+    const inlineBtn = diff.getByRole('button', { name: '行内对比' })
+    await inlineBtn.focus()
+    await page.keyboard.press('Enter')
+    await expect(inlineBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect(diff.locator('.vebk-pro-diff__inline-pair').first()).toBeVisible()
+  })
 })

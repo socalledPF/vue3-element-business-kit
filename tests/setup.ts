@@ -62,6 +62,40 @@ if (typeof window !== 'undefined') {
     }
   }
 
+  // Work around happy-dom v17 MutationObserverListener WeakRef GC bug where
+  // `new WeakRef((record) => this.report(record))` has no strong owner and gets
+  // collected by V8 under `--coverage`, silently dropping mutation notifications.
+  if (typeof window.MutationObserver !== 'undefined') {
+    const nativeObserve = window.MutationObserver.prototype.observe
+    const nativeDisconnect = window.MutationObserver.prototype.disconnect
+    const retainedCallbacks = new WeakMap<MutationObserver, Set<unknown>>()
+
+    window.MutationObserver.prototype.observe = function (
+      target: Node,
+      options?: MutationObserverInit,
+    ) {
+      nativeObserve.call(this, target, options)
+      let bucket = retainedCallbacks.get(this)
+      if (!bucket) {
+        bucket = new Set()
+        retainedCallbacks.set(this, bucket)
+      }
+      for (const sym of Object.getOwnPropertySymbols(target)) {
+        const val = (target as any)[sym]
+        if (Array.isArray(val) && val.length > 0) {
+          const last = val[val.length - 1]
+          const cb = last?.callback instanceof WeakRef ? last.callback.deref() : undefined
+          if (typeof cb === 'function') bucket.add(cb)
+        }
+      }
+    }
+
+    window.MutationObserver.prototype.disconnect = function () {
+      retainedCallbacks.delete(this)
+      return nativeDisconnect.call(this)
+    }
+  }
+
   afterEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()

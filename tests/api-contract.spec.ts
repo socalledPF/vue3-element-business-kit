@@ -35,6 +35,8 @@ const FROZEN_UI_COMPONENTS = [
   'ProTable',
   'ProDialog',
   'ProDrawer',
+  'ProTimeline',
+  'ProDiff',
   'SchemaForm',
 ] as const
 
@@ -56,6 +58,7 @@ const FROZEN_UI_HOOKS = [
 const FROZEN_UI_UTILS = [
   'applyTheme',
   'resolveMountTarget',
+  'computeStructuredDiff',
   'mixHexColor',
   'VEBK_THEME_PRESETS',
   'formatMoney',

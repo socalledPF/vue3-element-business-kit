@@ -151,4 +151,26 @@ export interface VebkLocale {
     requiredField: string
     invalidNumber: string
   }
+  proTimeline: {
+    empty: string
+    expand: string
+    collapse: string
+    showMore: string
+    filterAll: string
+    detail: string
+  }
+  proDiff: {
+    field: string
+    before: string
+    after: string
+    added: string
+    removed: string
+    changed: string
+    unchanged: string
+    onlyChanged: string
+    viewSplit: string
+    viewInline: string
+    noDiff: string
+    copyJson: string
+  }
 }
