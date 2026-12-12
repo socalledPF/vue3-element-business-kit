@@ -1,9 +1,21 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { generateAiArtifacts } from '../../../../internal/build/src/ai-gen'
 import { auditVebkCode, createVebkMcpServer, loadVebkCatalog } from '../index'
 
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const cleanupFns: Array<() => Promise<void>> = []
+
+beforeAll(async () => {
+  const schemaPath = path.join(rootDir, 'packages/mcp/data/component-schema.json')
+  if (!existsSync(schemaPath)) {
+    await generateAiArtifacts(rootDir)
+  }
+})
 
 async function createConnectedClient() {
   const server = createVebkMcpServer()
