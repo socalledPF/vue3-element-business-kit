@@ -18,6 +18,8 @@ const packagesDir = resolve(rootDir, 'packages')
 const uiDir = resolve(packagesDir, 'ui')
 const chartsDir = resolve(packagesDir, 'charts')
 const screenDir = resolve(packagesDir, 'screen')
+const screenGeoDir = resolve(packagesDir, 'screen-geo')
+const screenVideoDir = resolve(packagesDir, 'screen-video')
 const createVebkDir = resolve(packagesDir, 'create-vebk')
 const mcpDir = resolve(packagesDir, 'mcp')
 const themeSrcDir = resolve(packagesDir, 'theme/src')
@@ -30,6 +32,8 @@ const workspaceAliases = [
   { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(packagesDir, 'charts/src/$1') },
   { find: /^@vebk\/screen$/, replacement: resolve(packagesDir, 'screen/src/index.ts') },
   { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(packagesDir, 'screen/src/$1') },
+  { find: /^@vebk\/screen-geo$/, replacement: resolve(packagesDir, 'screen-geo/src/index.ts') },
+  { find: /^@vebk\/screen-video$/, replacement: resolve(packagesDir, 'screen-video/src/index.ts') },
   { find: /^@vebk\/components$/, replacement: resolve(packagesDir, 'components/src/index.ts') },
   { find: /^@vebk\/components\/(.+)$/, replacement: resolve(packagesDir, 'components/src/$1') },
   { find: /^@vebk\/hooks$/, replacement: resolve(packagesDir, 'hooks/src/index.ts') },
@@ -91,6 +95,10 @@ async function cleanOutputs() {
     ...uiTargets.map((target) => rm(resolve(uiDir, target), { recursive: true, force: true })),
     ...chartTargets.map((target) => rm(resolve(chartsDir, target), { recursive: true, force: true })),
     ...screenTargets.map((target) => rm(resolve(screenDir, target), { recursive: true, force: true })),
+    rm(resolve(screenGeoDir, 'es'), { recursive: true, force: true }),
+    rm(resolve(screenGeoDir, 'lib'), { recursive: true, force: true }),
+    rm(resolve(screenVideoDir, 'es'), { recursive: true, force: true }),
+    rm(resolve(screenVideoDir, 'lib'), { recursive: true, force: true }),
     rm(resolve(createVebkDir, 'dist'), { recursive: true, force: true }),
     rm(resolve(mcpDir, 'dist'), { recursive: true, force: true }),
     rm(resolve(mcpDir, 'data'), { recursive: true, force: true }),
@@ -408,6 +416,8 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'dist/index.css', maxGzipKb: 4 },
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'es/index.mjs', maxGzipKb: 25 },
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 6 },
+  { baseDir: screenGeoDir, label: '@vebk/screen-geo', relPath: 'es/index.mjs', maxGzipKb: 8 },
+  { baseDir: screenVideoDir, label: '@vebk/screen-video', relPath: 'es/index.mjs', maxGzipKb: 8 },
 ]
 
 async function buildChartsPackage() {
@@ -628,6 +638,67 @@ export {}
   )
 }
 
+async function buildScreenAdapterPackage(
+  pkgDir: string,
+  tsconfigName: string,
+  extraExternal: Array<string | RegExp>,
+) {
+  await Promise.all([
+    mkdir(resolve(pkgDir, 'es'), { recursive: true }),
+    mkdir(resolve(pkgDir, 'lib'), { recursive: true }),
+  ])
+
+  const ext = [...externalDeps, '@vebk/screen', ...extraExternal]
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(pkgDir, 'es'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(pkgDir, 'src/index.ts'),
+        formats: ['es'],
+      },
+      rollupOptions: {
+        external: ext,
+        output: {
+          entryFileNames: 'index.mjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(pkgDir, 'lib'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(pkgDir, 'src/index.ts'),
+        formats: ['cjs'],
+      },
+      rollupOptions: {
+        external: ext,
+        output: {
+          entryFileNames: 'index.cjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  await runVueTsc(resolve(__dirname, `../${tsconfigName}`))
+}
+
 async function buildCreateVebkPackage() {
   await mkdir(resolve(createVebkDir, 'dist'), { recursive: true })
 
@@ -742,6 +813,16 @@ async function run() {
 
   console.log('[vebk/build] Building independent @vebk/screen package...')
   await buildScreenPackage()
+
+  console.log('[vebk/build] Building @vebk/screen-geo & @vebk/screen-video adapter packages...')
+  await buildScreenAdapterPackage(screenGeoDir, 'tsconfig.screen-geo.json', [
+    'maplibre-gl',
+    '@amap/amap-jsapi-loader',
+  ])
+  await buildScreenAdapterPackage(screenVideoDir, 'tsconfig.screen-video.json', [
+    'hls.js',
+    'flv.js',
+  ])
 
   console.log('[vebk/build] Building @vebk/create CLI package...')
   await buildCreateVebkPackage()

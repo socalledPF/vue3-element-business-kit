@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/screen-geo/src",
+    "outDir": "../../packages/screen-geo/es",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["../../packages/screen-geo/src/**/*.ts"],
+  "exclude": ["../../packages/screen-geo/src/__tests__/**"]
+}

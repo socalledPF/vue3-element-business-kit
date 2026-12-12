@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/screen-video/src",
+    "outDir": "../../packages/screen-video/es",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["../../packages/screen-video/src/**/*.ts"],
+  "exclude": ["../../packages/screen-video/src/__tests__/**"]
+}

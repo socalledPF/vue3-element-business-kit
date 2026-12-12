@@ -28,6 +28,10 @@
     "packages/charts/lib",
     "packages/screen/es",
     "packages/screen/lib",
+    "packages/screen-geo/es",
+    "packages/screen-geo/lib",
+    "packages/screen-video/es",
+    "packages/screen-video/lib",
     "docs/.vitepress/cache",
     "docs/.vitepress/dist"
   ]

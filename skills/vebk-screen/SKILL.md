@@ -11,8 +11,8 @@ Use this skill whenever building or modifying big-screen visualization pages wit
 
 1. **Keep Heavy GIS / 3D / Video Engines Out of Core**:
    - Mount full-viewport GIS maps (AMap, MapLibre, Cesium) or 3D WebGL scenes inside `<ScreenContainer>`'s unscaled `#backdrop` slot to prevent CSS `transform: scale()` mouse-picking coordinate drift.
-   - For embedded stages, inject a `ScreenStageAdapter` into `<ScreenMapStage :adapter="..." />` and use `ctx.scale.toCanvasPoint(clientX, clientY)` for pointer hit-testing.
-   - For live CCTV/WebRTC/HLS streams, pass a `ScreenVideoAdapter` to `<ScreenVideoWall :adapter="..." />`.
+   - For embedded stages, install `@vebk/screen-geo` (`createEChartsGeoAdapter`, `createMapLibreAdapter`, `createAMapAdapter`, `createOfflineGeoAdapter`, `createAntiScaleCoordinatePicker`) and pass the adapter to `<ScreenMapStage :adapter="..." :data="..." />`.
+   - For live CCTV/WebRTC/HLS/FLV streams, install `@vebk/screen-video` (`createAutoVideoAdapter`, `createHlsVideoAdapter`, `createFlvVideoAdapter`, `createWebRtcVideoAdapter`) and pass the adapter to `<ScreenVideoWall :adapter="..." :streams="..." />`.
 2. **Always Use `useScreenData` for 7x24 Screens**:
    - Never use raw `setInterval` directly in big-screen components. `useScreenData` automatically handles race-condition dropping, `visibilitychange` pause/resume, stale-data preservation on network hiccups (`status: 'stale'`), `demoMode` mock fallback, and scope teardown.
 3. **Wire Cross-Widget Drill-Down via `useScreenLinkage`**:

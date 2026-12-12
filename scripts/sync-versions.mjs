@@ -7,6 +7,8 @@ const packages = [
   'packages/ui',
   'packages/charts',
   'packages/screen',
+  'packages/screen-geo',
+  'packages/screen-video',
   'packages/create-vebk',
   'packages/mcp',
 ]

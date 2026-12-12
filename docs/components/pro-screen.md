@@ -64,3 +64,7 @@ pro-screen/basic
 | `ScreenMapStage` | IOC GIS / 3D 标准化舞台适配器容器（`ScreenStageAdapter`），无外部引擎时内置可交互 SVG 雷达点位示意 |
 | `ScreenVideoWall` | IOC 1/4/9 路多宫格视频墙骨架，支持原生 `<video>` 与可插拔 `ScreenVideoAdapter` (HLS/WebRTC/FLV) |
 | `ScreenRenderer` | Schema JSON 渲染引擎 + `registerScreenWidget()` 注册表，支持 `grid` / `canvas` 双布局及 `#widget-<id>` 混编插槽 |
+
+## IOC 垂直引擎适配器（`@vebk/screen-geo` & `@vebk/screen-video`）
+
+需要开箱接入 ECharts Geo、MapLibre、高德地图（AMap）或 HLS / HTTP-FLV / WebRTC 监控视频墙时，请直接安装官方独立适配器包（重型依赖均为可选 `peerDependencies`，零污染 `@vebk/screen` 核心体积），详见 [@vebk/screen-geo & video IOC 适配器文档](/components/pro-screen-adapters)。

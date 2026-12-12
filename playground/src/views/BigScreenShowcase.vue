@@ -24,6 +24,9 @@ import {
   ScreenScrollBoard,
   ScreenVideoWall,
 } from '@vebk/screen'
+import { createOfflineGeoAdapter } from '@vebk/screen-geo'
+import type { GeoStageData } from '@vebk/screen-geo'
+import { createAutoVideoAdapter } from '@vebk/screen-video'
 
 const activeScenario = ref<'bi' | 'ops' | 'ioc'>('bi')
 const screenTheme = ref<ScreenThemeKey>('cyber-dark')
@@ -37,6 +40,30 @@ const biRendererRef = ref<InstanceType<typeof ScreenRenderer>>()
 const opsContainerRef = ref<InstanceType<typeof ScreenContainer>>()
 const iocContainerRef = ref<InstanceType<typeof ScreenContainer>>()
 const selectedZone = ref('全园区总览')
+const useGeoAdapter = ref(false)
+
+const iocGeoData: GeoStageData = {
+  points: [
+    { id: 'sh', label: '华东数据枢纽', coord: [121.4737, 31.2304], value: '99.8%', severity: 'normal' },
+    { id: 'bj', label: '华北算力中心', coord: [116.4074, 39.9042], value: '94.2%', severity: 'warning' },
+    { id: 'sz', label: '华南边缘机房', coord: [114.0579, 22.5431], value: '2 告警', severity: 'critical' },
+  ],
+  lines: [
+    { from: [121.4737, 31.2304], to: [116.4074, 39.9042], fromName: '上海', toName: '北京' },
+    { from: [121.4737, 31.2304], to: [114.0579, 22.5431], fromName: '上海', toName: '深圳' },
+  ],
+}
+
+const iocGeoAdapter = createOfflineGeoAdapter({
+  initialData: iocGeoData,
+  linkageDimension: 'zone',
+  badgeText: '@vebk/screen-geo 矢量适配',
+  onPointClick: (pt) => handleToggleZone(pt.label),
+})
+
+const iocVideoAdapter = createAutoVideoAdapter({
+  reconnect: { maxRetries: 3, baseDelayMs: 2000 },
+})
 
 const opsPanelStatus = computed<'demo' | 'stale' | 'live'>(() =>
   demoMode.value ? 'demo' : simulateOffline.value ? 'stale' : 'live',
@@ -853,14 +880,23 @@ const iocDevicePieOption = {
 
           <div class="pg-screen-cell" style="grid-column: span 11">
             <ScreenPanel title="园区数字孪生与设备态势舞台（点击点位下钻）" :status="demoMode ? 'demo' : 'live'">
+              <template #extra>
+                <ElSwitch
+                  v-model="useGeoAdapter"
+                  size="small"
+                  active-text="@vebk/screen-geo 矢量"
+                />
+              </template>
               <ScreenMapStage
                 title="园区设备点位态势"
+                :adapter="useGeoAdapter ? iocGeoAdapter : undefined"
+                :data="useGeoAdapter ? iocGeoData : undefined"
                 :points="iocPoints"
                 height="100%"
                 linkage-dimension="zone"
                 @point-click="(pt) => handleToggleZone(pt.label)"
               >
-                <template #legend>支持通过 adapter 注入高德 / MapLibre / ECharts Geo / Three.js 引擎</template>
+                <template #legend>支持通过 @vebk/screen-geo 注入高德 / MapLibre / ECharts Geo / 离线矢量引擎</template>
               </ScreenMapStage>
             </ScreenPanel>
           </div>
@@ -869,6 +905,7 @@ const iocDevicePieOption = {
             <ScreenPanel title="安防多宫格视频墙（1/4/9 路）" status="live">
               <ScreenVideoWall
                 :streams="iocStreams"
+                :adapter="iocVideoAdapter"
                 :layout="4"
                 @stream-click="(s) => ElMessage.info(`切换主画面：${s.title}`)"
               />

@@ -1,0 +1,63 @@
+{
+  "name": "@vebk/screen-video",
+  "version": "1.0.0",
+  "description": "IOC multi-protocol video wall adapters (HLS.js / flv.js / WebRTC WHEP / Auto) with reconnect & offline fallback for @vebk/screen",
+  "license": "MIT",
+  "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-adapters",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/screen-video"
+  },
+  "keywords": [
+    "vue3",
+    "big-screen",
+    "ioc",
+    "video-wall",
+    "hls",
+    "flv",
+    "webrtc",
+    "whep",
+    "vebk"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./es/index.mjs",
+  "types": "./es/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs",
+      "require": "./lib/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "es",
+    "lib",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@vebk/screen": ">=1.0.0",
+    "flv.js": ">=1.6.0",
+    "hls.js": ">=1.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@vebk/screen": {
+      "optional": true
+    },
+    "flv.js": {
+      "optional": true
+    },
+    "hls.js": {
+      "optional": true
+    }
+  }
+}

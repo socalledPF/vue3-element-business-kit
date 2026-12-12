@@ -11,6 +11,8 @@ import { VebkChartsResolver, VebkResolver, VebkScreenResolver } from '@vebk/ui/r
 import * as UtilsKit from '@vebk/ui/utils'
 import { version as createVebkVersion } from '../packages/create-vebk/src/version'
 import { version as mcpVersion } from '../packages/mcp/src/version'
+import * as ScreenGeoExports from '@vebk/screen-geo'
+import * as ScreenVideoExports from '@vebk/screen-video'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readPkgVersion = (rel: string) =>
@@ -132,6 +134,17 @@ describe('v1.x GA public API contract freeze', () => {
 
     expect(createVebkVersion).toBe(readPkgVersion('packages/create-vebk'))
     expect(mcpVersion).toBe(readPkgVersion('packages/mcp'))
+    expect(ScreenGeoExports.version).toBe(readPkgVersion('packages/screen-geo'))
+    expect(ScreenVideoExports.version).toBe(readPkgVersion('packages/screen-video'))
+    expect(typeof ScreenGeoExports.createEChartsGeoAdapter).toBe('function')
+    expect(typeof ScreenGeoExports.createMapLibreAdapter).toBe('function')
+    expect(typeof ScreenGeoExports.createAMapAdapter).toBe('function')
+    expect(typeof ScreenGeoExports.createOfflineGeoAdapter).toBe('function')
+    expect(typeof ScreenGeoExports.createAntiScaleCoordinatePicker).toBe('function')
+    expect(typeof ScreenVideoExports.createHlsVideoAdapter).toBe('function')
+    expect(typeof ScreenVideoExports.createFlvVideoAdapter).toBe('function')
+    expect(typeof ScreenVideoExports.createWebRtcVideoAdapter).toBe('function')
+    expect(typeof ScreenVideoExports.createAutoVideoAdapter).toBe('function')
 
     const app = createApp(defineComponent({ template: '<div />' }))
     app.use(VebkUI)

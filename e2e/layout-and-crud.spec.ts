@@ -250,6 +250,13 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(page.locator('.vebk-pro-chart canvas')).toHaveCount(2)
     await page.locator('.vebk-screen-map-stage__point').filter({ hasText: 'B 栋数据中心' }).click()
     await expect(page.getByText('当前聚焦：B 栋数据中心')).toBeVisible()
+
+    // Toggle @vebk/screen-geo vector adapter and verify interactive SVG point picking
+    await page.locator('.vebk-screen-panel', { hasText: '园区数字孪生与设备态势舞台' }).locator('.el-switch').click()
+    await expect(page.locator('[data-vebk-geo-mode="offline-svg"]')).toBeVisible()
+    await page.locator('[data-geo-point-id="sh"]').click()
+    await expect(page.getByText('当前聚焦：华东数据枢纽')).toBeVisible()
+
     await page.locator('.vebk-screen-video-wall__layout-btn').filter({ hasText: '9 路' }).click()
     await expect(page.locator('.vebk-screen-video-wall__layout-btn.is-active')).toContainText('9 路')
     await expect(page.locator('.vebk-screen-video-wall__tile')).toHaveCount(9)

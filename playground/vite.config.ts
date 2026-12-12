@@ -25,6 +25,8 @@ export default defineConfig({
       { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
       { find: /^@vebk\/screen$/, replacement: resolve(rootDir, 'packages/screen/src/index.ts') },
       { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(rootDir, 'packages/screen/src/$1') },
+      { find: /^@vebk\/screen-geo$/, replacement: resolve(rootDir, 'packages/screen-geo/src/index.ts') },
+      { find: /^@vebk\/screen-video$/, replacement: resolve(rootDir, 'packages/screen-video/src/index.ts') },
     ],
   },
 })

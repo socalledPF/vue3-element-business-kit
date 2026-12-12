@@ -1,0 +1,66 @@
+{
+  "name": "@vebk/screen-geo",
+  "version": "1.0.0",
+  "description": "IOC GIS & map stage adapters (ECharts Geo / MapLibre / AMap / Offline SVG) for @vebk/screen",
+  "license": "MIT",
+  "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-adapters",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/screen-geo"
+  },
+  "keywords": [
+    "vue3",
+    "big-screen",
+    "ioc",
+    "gis",
+    "echarts-geo",
+    "maplibre",
+    "amap",
+    "vebk"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./es/index.mjs",
+  "types": "./es/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs",
+      "require": "./lib/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "es",
+    "lib",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@amap/amap-jsapi-loader": ">=1.0.0",
+    "@vebk/screen": ">=1.0.0",
+    "echarts": ">=5.0.0",
+    "maplibre-gl": ">=3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@amap/amap-jsapi-loader": {
+      "optional": true
+    },
+    "@vebk/screen": {
+      "optional": true
+    },
+    "echarts": {
+      "optional": true
+    },
+    "maplibre-gl": {
+      "optional": true
+    }
+  }
+}

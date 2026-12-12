@@ -16,6 +16,10 @@ packages/screen/es
 packages/screen/lib
 packages/screen/dist
 packages/screen/global.d.ts
+packages/screen-geo/es
+packages/screen-geo/lib
+packages/screen-video/es
+packages/screen-video/lib
 packages/create-vebk/dist
 packages/mcp/dist
 packages/mcp/data

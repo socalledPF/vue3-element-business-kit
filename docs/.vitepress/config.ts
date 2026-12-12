@@ -100,6 +100,7 @@ export default defineConfig({
           items: [
             { text: 'ProStatCard / ProChart 图表看板', link: '/components/pro-charts' },
             { text: '@vebk/screen 企业大屏可视化套件', link: '/components/pro-screen' },
+            { text: '@vebk/screen-geo & video IOC 适配器', link: '/components/pro-screen-adapters' },
           ],
         },
       ],
@@ -134,6 +135,8 @@ export default defineConfig({
         { find: /^@vebk\/charts\/(.+)$/, replacement: resolve(rootDir, 'packages/charts/src/$1') },
         { find: /^@vebk\/screen$/, replacement: resolve(rootDir, 'packages/screen/src/index.ts') },
         { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(rootDir, 'packages/screen/src/$1') },
+        { find: /^@vebk\/screen-geo$/, replacement: resolve(rootDir, 'packages/screen-geo/src/index.ts') },
+        { find: /^@vebk\/screen-video$/, replacement: resolve(rootDir, 'packages/screen-video/src/index.ts') },
         { find: /^@vebk\/components$/, replacement: resolve(rootDir, 'packages/components/src/index.ts') },
         { find: /^@vebk\/components\/(.+)$/, replacement: resolve(rootDir, 'packages/components/src/$1') },
         { find: /^@vebk\/hooks$/, replacement: resolve(rootDir, 'packages/hooks/src/index.ts') },

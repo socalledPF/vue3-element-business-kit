@@ -33,6 +33,8 @@
       "@vebk/charts/*": ["packages/charts/src/*"],
       "@vebk/screen": ["packages/screen/src/index.ts"],
       "@vebk/screen/*": ["packages/screen/src/*"],
+      "@vebk/screen-geo": ["packages/screen-geo/src/index.ts"],
+      "@vebk/screen-video": ["packages/screen-video/src/index.ts"],
       "@vebk/ui": ["packages/ui/src/index.ts"],
       "@vebk/ui/resolver": ["packages/resolver/src/index.ts"],
       "@vebk/ui/utils": ["packages/utils/src/kit.ts"],

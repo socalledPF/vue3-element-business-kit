@@ -5,7 +5,7 @@
 ::: tip 架构与多包边界原则
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频引擎；图表与大屏独立发布为 `@vebk/charts` 与 `@vebk/screen`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下呈现稳定排版。
-- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `88.01%`、108 项单测全绿），配合 5 档视口 Playwright E2E + 视觉回归防线（`15/15`）、Nuxt 3 SSR 零水合冒烟、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
+- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `87.99%`、119 项单测全绿），配合 5 档视口 Playwright E2E + 视觉回归防线（`15/15`）、Nuxt 3 SSR 零水合冒烟、11 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
 - **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `@vebk/create`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
 :::
 
@@ -65,13 +65,13 @@
 
 ## 独立副轨规划：`@vebk/screen` 垂直生态
 
-### Phase 2 — IOC 垂直引擎适配器包（🎯 下一里程碑）
+### Phase 2 — IOC 垂直引擎适配器包（✅ 已完成）
 
-- **`@vebk/screen-geo`**：为 `ScreenMapStage` 提供 ECharts Geo、MapLibre、高德地图的开箱即用 `ScreenStageAdapter` 实现，内置反缩放坐标拾取支持。
-- **`@vebk/screen-video`**：为 `ScreenVideoWall` 提供 HLS.js、flv.js 与 WebRTC 的标准 `ScreenVideoAdapter` 封装，支持断流自动重连与离线占位。
-- 各重型引擎严格列为对应适配器包的 `peerDependencies`，保证 `@vebk/screen` 核心包体积零膨胀。
+- **`@vebk/screen-geo`**（gzip `6.62 / 8 kB`）：提供 `createEChartsGeoAdapter`、`createMapLibreAdapter`、`createAMapAdapter`、`createOfflineGeoAdapter` 与 `createAntiScaleCoordinatePicker` 反缩放坐标拾取器，未安装重型引擎或离线内网环境自动平滑回退至交互式矢量 SVG 舞台，详见 [IOC 适配器文档](/components/pro-screen-adapters)。
+- **`@vebk/screen-video`**（gzip `4.02 / 8 kB`）：提供 `createHlsVideoAdapter`、`createFlvVideoAdapter`、`createWebRtcVideoAdapter`（WHEP）、`createAutoVideoAdapter` 与 `createReconnectScheduler` 指数退避断流重连。
+- 所有重型引擎（`echarts`、`maplibre-gl`、`@amap/amap-jsapi-loader`、`hls.js`、`flv.js`）严格列为各自可选 `peerDependencies`，`@vebk/screen` 核心包体积零增长。
 
-### Phase 3 — 可视化低代码编排器（🔭 远期孵化）
+### Phase 3 — 可视化低代码编排器（🎯 下一里程碑）
 
 - **`@vebk/screen-designer`**：直接消费 Phase 1 既有 `ScreenSchema` 与 `registerScreenWidget()` 元数据注册表，提供画布拖拽/对齐、图层树、属性配置面板、主题预览与 Schema JSON 导入导出；运行时无缝复用 `ScreenRenderer`。
 

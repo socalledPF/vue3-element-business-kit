@@ -34,6 +34,8 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 - `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/utils` / `@vebk/ui/resolver` / `llms.txt` / `component-schema.json`）
 - `packages/charts` (`@vebk/charts`): 可选数据分析扩展包（`ProStatCard` + `ProChart`，`echarts` 为可选 peerDependency，零污染主包）
 - `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
+- `packages/screen-geo` (`@vebk/screen-geo`): IOC GIS 与地图舞台适配器（ECharts Geo / MapLibre / 高德 AMap / 离线矢量 SVG + 反缩放坐标拾取）
+- `packages/screen-video` (`@vebk/screen-video`): IOC 多协议监控视频流适配器（HLS.js / flv.js / WebRTC WHEP / 自动路由 + 指数退避断流重连）
 - `packages/create-vebk` (`@vebk/create`): 零运行时依赖交互式项目脚手架（`pnpm create @vebk`，按需勾选 RBAC / Charts / Screen / i18n / 品牌主题）
 - `packages/mcp` (`@vebk/mcp`): 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计）
 - `packages/components` (`@vebk/components`): 20 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`, `ProTimeline`, `ProDiff`）+ `v-permission` 指令 + 命令式弹窗/抽屉
@@ -76,7 +78,7 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与双轨演进规划（主轨 `v1.0`–`v1.5` 全部交付，含 Nuxt 3 SSR 零水合、`qiankun`/`Wujie` 微前端兼容、`ProTimeline`/`ProDiff`、`ProTable` 列宽持久化与 `syncUrl`、`ProUpload` 分片续传与压缩；下一阶段推进独立副轨 `@vebk/screen` Phase 2–3）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 迭代路线图与双轨演进规划（主轨 `v1.0`–`v1.5` 与 `@vebk/screen` Phase 1–2 全部交付，下一阶段孵化 `@vebk/screen` Phase 3 可视化低代码编排器 `@vebk/screen-designer`）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
 - 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
 - CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`
