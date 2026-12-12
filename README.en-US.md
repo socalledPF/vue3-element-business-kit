@@ -17,7 +17,7 @@ An open-source enterprise **Vue 3 + TypeScript + Element Plus** business compone
 - **Live Documentation**: https://socalledpf.github.io/vue3-element-business-kit/
 - **Online SFC Playground**: https://socalledpf.github.io/vue3-element-business-kit/playground
 - **Live Admin Demo (CloudPulse Console)**: https://socalledpf.github.io/vue3-element-business-kit/demo/
-- **CLI Scaffolder & MCP Server**: `pnpm create vebk my-admin` | `npx -y @vebk/mcp`
+- **CLI Scaffolder & MCP Server**: `pnpm create @vebk my-admin` | `npx -y @vebk/mcp`
 - **English Quick Start**: [docs/guide/getting-started-en.md](./docs/guide/getting-started-en.md)
 - **Architecture & Roadmap**: [Architecture Guide](./docs/guide/architecture.md) | [Roadmap](./ROADMAP.md)
 
@@ -30,7 +30,7 @@ An open-source enterprise **Vue 3 + TypeScript + Element Plus** business compone
 | **`@vebk/ui`** | Core enterprise mid-office suite | 18 `Pro*` components (`ProTable`, `ProForm`, `ProSearch`, `ProSelect`, `ProImport`, `ProStepForm`, `ProTabForm`, `ProPageLayout`, `ProSplitLayout`, `ProDialog`, `ProDrawer`, etc.), 10 headless hook families, `v-permission`, tree-shakeable `@vebk/ui/utils` subpath, `VebkResolver`, Volar types, and `llms.txt` |
 | **`@vebk/charts`** | Optional analytics & KPI widgets | `ProStatCard` (zero-dep SVG sparklines) + `ProChart` (auto-resize & dark-mode syncing ECharts wrapper with optional `echarts` peerDependency) + `VebkChartsResolver` |
 | **`@vebk/screen`** | Enterprise 7x24 big-screen SDK | 12 `Screen*` components, 3-layer stage (`#backdrop` / `#stage` / `#overlay` preventing GIS/3D scale offset), 4 realtime/scale/linkage/theme hooks, `ScreenRenderer` Schema JSON engine + `VebkScreenResolver` |
-| **`create-vebk`** | Zero-dep CLI project scaffolder | Interactive & CI (`--yes` / `--minimal`) Vue 3 + Element Plus + `@vebk/*` app generator with optional RBAC, Charts, Screen, i18n, and 5 brand theme presets |
+| **`@vebk/create`** | Zero-dep CLI project scaffolder | Interactive & CI (`--yes` / `--minimal`) Vue 3 + Element Plus + `@vebk/*` app generator (`pnpm create @vebk`) with optional RBAC, Charts, Screen, i18n, and 5 brand theme presets |
 | **`@vebk/mcp`** | Local AI IDE MCP Server | Offline-ready Model Context Protocol server for Cursor / Claude Code / Antigravity with 6 read-only tools (catalog query, 7 page scaffolds, static code auditor), 3 resources, and 2 prompts |
 
 ---

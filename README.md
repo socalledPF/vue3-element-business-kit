@@ -17,7 +17,7 @@
 - **在线文档站**：https://socalledpf.github.io/vue3-element-business-kit/
 - **在线 SFC Playground**：https://socalledpf.github.io/vue3-element-business-kit/playground
 - **在线企业后台 Demo（CloudPulse Console）**：https://socalledpf.github.io/vue3-element-business-kit/demo/
-- **一分钟脚手架 / AI MCP**：`pnpm create vebk my-admin` | `npx -y @vebk/mcp`
+- **一分钟脚手架 / AI MCP**：`pnpm create @vebk my-admin` | `npx -y @vebk/mcp`
 - **架构设计 / 路线图**：[架构设计文档](./docs/guide/architecture.md) | [迭代路线图](./ROADMAP.md) | [贡献指南](./CONTRIBUTING.md)
 
 ## Architecture & Workspace
@@ -34,7 +34,7 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 - `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/utils` / `@vebk/ui/resolver` / `llms.txt` / `component-schema.json`）
 - `packages/charts` (`@vebk/charts`): 可选数据分析扩展包（`ProStatCard` + `ProChart`，`echarts` 为可选 peerDependency，零污染主包）
 - `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
-- `packages/create-vebk` (`create-vebk`): 零运行时依赖交互式项目脚手架（`pnpm create vebk`，按需勾选 RBAC / Charts / Screen / i18n / 品牌主题）
+- `packages/create-vebk` (`@vebk/create`): 零运行时依赖交互式项目脚手架（`pnpm create @vebk`，按需勾选 RBAC / Charts / Screen / i18n / 品牌主题）
 - `packages/mcp` (`@vebk/mcp`): 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计）
 - `packages/components` (`@vebk/components`): 18 大核心业务组件（`ProConfigProvider`, `ProTable`, `ProSearch`, `ProForm`/`SchemaForm`, `ProFormList`, `ProSelect`, `ProStepForm`, `ProTabForm`, `ProImport`, `ProPageLayout`, `ProSplitLayout`, `ProFilterViews`, `ProDialog`, `ProDrawer`, `ProDescriptions`, `ProDictTag`, `ProActionBar`, `ProUpload`）+ `v-permission` 指令 + 命令式弹窗/抽屉
 - `packages/hooks` (`@vebk/hooks`): `useGlobalConfig`, `useRequest`, `useTable`, `useDict`, `usePermission`, `useModal`, `useFormDraft`, `useTheme`, `useLocale`, `useNamespace`

@@ -6,7 +6,7 @@
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频引擎；图表与大屏独立发布为 `@vebk/charts` 与 `@vebk/screen`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下呈现稳定排版。
 - **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `86.97%`、81 项单测全绿），配合 5 档视口 Playwright E2E、9 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
-- **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `create-vebk`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
+- **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `@vebk/create`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
 :::
 
 > 深入了解整体分层、跨包上下文穿透与构建预算机制，请参阅 [架构设计 (Architecture)](/guide/architecture)。
@@ -22,7 +22,7 @@
   @vebk/ui@1.1.0 | @vebk/charts@1.0.0 | @vebk/screen@1.0.1 | CloudPulse Demo | 架构设计文档
        │
        ├──▶ [主轨：开源社区与中后台核心演进]
-       │      v1.2.0 在线门户与社区治理 ──▶ v1.3.0 create-vebk + @vebk/mcp + Playground
+       │      v1.2.0 在线门户与社区治理 ──▶ v1.3.0 @vebk/create + @vebk/mcp + Playground
        │                                      ──▶ v1.4.0 Nuxt 3 SSR + 微前端兼容矩阵
        │                                      ──▶ v1.5.0 ProTimeline / ProDiff / 表格与上传深化
        │
@@ -45,7 +45,7 @@
 
 ### `v1.3.0` — 极速上手脚手架与 AI-Native 2.0（✅ 已完成）
 
-- **交互式脚手架 `create-vebk`**：零运行时依赖的 `pnpm create vebk` 模板生成器，支持交互勾选 RBAC 权限、5 套品牌主题预设、`@vebk/charts`、`@vebk/screen` 与中英文 i18n，并内置非交互 `--yes` / `--minimal` 模式与生成产物冒烟验证。
+- **交互式脚手架 `@vebk/create`**：零运行时依赖的 `pnpm create @vebk` 模板生成器，支持交互勾选 RBAC 权限、5 套品牌主题预设、`@vebk/charts`、`@vebk/screen` 与中英文 i18n，并内置非交互 `--yes` / `--minimal` 模式与生成产物冒烟验证。
 - **AI IDE MCP Server (`@vebk/mcp`)**：离线自包含本地 MCP Server，内置构建期自动同步的 `component-schema.json` 与 `llms.txt`，提供 6 个只读 Tools（含 7 类标准页代码生成与反模式静态审计）、3 个 Resources、2 个 Prompts 及 10 题 MCP 评估集。
 - **零 CDN 在线 SFC Playground**：集成于官方文档站（`/playground`），支持 5 套官方示例、浏览器端毫秒级实时编译 `<script setup lang="ts">`、4 档容器宽度预览、URL Hash 分享链接以及文档内一键「在 Playground 中演练」。
 

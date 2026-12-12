@@ -47,7 +47,7 @@ jobs:
       - name: Unit Tests & Coverage
         run: pnpm test:coverage
 
-      - name: Build @vebk/ui, @vebk/charts, @vebk/screen, create-vebk & @vebk/mcp
+      - name: Build @vebk/ui, @vebk/charts, @vebk/screen, @vebk/create & @vebk/mcp
         run: pnpm build
 
       - name: Verify package tarballs & zero private dependencies
@@ -83,7 +83,7 @@ jobs:
             }
           "
 
-      - name: Smoke test create-vebk CLI & @vebk/mcp stdio server
+      - name: Smoke test @vebk/create CLI & @vebk/mcp stdio server
         run: node scripts/smoke-v13.mjs
 
       - name: Run Performance Benchmarks

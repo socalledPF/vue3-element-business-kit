@@ -16,8 +16,8 @@ async function smokeCreateVebk() {
 
   try {
     const { stdout: helpOut } = await execFileAsync(process.execPath, [cliPath, '--help'])
-    if (!helpOut.includes('create-vebk')) {
-      throw new Error('create-vebk --help missing expected banner')
+    if (!helpOut.includes('@vebk/create')) {
+      throw new Error('@vebk/create --help missing expected banner')
     }
 
     const fullDir = path.join(tempRoot, 'full-app')
@@ -38,7 +38,7 @@ async function smokeCreateVebk() {
       throw new Error('create-vebk --minimal should not include charts/screen dependencies')
     }
 
-    console.log('[smoke:v1.3] create-vebk binary smoke PASSED (help + full + minimal)')
+    console.log('[smoke:v1.3] @vebk/create binary smoke PASSED (help + full + minimal)')
   } finally {
     await rm(tempRoot, { recursive: true, force: true })
   }

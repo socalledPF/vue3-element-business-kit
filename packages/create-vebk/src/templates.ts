@@ -36,7 +36,7 @@ function buildPackageJson(options: ScaffoldOptions): string {
     version: '0.1.0',
     private: true,
     type: 'module',
-    description: `${options.projectName} — Enterprise Vue 3 + Element Plus application scaffolded by create-vebk`,
+    description: `${options.projectName} — Enterprise Vue 3 + Element Plus application scaffolded by @vebk/create`,
     scripts: {
       dev: 'vite --port 5180',
       build: 'vite build',
@@ -1448,7 +1448,7 @@ function buildProjectReadme(options: ScaffoldOptions): string {
 
   return `# ${options.projectName}
 
-Enterprise Vue 3 + Element Plus admin project scaffolded with \`create-vebk\`.
+Enterprise Vue 3 + Element Plus admin project scaffolded with \`@vebk/create\`.
 
 ## Enabled Modules
 

@@ -70,7 +70,7 @@ describe('create-vebk argument parsing & helpers', () => {
     expect(() => parseCliArgs(['--theme', 'invalid-theme'])).toThrow(/Invalid --theme/)
     expect(() => parseCliArgs(['--pm', 'bun'])).toThrow(/Invalid --pm/)
     expect(() => parseCliArgs(['--unknown'])).toThrow(/Unknown option/)
-    expect(formatHelpText()).toContain('pnpm create vebk')
+    expect(formatHelpText()).toContain('pnpm create @vebk')
   })
 })
 

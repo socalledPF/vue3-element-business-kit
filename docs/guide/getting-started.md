@@ -2,17 +2,17 @@
 
 `@vebk/ui` 基于 **Vue 3.4+**、**TypeScript 5** 与 **Element Plus 2.8+** 构建，提供面向企业中后台的高内聚业务组件与无头 Hooks。
 
-## 方式一：使用 `create-vebk` 一分钟初始化项目（推荐）
+## 方式一：使用 `@vebk/create` 一分钟初始化项目（推荐）
 
 无需手工拼接路由、按需 Resolver、主题预设与权限底座，交互式脚手架支持按需勾选 RBAC 权限、`@vebk/charts`、`@vebk/screen` 与中英文 i18n：
 
 ```bash
 # 交互式创建企业中后台项目
-pnpm create vebk my-admin
+pnpm create @vebk my-admin
 
 # 非交互极速创建（完整预设 / 极简 CRUD 模板）
-pnpm create vebk my-admin --yes
-pnpm create vebk my-crud --minimal --yes
+pnpm create @vebk my-admin --yes
+pnpm create @vebk my-crud --minimal --yes
 ```
 
 也可以先直接打开 [在线 SFC Playground](/playground) 或 [CloudPulse 在线 Demo](https://socalledpf.github.io/vue3-element-business-kit/demo/) 零安装体验。

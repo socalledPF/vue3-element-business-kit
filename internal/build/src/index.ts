@@ -732,7 +732,7 @@ async function run() {
   console.log('[vebk/build] Building independent @vebk/screen package...')
   await buildScreenPackage()
 
-  console.log('[vebk/build] Building create-vebk CLI package...')
+  console.log('[vebk/build] Building @vebk/create CLI package...')
   await buildCreateVebkPackage()
 
   console.log('[vebk/build] Building @vebk/mcp server package...')

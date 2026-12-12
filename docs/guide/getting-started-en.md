@@ -8,15 +8,15 @@
 
 ---
 
-## 0. One-Minute Project Scaffold (`create-vebk`)
+## 0. One-Minute Project Scaffold (`@vebk/create`)
 
 ```bash
 # Interactive wizard (RBAC / @vebk/charts / @vebk/screen / i18n / Brand theme)
-pnpm create vebk my-admin
+pnpm create @vebk my-admin
 
 # Non-interactive presets
-pnpm create vebk my-admin --yes
-pnpm create vebk my-crud --minimal --yes
+pnpm create @vebk my-admin --yes
+pnpm create @vebk my-crud --minimal --yes
 ```
 
 ---

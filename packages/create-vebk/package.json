@@ -1,5 +1,5 @@
 {
-  "name": "create-vebk",
+  "name": "@vebk/create",
   "version": "1.0.0",
   "description": "Interactive CLI scaffolder for Vue 3 + Element Plus + @vebk/ui enterprise admin & big-screen projects",
   "license": "MIT",
@@ -13,6 +13,7 @@
     "directory": "packages/create-vebk"
   },
   "keywords": [
+    "@vebk/create",
     "create-vebk",
     "vebk",
     "vue3",
@@ -27,7 +28,7 @@
   },
   "type": "module",
   "bin": {
-    "create-vebk": "./dist/cli.mjs"
+    "create": "./dist/cli.mjs"
   },
   "main": "./dist/index.mjs",
   "exports": {

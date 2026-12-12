@@ -91,7 +91,7 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
       }
       parsed.packageManager = value as PackageManager
     } else if (arg.startsWith('-')) {
-      throw new Error(`Unknown option: ${arg}. Run "create-vebk --help" for usage.`)
+      throw new Error(`Unknown option: ${arg}. Run "npx @vebk/create --help" for usage.`)
     } else if (!parsed.targetDir) {
       parsed.targetDir = arg
     }
@@ -102,11 +102,11 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
 
 export function formatHelpText(): string {
   return [
-    `create-vebk v${version} - Scaffold a Vue 3 + Element Plus + @vebk/ui enterprise admin app`,
+    `@vebk/create v${version} - Scaffold a Vue 3 + Element Plus + @vebk/ui enterprise admin app`,
     '',
     'Usage:',
-    '  pnpm create vebk [project-directory] [options]',
-    '  npx create-vebk [project-directory] [options]',
+    '  pnpm create @vebk [project-directory] [options]',
+    '  npx @vebk/create [project-directory] [options]',
     '',
     'Options:',
     '  -y, --yes               Skip interactive prompts and use defaults',
@@ -122,8 +122,8 @@ export function formatHelpText(): string {
     '  -h, --help              Display this help message',
     '',
     'Examples:',
-    '  pnpm create vebk my-admin --yes',
-    '  pnpm create vebk my-crud --minimal --yes',
-    '  pnpm create vebk my-ops --charts --no-screen --theme emerald --yes',
+    '  pnpm create @vebk my-admin --yes',
+    '  pnpm create @vebk my-crud --minimal --yes',
+    '  pnpm create @vebk my-ops --charts --no-screen --theme emerald --yes',
   ].join('\n')
 }

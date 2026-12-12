@@ -68,7 +68,7 @@ export async function runCli(
 
   if (interactive) {
     console.log('')
-    console.log(COLOR.bold(COLOR.cyan(`create-vebk v${version} — Enterprise Vue 3 + @vebk/ui Scaffolder`)))
+    console.log(COLOR.bold(COLOR.cyan(`@vebk/create v${version} — Enterprise Vue 3 + @vebk/ui Scaffolder`)))
     console.log('')
 
     const rl = createInterface({ input: process.stdin, output: process.stdout })
