@@ -1,6 +1,6 @@
 {
   "name": "@vebk/charts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Optional enterprise KPI & ECharts visualization package for @vebk/ui",
   "license": "MIT",
   "homepage": "https://github.com/socalledPF/vue3-element-business-kit#readme",
@@ -41,8 +41,17 @@
     "./global.d.ts": "./global.d.ts",
     "./package.json": "./package.json"
   },
-  "sideEffects": ["*.css", "*.scss"],
-  "files": ["es", "lib", "dist", "global.d.ts", "README.md"],
+  "sideEffects": [
+    "*.css",
+    "*.scss"
+  ],
+  "files": [
+    "es",
+    "lib",
+    "dist",
+    "global.d.ts",
+    "README.md"
+  ],
   "devDependencies": {
     "@vebk/hooks": "workspace:*",
     "@vebk/utils": "workspace:*"
