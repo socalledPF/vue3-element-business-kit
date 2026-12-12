@@ -13,6 +13,7 @@ import { version as createVebkVersion } from '../packages/create-vebk/src/versio
 import { version as mcpVersion } from '../packages/mcp/src/version'
 import * as ScreenGeoExports from '@vebk/screen-geo'
 import * as ScreenVideoExports from '@vebk/screen-video'
+import VebkScreenDesigner, * as ScreenDesignerExports from '@vebk/screen-designer'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readPkgVersion = (rel: string) =>
@@ -145,11 +146,23 @@ describe('v1.x GA public API contract freeze', () => {
     expect(typeof ScreenVideoExports.createFlvVideoAdapter).toBe('function')
     expect(typeof ScreenVideoExports.createWebRtcVideoAdapter).toBe('function')
     expect(typeof ScreenVideoExports.createAutoVideoAdapter).toBe('function')
+    expect(VebkScreenDesigner.version).toBe(readPkgVersion('packages/screen-designer'))
+    expect(ScreenDesignerExports.version).toBe(readPkgVersion('packages/screen-designer'))
+    expect(typeof VebkScreenDesigner.install).toBe('function')
+    expect(typeof ScreenDesignerExports.useScreenDesigner).toBe('function')
+    expect(typeof ScreenDesignerExports.validateScreenSchema).toBe('function')
+    expect(typeof ScreenDesignerExports.serializeScreenSchema).toBe('function')
+    expect(typeof ScreenDesignerExports.parseScreenSchema).toBe('function')
+    expect(typeof ScreenDesignerExports.createDefaultScreenSchema).toBe('function')
+    expect(typeof ScreenDesignerExports.computeSnapAlignment).toBe('function')
+    expect(typeof ScreenDesignerExports.computeResizedRect).toBe('function')
+    expect(Array.isArray(ScreenDesignerExports.DESIGNER_PRESET_TEMPLATES)).toBe(true)
 
     const app = createApp(defineComponent({ template: '<div />' }))
     app.use(VebkUI)
     app.use(VebkCharts)
     app.use(VebkScreen)
+    app.use(VebkScreenDesigner)
 
     for (const compName of FROZEN_UI_COMPONENTS) {
       expect(app.component(compName), `${compName} must be globally registered`).toBeTruthy()
@@ -159,6 +172,7 @@ describe('v1.x GA public API contract freeze', () => {
     for (const screenComp of FROZEN_SCREEN_COMPONENTS) {
       expect(app.component(screenComp), `${screenComp} must be globally registered`).toBeTruthy()
     }
+    expect(app.component('ScreenDesigner')).toBeTruthy()
     expect(app.directive('permission')).toBeTruthy()
   })
 

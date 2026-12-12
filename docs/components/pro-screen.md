@@ -68,3 +68,7 @@ pro-screen/basic
 ## IOC 垂直引擎适配器（`@vebk/screen-geo` & `@vebk/screen-video`）
 
 需要开箱接入 ECharts Geo、MapLibre、高德地图（AMap）或 HLS / HTTP-FLV / WebRTC 监控视频墙时，请直接安装官方独立适配器包（重型依赖均为可选 `peerDependencies`，零污染 `@vebk/screen` 核心体积），详见 [@vebk/screen-geo & video IOC 适配器文档](/components/pro-screen-adapters)。
+
+## Phase 3 可视化低代码编排器（`@vebk/screen-designer`）
+
+如需为业务运营团队提供可视化拖拽编排、自由画布磁吸对齐、图层树、属性面板、主题实时预览以及 **Schema JSON 零改动直通 `ScreenRenderer`** 能力，请安装独立设计器包 `@vebk/screen-designer`（宿主通过 `registerScreenWidget()` 注册的自定义组件会实时出现在物料库），详见 [@vebk/screen-designer 可视化编排器文档](/components/pro-screen-designer)。

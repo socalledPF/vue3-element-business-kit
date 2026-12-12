@@ -16,7 +16,7 @@
 3. **五层分层质量防线**
    - 单元测试（Vitest + `@vue/test-utils`）覆盖状态机、Hooks、工具函数、Node SSR/水合、微前端沙箱、IOC 地图/视频适配器与公开 API 契约，核心包覆盖率强门禁 **≥ 85%**（当前实测 `87.99%`，`119/119` 用例全绿，`packages/screen-geo` 覆盖率 `93.88%`，`packages/utils` 覆盖率 `92.80%`）。
    - 真实浏览器回归（Playwright）固定覆盖 `390px` / `640px` / `720px` / `1024px` / `1440px` **五档容器宽度**、亮/暗双主题视觉回归与设计 Token 对比度防线（`15/15` E2E 用例 + 可选像素级快照 `pnpm test:visual`）、A11y 键盘导航与大屏关键交互链路。
-   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test:coverage`、`bench`、Element Plus 兼容矩阵、Nuxt 3 Universal SSR 零水合冒烟与 9 项 gzip 体积预算门禁。
+   - 每次变更经由 CI 校验 `typecheck`、`lint`、`lint:style`、`test:coverage`、`bench`、Element Plus 兼容矩阵、Nuxt 3 Universal SSR 零水合冒烟与 13 项 gzip 体积预算门禁。
 4. **语义化版本与低迁移成本**
    - 自 `v1.0.0 GA` 起严格遵循 SemVer，通过 `tests/api-contract.spec.ts` 锁定全量公开导出契约与版本号一致性。
    - 任何废弃 API 至少保留 **2 个 Minor 版本**的 `@deprecated` 过渡窗口，并配套迁移指南与 Codemod 脚本。
@@ -63,7 +63,7 @@
 | 阶段 | 状态 | 目标包与定位 | 核心交付范围 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
 | **Phase 2** | ✅ 已完成 | **`@vebk/screen-geo`** & **`@vebk/screen-video`**（IOC 垂直引擎适配器包） | 独立发布 **`@vebk/screen-geo`**（`createEChartsGeoAdapter` / `createMapLibreAdapter` / `createAMapAdapter` / `createOfflineGeoAdapter` + `createAntiScaleCoordinatePicker` 反缩放坐标拾取）与 **`@vebk/screen-video`**（`createHlsVideoAdapter` / `createFlvVideoAdapter` / `createWebRtcVideoAdapter` WHEP / `createAutoVideoAdapter` + 指数退避断流重连 `createReconnectScheduler`），重型引擎严格列为可选 `peerDependencies` | `@vebk/screen` 核心包体积零增长（`23.11 / 25 kB`）；新包 gzip 仅 `6.62 kB` / `4.02 kB`（预算 ≤ 8 kB）；全量离线回退、反缩放拾取与 11 项单测全绿（`screen-geo` 覆盖率 `93.88%`） |
-| **Phase 3** | 🎯 下一里程碑 | **`@vebk/screen-designer`**（可视化低代码编排器） | 直接消费 Phase 1 既有 `ScreenSchema` 与 `registerScreenWidget()` 注册表元数据，提供画布拖拽/栅格对齐、图层管理、属性面板、主题实时预览与 Schema JSON 导入导出，运行时完全复用 `ScreenRenderer` | 导出的 JSON 零改动可被 `ScreenRenderer` 还原渲染；宿主自定义注册组件实时出现在物料栏 |
+| **Phase 3** | ✅ 已完成 | **`@vebk/screen-designer`**（可视化低代码编排器） | 直接消费 Phase 1 既有 `ScreenSchema` 与 `registerScreenWidget()` 注册表元数据，提供 24 列栅格 + 1:1 自由画布拖拽缩放/磁吸参考线、图层树、属性与 Props JSON 面板、三套主题实时预览、撤销重做与 Schema JSON 校验导入导出，运行时完全复用 `ScreenRenderer` | 导出的 JSON 零改动可被 `ScreenRenderer` 还原渲染；宿主调用 `registerScreenWidget()` 后自定义组件实时出现在物料栏；`@vebk/screen` 核心包体积零增长（`23.11 / 25 kB`） |
 
 ---
 
@@ -93,8 +93,8 @@
 | **`@vebk/screen`** | ✅ 已发布 `1.0.2` | 12 大屏组件、4 运行时 Hooks 与 `ScreenRenderer` Schema 引擎 | 仅依赖 `@vebk/charts`，零 GIS / 3D / 视频依赖 |
 | **`@vebk/create`** | ✅ 已发布 `1.0.0` | 零运行时依赖交互式项目脚手架生成器（`pnpm create @vebk`，RBAC / Charts / Screen / i18n / 5 品牌主题） | 独立 CLI 包，零运行时耦合 |
 | **`@vebk/mcp`** | ✅ 已发布 `1.0.2` | 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计） | 独立 Node/MCP 工具包 |
-| **`@vebk/screen-geo`** / **`@vebk/screen-video`** | ✅ `1.0.0` 就绪 | IOC 地图（ECharts Geo / MapLibre / AMap / Offline）与多协议监控视频流（HLS / FLV / WebRTC / Auto）适配器 | 地图与播放器引擎严格作为可选 `peerDependencies` |
-| **`@vebk/screen-designer`** | 🎯 Screen Phase 3 | 可视化拖拽大屏编排设计器 | 独立包，运行时复用 `ScreenRenderer` |
+| **`@vebk/screen-geo`** / **`@vebk/screen-video`** | ✅ 已发布 `1.0.0` | IOC 地图（ECharts Geo / MapLibre / AMap / Offline）与多协议监控视频流（HLS / FLV / WebRTC / Auto）适配器 | 地图与播放器引擎严格作为可选 `peerDependencies` |
+| **`@vebk/screen-designer`** | ✅ `1.0.0` 就绪 | 可视化拖拽大屏编排设计器（双模式画布 + 磁吸对齐 + 图层与属性面板 + Schema JSON 协议） | 独立包，运行时复用 `ScreenRenderer`，零核心包体积膨胀 |
 
 ---
 

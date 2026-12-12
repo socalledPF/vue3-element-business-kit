@@ -1,0 +1,404 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createApp, createSSRApp, defineComponent, h, nextTick } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import {
+  ScreenRenderer,
+  registerScreenWidget,
+  unregisterScreenWidget,
+} from '@vebk/screen'
+import VebkScreenDesigner, {
+  DESIGNER_PRESET_TEMPLATES,
+  ScreenDesigner,
+  clampNumber,
+  computeAlignedRect,
+  computeResizedRect,
+  computeSnapAlignment,
+  convertCanvasToGridSpans,
+  convertGridToCanvasRects,
+  createDefaultNodeProps,
+  createDefaultScreenSchema,
+  parseScreenSchema,
+  serializeScreenSchema,
+  snapToGrid,
+  useScreenDesigner,
+  validateScreenSchema,
+} from '../index'
+import type { ScreenSchema } from '../index'
+
+describe('@vebk/screen-designer geometry & alignment helpers', () => {
+  it('snaps coordinates to grid and magnetic sibling alignment guides', () => {
+    expect(clampNumber(Number.NaN, 10, 20)).toBe(10)
+    expect(clampNumber(50, 10, 20)).toBe(20)
+    expect(clampNumber(5, 20, 10)).toBe(20)
+    expect(snapToGrid(25, 16)).toBe(32)
+    expect(snapToGrid(25, 1)).toBe(25)
+    expect(snapToGrid(Number.NaN, 16)).toBe(0)
+
+    const sibling = { x: 400, y: 200, w: 300, h: 180 }
+    // Moving left edge close to sibling left edge (403 -> snaps to 400) & top edge close to 204 -> snaps to 200
+    const aligned = computeSnapAlignment(
+      { x: 403, y: 204, w: 280, h: 160 },
+      [sibling],
+      { canvasWidth: 1920, canvasHeight: 1080, snapStep: 16, snapEnabled: true, threshold: 8 },
+    )
+    expect(aligned.x).toBe(400)
+    expect(aligned.y).toBe(200)
+    expect(aligned.guides).toEqual([
+      { axis: 'x', position: 400 },
+      { axis: 'y', position: 200 },
+    ])
+
+    // Fallback to grid snap when far from siblings
+    const gridOnly = computeSnapAlignment(
+      { x: 103, y: 419, w: 280, h: 160 },
+      [sibling],
+      { canvasWidth: 1920, canvasHeight: 1080, snapStep: 16, snapEnabled: true, threshold: 6 },
+    )
+    expect(gridOnly.x).toBe(96)
+    expect(gridOnly.y).toBe(416)
+    expect(gridOnly.guides).toHaveLength(0)
+
+    // Disabled snap rounds raw coordinates
+    const free = computeSnapAlignment(
+      { x: 103.4, y: 119.6, w: 280, h: 160 },
+      [sibling],
+      { canvasWidth: 1920, canvasHeight: 1080, snapEnabled: false },
+    )
+    expect(free).toEqual({ x: 103, y: 120, guides: [] })
+  })
+
+  it('computes resized rects for all edges/corners, aligns nodes, and converts grid <-> canvas', () => {
+    const start = { x: 200, y: 160, w: 400, h: 240, zIndex: 2 }
+    const se = computeResizedRect(start, 'se', 50, 40, { canvasWidth: 1920, canvasHeight: 1080 })
+    expect(se.w).toBe(448)
+    expect(se.h).toBe(288)
+
+    const nw = computeResizedRect(start, 'nw', -32, -32, { canvasWidth: 1920, canvasHeight: 1080 })
+    expect(nw.x).toBe(176)
+    expect(nw.y).toBe(128)
+    expect(nw.w).toBe(424)
+    expect(nw.h).toBe(272)
+
+    expect(computeAlignedRect(start, 'left', 1920, 1080).x).toBe(0)
+    expect(computeAlignedRect(start, 'center-x', 1920, 1080).x).toBe(760)
+    expect(computeAlignedRect(start, 'right', 1920, 1080).x).toBe(1520)
+    expect(computeAlignedRect(start, 'top', 1920, 1080).y).toBe(0)
+    expect(computeAlignedRect(start, 'center-y', 1920, 1080).y).toBe(420)
+    expect(computeAlignedRect(start, 'bottom', 1920, 1080).y).toBe(840)
+
+    const gridOnlyNodes = [
+      { id: 'n1', type: 'metric-card', grid: { colSpan: 12, rowSpan: 1 } },
+      { id: 'n2', type: 'metric-card', grid: { colSpan: 12, rowSpan: 1 } },
+      { id: 'n3', type: 'rank-bar', grid: { colSpan: 16, rowSpan: 2 } },
+    ]
+    const withRects = convertGridToCanvasRects(gridOnlyNodes, 1920, 1080, 24, 16)
+    expect(withRects.every((n) => n.rect && n.rect.w > 0 && n.rect.h > 0)).toBe(true)
+    expect(withRects[2].rect!.y).toBeGreaterThan(withRects[0].rect!.y)
+
+    const canvasOnlyNodes = [{ id: 'c1', type: 'metric-card', rect: { x: 0, y: 0, w: 640, h: 340 } }]
+    const withSpans = convertCanvasToGridSpans(canvasOnlyNodes, 1920, 24)
+    expect(withSpans[0].grid).toEqual({ colSpan: 8, rowSpan: 2 })
+  })
+})
+
+describe('@vebk/screen-designer Schema JSON protocol validation', () => {
+  it('validates schema fields, rejects malformed input, and warns on unregistered widget types', () => {
+    expect(parseScreenSchema('').valid).toBe(false)
+    expect(parseScreenSchema('{bad json').valid).toBe(false)
+    expect(validateScreenSchema('not-an-object').valid).toBe(false)
+
+    const badFields = validateScreenSchema({
+      id: '',
+      title: '',
+      theme: 'unknown',
+      scaleMode: 'bad',
+      headerVariant: 'bad',
+      layoutMode: 'bad',
+      designWidth: -1,
+      designHeight: 0,
+      gridColumns: 99,
+      gridGap: -5,
+      nodes: [
+        'invalid-node',
+        { id: 'dup', type: 'metric-card', grid: { colSpan: 0 }, rect: { x: 0, y: 0, w: 0, h: -1 }, props: [] },
+        { id: 'dup', type: '' },
+      ],
+    })
+    expect(badFields.valid).toBe(false)
+    expect(badFields.errors.length).toBeGreaterThanOrEqual(10)
+
+    const unknownTypeResult = validateScreenSchema({
+      id: 'warn-screen',
+      title: '含未知组件的大屏',
+      nodes: [{ id: 'x1', type: 'non-existent-widget', grid: { colSpan: 8 } }],
+    })
+    expect(unknownTypeResult.valid).toBe(true)
+    expect(unknownTypeResult.warnings.length).toBe(1)
+
+    // All built-in widget types produce pure JSON-serializable default props
+    for (const type of [
+      'metric-card',
+      'number-flip',
+      'chart-card',
+      'scroll-board',
+      'rank-bar',
+      'map-stage',
+      'video-wall',
+      'other',
+    ]) {
+      expect(() => JSON.stringify(createDefaultNodeProps(type))).not.toThrow()
+    }
+  })
+
+  it('round-trips serialized ScreenSchema JSON cleanly through parseScreenSchema', () => {
+    const schema = createDefaultScreenSchema({ theme: 'ops-graphite', layoutMode: 'canvas' })
+    const json = serializeScreenSchema(schema, true)
+    const parsed = parseScreenSchema(json)
+    expect(parsed.valid).toBe(true)
+    expect(parsed.schema?.id).toBe(schema.id)
+    expect(parsed.schema?.theme).toBe('ops-graphite')
+    expect(parsed.schema?.nodes.length).toBe(schema.nodes.length)
+  })
+})
+
+describe('@vebk/screen-designer composable & studio component', () => {
+  it('supports undo/redo, layers, templates, alignment, and node CRUD in useScreenDesigner', () => {
+    const onChange = vi.fn()
+    const d = useScreenDesigner({ onChange })
+    expect(d.canUndo.value).toBe(false)
+    expect(d.templates.value.length).toBe(DESIGNER_PRESET_TEMPLATES.length)
+
+    const added = d.addWidget('number-flip', { title: '实时交易额' })
+    expect(added).not.toBeNull()
+    expect(d.canUndo.value).toBe(true)
+    expect(d.selectedNodeId.value).toBe(added!.id)
+
+    const copy = d.duplicateNode(added!.id)
+    expect(copy).not.toBeNull()
+    expect(d.schema.value.nodes.some((n) => n.id === copy!.id)).toBe(true)
+
+    expect(d.reorderLayer(copy!.id, 'bottom')).toBe(true)
+    expect(d.schema.value.nodes[0].id).toBe(copy!.id)
+    expect(d.reorderLayer(copy!.id, 'top')).toBe(true)
+    expect(d.schema.value.nodes[d.schema.value.nodes.length - 1].id).toBe(copy!.id)
+
+    d.updateScreenMeta({ layoutMode: 'canvas', theme: 'executive-light' })
+    expect(d.schema.value.layoutMode).toBe('canvas')
+    expect(d.alignNode(copy!.id, 'center-x')).toBe(true)
+    expect(d.updateNodeGrid(copy!.id, { colSpan: 12, rowSpan: 2 })).toBe(true)
+    expect(d.updateNodeProps(copy!.id, { value: 77777 })).toBe(true)
+    expect(d.selectedNode.value?.props?.value).toBe(77777)
+
+    expect(d.undo()).toBe(true)
+    expect(d.canRedo.value).toBe(true)
+    expect(d.redo()).toBe(true)
+
+    expect(d.applyTemplate('ioc-canvas')).toBe(true)
+    expect(d.schema.value.id).toBe('vebk-ioc-canvas')
+    expect(d.applyTemplate('missing')).toBe(false)
+
+    expect(d.removeNode(d.schema.value.nodes[0].id)).toBe(true)
+    d.setZoom(0.8)
+    expect(d.zoom.value).toBe(0.8)
+    d.togglePreview(true)
+    expect(d.previewMode.value).toBe(true)
+
+    d.paletteQuery.value = 'video'
+    expect(d.filteredWidgets.value.some((w) => w.type === 'video-wall')).toBe(true)
+    expect(onChange).toHaveBeenCalled()
+  })
+
+  it('EXIT CRITERION: reflects host registerScreenWidget() in palette reactively and round-trips exported JSON to ScreenRenderer with zero edits', async () => {
+    const CustomBeacon = defineComponent({
+      name: 'CustomQuantumBeacon',
+      props: {
+        title: { type: String, default: '量子节点' },
+        beaconCode: { type: String, default: 'QB-01' },
+      },
+      setup(props) {
+        return () =>
+          h('div', { class: 'custom-quantum-beacon', 'data-beacon-code': props.beaconCode }, [
+            h('strong', props.title),
+            h('span', ` [${props.beaconCode}]`),
+          ])
+      },
+    })
+
+    const customType = 'custom-quantum-beacon'
+    try {
+      const designerWrapper = mount(ScreenDesigner, {
+        props: {
+          height: 680,
+          modelValue: createDefaultScreenSchema({
+            id: 'roundtrip-screen',
+            title: '端到端协议验证大屏',
+          }),
+        },
+      })
+
+      // 1. Before registration, custom widget is absent from palette
+      expect(designerWrapper.find(`[data-palette-widget="${customType}"]`).exists()).toBe(false)
+
+      // 2. Host dynamically registers custom widget -> appears in palette immediately without remount
+      registerScreenWidget(customType, CustomBeacon, {
+        label: '自定义量子信标',
+        category: 'custom',
+        defaultSize: { colSpan: 8, rowSpan: 2 },
+        defaultProps: { beaconCode: 'QB-99' },
+      })
+      await nextTick()
+
+      const paletteBtn = designerWrapper.find(`[data-palette-widget="${customType}"]`)
+      expect(paletteBtn.exists()).toBe(true)
+      expect(paletteBtn.text()).toContain('自定义量子信标')
+
+      // 3. Click palette card to add custom widget & switch theme to executive-light
+      await paletteBtn.trigger('click')
+      await designerWrapper.find('[data-designer-theme="executive-light"]').trigger('click')
+      await nextTick()
+
+      expect(designerWrapper.find('[data-beacon-code="QB-99"]').exists()).toBe(true)
+
+      // 4. Export Schema JSON from designer -> pass directly to ScreenRenderer with ZERO edits
+      const vm = designerWrapper.vm as unknown as {
+        exportJson: (pretty?: boolean) => string
+      }
+      const exportedJson = vm.exportJson(true)
+      const parsedSchema = JSON.parse(exportedJson) as ScreenSchema
+
+      expect(parsedSchema.id).toBe('roundtrip-screen')
+      expect(parsedSchema.theme).toBe('executive-light')
+      expect(parsedSchema.nodes.some((n) => n.type === customType)).toBe(true)
+
+      const rendererWrapper = mount(ScreenRenderer, {
+        props: {
+          schema: parsedSchema,
+          height: 680,
+        },
+      })
+      await nextTick()
+
+      expect(rendererWrapper.text()).toContain('端到端协议验证大屏')
+      expect(rendererWrapper.find(`[data-widget-type="${customType}"]`).exists()).toBe(true)
+      expect(rendererWrapper.find('[data-beacon-code="QB-99"]').exists()).toBe(true)
+      expect(rendererWrapper.findAll('[data-widget-id]').length).toBe(parsedSchema.nodes.length)
+
+      // 5. Switch to Canvas mode, export again, and verify zero-edit Canvas render in ScreenRenderer
+      await designerWrapper.find('[data-designer-action="mode-canvas"]').trigger('click')
+      await nextTick()
+      const canvasJson = vm.exportJson(true)
+      const parsedCanvasSchema = JSON.parse(canvasJson) as ScreenSchema
+      expect(parsedCanvasSchema.layoutMode).toBe('canvas')
+
+      const canvasRenderer = mount(ScreenRenderer, {
+        props: { schema: parsedCanvasSchema, height: 680 },
+      })
+      await nextTick()
+      expect(canvasRenderer.find('.vebk-screen-renderer__canvas').exists()).toBe(true)
+      expect(canvasRenderer.find(`[data-widget-type="${customType}"]`).exists()).toBe(true)
+
+      rendererWrapper.unmount()
+      canvasRenderer.unmount()
+      designerWrapper.unmount()
+    } finally {
+      unregisterScreenWidget(customType)
+    }
+  })
+
+  it('handles live preview toggle, JSON import/export modal, props editor, layers, canvas drag/resize, and keyboard shortcuts', async () => {
+    const wrapper = mount(ScreenDesigner, {
+      props: { height: 700 },
+    })
+
+    // Switch to Layers tab and verify layer items
+    await wrapper.find('[data-designer-tab="layers"]').trigger('click')
+    const initialCount = wrapper.findAll('[data-layer-id]').length
+    expect(initialCount).toBeGreaterThan(0)
+
+    // Edit node title & Props JSON (invalid first, then valid)
+    const titleInput = wrapper.find('[data-inspector-node-title]')
+    await titleInput.setValue('核心营收主卡片')
+    expect(wrapper.text()).toContain('核心营收主卡片')
+
+    const propsTextarea = wrapper.find('[data-inspector-props-json]')
+    await propsTextarea.setValue('{broken')
+    await wrapper.find('[data-inspector-apply-props]').trigger('click')
+    expect(wrapper.find('.vebk-screen-designer__error').exists()).toBe(true)
+
+    await propsTextarea.setValue('{"title":"核心营收主卡片","value":9999,"unit":"万元"}')
+    await wrapper.find('[data-inspector-apply-props]').trigger('click')
+    expect(wrapper.find('.vebk-screen-designer__error').exists()).toBe(false)
+
+    // Switch to Screen settings tab and edit screen title
+    await wrapper.find('[data-inspector-tab="screen"]').trigger('click')
+    await wrapper.find('[data-inspector-screen-title]').setValue('集团经营驾驶舱 V3')
+    expect(wrapper.text()).toContain('集团经营驾驶舱 V3')
+
+    // Open Schema JSON modal -> test invalid JSON import -> then valid JSON import
+    await wrapper.find('[data-designer-action="open-json"]').trigger('click')
+    const jsonTextarea = wrapper.find('[data-designer-json-textarea]')
+    await jsonTextarea.setValue('{"id":"","nodes":[]}')
+    await wrapper.find('[data-designer-action="import-json"]').trigger('click')
+    expect(wrapper.find('[data-designer-json-feedback]').classes()).toContain('is-error')
+
+    const validSchemaJson = JSON.stringify({
+      id: 'imported-studio',
+      title: '导入恢复大屏',
+      layoutMode: 'canvas',
+      theme: 'ops-graphite',
+      nodes: [
+        {
+          id: 'imp-kpi',
+          type: 'metric-card',
+          title: '导入 KPI',
+          rect: { x: 48, y: 48, w: 420, h: 160, zIndex: 1 },
+          props: { title: '导入 KPI', value: 520, unit: '台' },
+        },
+      ],
+    })
+    await jsonTextarea.setValue(validSchemaJson)
+    await wrapper.find('[data-designer-action="import-json"]').trigger('click')
+    expect(wrapper.find('[data-designer-json-feedback]').classes()).toContain('is-ok')
+    await wrapper.find('.vebk-screen-designer__modal-mask').trigger('click')
+
+    // Verify canvas drag & resize pointer handlers + keyboard ArrowRight & Undo
+    const canvasNode = wrapper.find('[data-designer-node-id="imp-kpi"]')
+    expect(canvasNode.exists()).toBe(true)
+    await canvasNode.trigger('pointerdown', { button: 0, clientX: 100, clientY: 100 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 140, clientY: 130 }))
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    await nextTick()
+
+    const seHandle = wrapper.find('[data-resize-handle="se"]')
+    expect(seHandle.exists()).toBe(true)
+    await seHandle.trigger('pointerdown', { button: 0, clientX: 300, clientY: 200 })
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 340, clientY: 240 }))
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    await nextTick()
+
+    await wrapper.trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.trigger('keydown', { key: 'z', ctrlKey: true })
+    await wrapper.trigger('keydown', { key: 'y', ctrlKey: true })
+
+    // Toggle Live Preview mode -> ScreenRenderer renders directly inside stage
+    await wrapper.find('[data-designer-action="toggle-preview"]').trigger('click')
+    expect(wrapper.find('[data-designer-preview-stage]').exists()).toBe(true)
+    expect(wrapper.find('.vebk-screen-renderer').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('installs cleanly as a Vue plugin and renders safely under Node SSR', async () => {
+    const app = createApp(defineComponent({ template: '<div />' }))
+    app.use(VebkScreenDesigner)
+    expect(app.component('ScreenDesigner')).toBeTruthy()
+
+    const ssrApp = createSSRApp({
+      render: () => h(ScreenDesigner, { height: '640px' }),
+    })
+    const html = await renderToString(ssrApp)
+    expect(html).toContain('vebk-screen-designer')
+    expect(html).toContain('ScreenDesigner')
+  })
+})

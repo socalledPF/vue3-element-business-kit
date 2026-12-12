@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineComponent, h, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import { ElButton, ElMessage, ElRadioButton, ElRadioGroup, ElSwitch, ElTag } from 'element-plus'
 import type {
@@ -23,12 +23,59 @@ import {
   ScreenRenderer,
   ScreenScrollBoard,
   ScreenVideoWall,
+  registerScreenWidget,
 } from '@vebk/screen'
 import { createOfflineGeoAdapter } from '@vebk/screen-geo'
 import type { GeoStageData } from '@vebk/screen-geo'
 import { createAutoVideoAdapter } from '@vebk/screen-video'
+import { ScreenDesigner, createDefaultScreenSchema } from '@vebk/screen-designer'
 
-const activeScenario = ref<'bi' | 'ops' | 'ioc'>('bi')
+const activeScenario = ref<'bi' | 'ops' | 'ioc' | 'designer'>('bi')
+const designerSchema = ref<ScreenSchema>(createDefaultScreenSchema())
+const customWidgetRegistered = ref(false)
+
+const HostClusterBeacon = defineComponent({
+  name: 'HostClusterBeacon',
+  props: {
+    title: { type: String, default: '宿主自定义健康灯' },
+    cluster: { type: String, default: 'CN-EAST-01' },
+  },
+  setup(props) {
+    return () =>
+      h(
+        'div',
+        {
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '6px',
+            height: '100%',
+            padding: '14px',
+            borderRadius: '8px',
+            border: '1px solid var(--vebk-screen-border)',
+            background: 'var(--vebk-screen-surface)',
+          },
+          'data-host-beacon': props.cluster,
+        },
+        [
+          h('strong', { style: { fontSize: '14px', color: 'var(--vebk-screen-accent)' } }, props.title),
+          h('span', { style: { fontSize: '12px', color: 'var(--vebk-screen-text-muted)' } }, `集群标识：${props.cluster} | 状态：健康`),
+        ],
+      )
+  },
+})
+
+function registerDemoCustomWidget() {
+  registerScreenWidget('host-cluster-beacon', HostClusterBeacon, {
+    label: '宿主自定义健康灯',
+    category: 'custom',
+    defaultSize: { colSpan: 8, rowSpan: 1 },
+    defaultProps: { title: '宿主自定义健康灯', cluster: 'CN-EAST-01' },
+  })
+  customWidgetRegistered.value = true
+  ElMessage.success('已通过 registerScreenWidget() 注册自定义物料，已实时出现在左侧物料库')
+}
 const screenTheme = ref<ScreenThemeKey>('cyber-dark')
 const headerVariant = ref<ScreenHeaderVariant>('tech')
 const scaleMode = ref<ScreenScaleMode>('responsive')
@@ -561,7 +608,20 @@ const iocDevicePieOption = {
           <ElRadioButton value="bi">BI 指挥舱 (Schema JSON)</ElRadioButton>
           <ElRadioButton value="ops">7×24 运维监控 (Pro-Code)</ElRadioButton>
           <ElRadioButton value="ioc">IOC 智慧园区 (地图+视频)</ElRadioButton>
+          <ElRadioButton value="designer">低代码编排器 (Studio)</ElRadioButton>
         </ElRadioGroup>
+      </div>
+
+      <div v-if="activeScenario === 'designer'" class="pg-screen-bar-group">
+        <ElButton
+          size="small"
+          type="warning"
+          plain
+          data-pg-register-custom-widget
+          @click="registerDemoCustomWidget"
+        >
+          {{ customWidgetRegistered ? '已注册宿主组件 (可重复触发)' : '动态注册宿主自定义物料' }}
+        </ElButton>
       </div>
 
       <div class="pg-screen-bar-group">
@@ -601,16 +661,24 @@ const iocDevicePieOption = {
         <ElSwitch :model-value="simulateOffline" size="small" @update:model-value="handleToggleOffline" />
       </div>
 
-      <div class="pg-screen-bar-group pg-screen-bar-right">
+      <div v-if="activeScenario !== 'designer'" class="pg-screen-bar-group pg-screen-bar-right">
         <ElButton type="primary" size="small" @click="enterCurrentFullscreen">
           全屏满屏放映
         </ElButton>
       </div>
     </div>
 
+    <!-- Scenario 4: @vebk/screen-designer Visual Low-Code Studio -->
+    <ScreenDesigner
+      v-if="activeScenario === 'designer'"
+      v-model="designerSchema"
+      :echarts="echarts"
+      height="calc(100vh - 185px)"
+    />
+
     <!-- Scenario 1: Full 3-Row Schema JSON Driven BI Cockpit -->
     <ScreenRenderer
-      v-if="activeScenario === 'bi'"
+      v-else-if="activeScenario === 'bi'"
       ref="biRendererRef"
       :schema="biSchema"
       :data-sources="biDataSources"

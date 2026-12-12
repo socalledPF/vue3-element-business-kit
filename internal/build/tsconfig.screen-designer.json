@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/screen-designer/src",
+    "outDir": "../../packages/screen-designer/es",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "@vebk/charts": ["packages/charts/es/index.d.ts"],
+      "@vebk/screen": ["packages/screen/es/index.d.ts"],
+      "@vebk/screen-designer": ["packages/screen-designer/src/index.ts"]
+    }
+  },
+  "include": [
+    "../../packages/screen-designer/src/**/*.ts",
+    "../../packages/screen-designer/src/**/*.vue"
+  ],
+  "exclude": [
+    "../../packages/screen-designer/src/__tests__/**"
+  ]
+}

@@ -78,3 +78,13 @@ const dataSources: Record<string, UseScreenDataOptions<QpsSeriesPayload>> = {
   <ScreenRenderer :schema="schema" :data-sources="dataSources" :echarts="echarts" />
 </template>
 ```
+
+### Visual Low-Code Screen Designer (`@vebk/screen-designer`)
+- Install `@vebk/screen-designer` alongside `@vebk/screen` when building visual big-screen studios or JSON schema editors (zero impact on `@vebk/screen` runtime bundle size).
+- Host custom components registered via `registerScreenWidget()` from `@vebk/screen` automatically appear in `<ScreenDesigner>`'s material palette in real time.
+- Exported `ScreenSchema` JSON (via `serializeScreenSchema` or `designerRef.exportJson()`) passes directly to `<ScreenRenderer :schema="parsed" />` with zero edits.
+
+```ts
+import { ScreenDesigner, createDefaultScreenSchema, parseScreenSchema } from '@vebk/screen-designer'
+import '@vebk/screen-designer/dist/index.css'
+```

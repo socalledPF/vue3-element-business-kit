@@ -71,6 +71,11 @@ jobs:
           test -f packages/screen-video/es/index.mjs
           test -f packages/screen-video/lib/index.cjs
           test -f packages/screen-video/es/index.d.ts
+          test -f packages/screen-designer/es/index.mjs
+          test -f packages/screen-designer/lib/index.cjs
+          test -f packages/screen-designer/dist/index.css
+          test -f packages/screen-designer/es/index.d.ts
+          test -f packages/screen-designer/global.d.ts
           test -f packages/create-vebk/dist/cli.mjs
           test -f packages/create-vebk/dist/index.mjs
           test -f packages/create-vebk/dist/index.d.ts
@@ -81,7 +86,7 @@ jobs:
           test -f packages/mcp/data/llms.txt
           node -e "
             const fs = require('node:fs');
-            for (const p of ['packages/ui/package.json', 'packages/charts/package.json', 'packages/screen/package.json', 'packages/screen-geo/package.json', 'packages/screen-video/package.json', 'packages/create-vebk/package.json', 'packages/mcp/package.json']) {
+            for (const p of ['packages/ui/package.json', 'packages/charts/package.json', 'packages/screen/package.json', 'packages/screen-geo/package.json', 'packages/screen-video/package.json', 'packages/screen-designer/package.json', 'packages/create-vebk/package.json', 'packages/mcp/package.json']) {
               const pkg = JSON.parse(fs.readFileSync(p, 'utf8'));
               const deps = Object.keys(pkg.dependencies || {});
               const bad = deps.filter((d) => /^@vebk\/(components|hooks|locale|resolver|theme|utils)$/.test(d));

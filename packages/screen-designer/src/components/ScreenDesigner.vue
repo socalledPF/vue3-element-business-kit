@@ -1,0 +1,1632 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  ScreenHeader,
+  ScreenPanel,
+  ScreenRenderer,
+  VEBK_SCREEN_THEMES,
+  getScreenWidget,
+} from '@vebk/screen'
+import { computeResizedRect, computeSnapAlignment } from '../geometry'
+import { cloneScreenSchema, serializeScreenSchema } from '../schema-protocol'
+import type {
+  DesignerAlignAction,
+  DesignerLayoutMode,
+  DesignerRect,
+  DesignerResizeHandle,
+  SchemaValidationResult,
+  ScreenDesignerExpose,
+  ScreenDesignerProps,
+  ScreenHeaderVariant,
+  ScreenNodeSchema,
+  ScreenScaleMode,
+  ScreenSchema,
+  ScreenThemeKey,
+} from '../types'
+import { useScreenDesigner } from '../use-screen-designer'
+
+defineOptions({
+  name: 'ScreenDesigner',
+})
+
+const props = withDefaults(defineProps<ScreenDesignerProps>(), {
+  height: '720px',
+  gridSnap: 16,
+  maxHistory: 50,
+  demoMode: true,
+  readonly: false,
+})
+
+const emit = defineEmits<{
+  (e: 'update:modelValue', schema: ScreenSchema): void
+  (e: 'change', schema: ScreenSchema): void
+  (e: 'select', nodeId: string | null): void
+  (e: 'export', json: string): void
+  (e: 'import', schema: ScreenSchema): void
+}>()
+
+let syncingFromProp = false
+
+const designer = useScreenDesigner({
+  initialSchema: props.modelValue,
+  gridSnap: props.gridSnap,
+  maxHistory: props.maxHistory,
+  templates: props.templates,
+  onChange: (next) => {
+    if (syncingFromProp) return
+    emit('update:modelValue', next)
+    emit('change', next)
+  },
+})
+
+const {
+  schema,
+  selectedNodeId,
+  selectedNode,
+  widgets,
+  groupedWidgets,
+  paletteQuery,
+  templates,
+  gridSnap,
+  snapEnabled,
+  showGridLines,
+  zoom,
+  previewMode,
+  activeGuides,
+  canUndo,
+  canRedo,
+  selectNode,
+  addWidget,
+  updateNode,
+  updateNodeProps,
+  updateNodeGrid,
+  updateNodeRect,
+  commitCurrentSnapshot,
+  removeNode,
+  duplicateNode,
+  moveNodeIndex,
+  reorderLayer,
+  alignNode,
+  updateScreenMeta,
+  replaceSchema,
+  applyTemplate,
+  undo,
+  redo,
+  exportJson,
+  importJson,
+  setZoom,
+  togglePreview,
+  setActiveGuides,
+  clearActiveGuides,
+} = designer
+
+watch(
+  () => props.modelValue,
+  (next) => {
+    if (!next) return
+    const nextStr = serializeScreenSchema(next, false)
+    const currStr = serializeScreenSchema(schema.value, false)
+    if (nextStr !== currStr) {
+      syncingFromProp = true
+      replaceSchema(next, false)
+      syncingFromProp = false
+    }
+  },
+  { deep: true },
+)
+
+watch(selectedNodeId, (id) => {
+  emit('select', id)
+})
+
+const leftTab = ref<'palette' | 'layers'>('palette')
+const inspectorTab = ref<'node' | 'screen'>('node')
+const jsonModalOpen = ref(false)
+const jsonDraft = ref('')
+const jsonFeedback = ref<{ type: 'ok' | 'error' | 'warn'; messages: string[] } | null>(null)
+const propsJsonDraft = ref('{}')
+const propsJsonError = ref('')
+const dragGridNodeIndex = ref<number | null>(null)
+const stageViewportRef = ref<HTMLElement>()
+const canvasBoardRef = ref<HTMLElement>()
+const stageViewportSize = ref({ width: 960, height: 600 })
+
+watch(
+  selectedNode,
+  (node) => {
+    if (node) {
+      propsJsonDraft.value = JSON.stringify(node.props ?? {}, null, 2)
+      propsJsonError.value = ''
+    } else {
+      propsJsonDraft.value = '{}'
+      propsJsonError.value = ''
+    }
+  },
+  { immediate: true, deep: true },
+)
+
+const rootStyle = computed(() => ({
+  height: typeof props.height === 'number' ? `${props.height}px` : props.height,
+}))
+
+const themeEntries = computed(() => Object.values(VEBK_SCREEN_THEMES))
+
+const activeThemeConfig = computed(
+  () => VEBK_SCREEN_THEMES[schema.value.theme ?? 'cyber-dark'] ?? VEBK_SCREEN_THEMES['cyber-dark'],
+)
+
+const canvasThemeStyle = computed<Record<string, string>>(() => ({
+  ...activeThemeConfig.value.tokens,
+  backgroundColor: activeThemeConfig.value.tokens['--vebk-screen-bg'],
+  backgroundImage: activeThemeConfig.value.tokens['--vebk-screen-bg-radial'],
+  color: activeThemeConfig.value.tokens['--vebk-screen-text'],
+}))
+
+const layoutMode = computed<DesignerLayoutMode>(() => schema.value.layoutMode ?? 'grid')
+const designWidth = computed(() => schema.value.designWidth ?? 1920)
+const designHeight = computed(() => schema.value.designHeight ?? 1080)
+
+const canvasFitScale = computed(() => {
+  const vw = Math.max(320, stageViewportSize.value.width - 36)
+  const vh = Math.max(240, stageViewportSize.value.height - 36)
+  const fit = Math.min(vw / designWidth.value, vh / designHeight.value, 1)
+  return Number(Math.max(0.25, fit * zoom.value).toFixed(3))
+})
+
+const canvasWrapperStyle = computed(() => ({
+  width: `${Math.round(designWidth.value * canvasFitScale.value)}px`,
+  height: `${Math.round(designHeight.value * canvasFitScale.value)}px`,
+}))
+
+const canvasBoardStyle = computed<Record<string, string>>(() => ({
+  ...canvasThemeStyle.value,
+  width: `${designWidth.value}px`,
+  height: `${designHeight.value}px`,
+  transform: `scale(${canvasFitScale.value})`,
+  transformOrigin: 'top left',
+  ...(showGridLines.value
+    ? {
+        backgroundSize: `100% 100%, ${gridSnap.value}px ${gridSnap.value}px, ${gridSnap.value}px ${gridSnap.value}px`,
+      }
+    : {}),
+}))
+
+const gridBoardStyle = computed<Record<string, string>>(() => ({
+  gridTemplateColumns: `repeat(${schema.value.gridColumns ?? 24}, minmax(0, 1fr))`,
+  gap: `${schema.value.gridGap ?? 14}px`,
+}))
+
+function shouldWrapPanel(node: ScreenNodeSchema): boolean {
+  if (node.panel !== undefined) return node.panel
+  return node.type === 'scroll-board' || node.type === 'rank-bar' || node.type === 'video-wall'
+}
+
+function componentAcceptsProp(comp: unknown, propName: string): boolean {
+  const def = comp as { props?: Record<string, unknown> | string[] } | undefined
+  if (!def?.props) return false
+  if (Array.isArray(def.props)) return def.props.includes(propName)
+  return Object.prototype.hasOwnProperty.call(def.props, propName)
+}
+
+function resolveNodePreviewProps(node: ScreenNodeSchema): Record<string, any> {
+  const def = getScreenWidget(node.type)
+  const comp = def?.component
+  const merged: Record<string, any> = {
+    ...(def?.meta.defaultProps ?? {}),
+    ...(node.props ?? {}),
+  }
+  if (node.title && merged.title === undefined && componentAcceptsProp(comp, 'title')) {
+    merged.title = node.title
+  }
+  if (
+    node.dataSourceKey &&
+    props.dataSources?.[node.dataSourceKey] &&
+    !merged.dataSource &&
+    (node.type === 'chart-card' || componentAcceptsProp(comp, 'dataSource'))
+  ) {
+    merged.dataSource = props.dataSources[node.dataSourceKey]
+  }
+  if (
+    props.echarts &&
+    !merged.echarts &&
+    (node.type === 'chart-card' || componentAcceptsProp(comp, 'echarts'))
+  ) {
+    merged.echarts = props.echarts
+  }
+  if (!merged.sourceId && componentAcceptsProp(comp, 'sourceId')) {
+    merged.sourceId = node.id
+  }
+  return merged
+}
+
+function getGridItemStyle(node: ScreenNodeSchema): Record<string, string> {
+  const def = getScreenWidget(node.type)
+  const colSpan = Math.min(
+    schema.value.gridColumns ?? 24,
+    Math.max(1, node.grid?.colSpan ?? def?.meta.defaultSize.colSpan ?? 8),
+  )
+  const rowSpan = Math.max(1, node.grid?.rowSpan ?? def?.meta.defaultSize.rowSpan ?? 1)
+  return {
+    gridColumn: `span ${colSpan}`,
+    gridRow: `span ${rowSpan}`,
+    minHeight: `${Math.max(132, rowSpan * 150)}px`,
+  }
+}
+
+function getCanvasItemStyle(node: ScreenNodeSchema): Record<string, string> {
+  const rect = node.rect ?? { x: 24, y: 24, w: 420, h: 240, zIndex: 1 }
+  return {
+    left: `${rect.x}px`,
+    top: `${rect.y}px`,
+    width: `${rect.w}px`,
+    height: `${rect.h}px`,
+    zIndex: String(rect.zIndex ?? 1),
+  }
+}
+
+// ---------- Palette Drag & Drop ----------
+function handlePaletteDragStart(event: DragEvent, type: string) {
+  if (props.readonly || !event.dataTransfer) return
+  event.dataTransfer.effectAllowed = 'copy'
+  event.dataTransfer.setData('application/x-vebk-widget', type)
+  event.dataTransfer.setData('text/plain', `vebk-widget:${type}`)
+}
+
+function handleStageDrop(event: DragEvent) {
+  if (props.readonly || !event.dataTransfer) return
+  const rawType =
+    event.dataTransfer.getData('application/x-vebk-widget') ||
+    event.dataTransfer.getData('text/plain').replace(/^vebk-widget:/, '')
+  if (!rawType || !getScreenWidget(rawType)) return
+
+  if (layoutMode.value === 'canvas' && canvasBoardRef.value) {
+    const boardRect = canvasBoardRef.value.getBoundingClientRect()
+    const scale = canvasFitScale.value || 1
+    const dropX = Math.max(0, Math.round((event.clientX - boardRect.left) / scale) - 160)
+    const dropY = Math.max(0, Math.round((event.clientY - boardRect.top) / scale) - 80)
+    addWidget(rawType, { x: dropX, y: dropY })
+  } else {
+    addWidget(rawType)
+  }
+  inspectorTab.value = 'node'
+}
+
+// ---------- Grid Reorder Drag ----------
+function handleGridNodeDragStart(index: number, event: DragEvent) {
+  if (props.readonly || layoutMode.value !== 'grid') return
+  dragGridNodeIndex.value = index
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('application/x-vebk-grid-index', String(index))
+  }
+}
+
+function handleGridNodeDrop(targetIndex: number) {
+  if (props.readonly || dragGridNodeIndex.value === null) return
+  if (dragGridNodeIndex.value !== targetIndex) {
+    moveNodeIndex(dragGridNodeIndex.value, targetIndex)
+  }
+  dragGridNodeIndex.value = null
+}
+
+// ---------- Canvas Pointer Drag & Resize ----------
+let activePointerCleanup: (() => void) | null = null
+
+function clearPointerListeners() {
+  if (activePointerCleanup) {
+    activePointerCleanup()
+    activePointerCleanup = null
+  }
+}
+
+function startCanvasDrag(event: PointerEvent, node: ScreenNodeSchema) {
+  if (props.readonly || layoutMode.value !== 'canvas' || event.button !== 0) return
+  selectNode(node.id)
+  inspectorTab.value = 'node'
+
+  const startRect: DesignerRect = node.rect ?? { x: 24, y: 24, w: 420, h: 240, zIndex: 1 }
+  const startClientX = event.clientX
+  const startClientY = event.clientY
+  const scale = canvasFitScale.value || 1
+  const siblingRects: DesignerRect[] = schema.value.nodes
+    .filter((n) => n.id !== node.id && n.rect)
+    .map((n) => n.rect!)
+  let moved = false
+
+  const onMove = (ev: PointerEvent) => {
+    const dx = (ev.clientX - startClientX) / scale
+    const dy = (ev.clientY - startClientY) / scale
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      moved = true
+    }
+    const aligned = computeSnapAlignment(
+      { ...startRect, x: startRect.x + dx, y: startRect.y + dy },
+      siblingRects,
+      {
+        canvasWidth: designWidth.value,
+        canvasHeight: designHeight.value,
+        snapStep: gridSnap.value,
+        snapEnabled: snapEnabled.value,
+      },
+    )
+    setActiveGuides(aligned.guides)
+    updateNodeRect(node.id, { x: aligned.x, y: aligned.y }, false)
+  }
+
+  const onUp = () => {
+    clearPointerListeners()
+    clearActiveGuides()
+    if (moved) {
+      commitCurrentSnapshot()
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    activePointerCleanup = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }
+}
+
+function startCanvasResize(
+  event: PointerEvent,
+  node: ScreenNodeSchema,
+  handle: DesignerResizeHandle,
+) {
+  if (props.readonly || layoutMode.value !== 'canvas' || event.button !== 0) return
+  event.stopPropagation()
+  selectNode(node.id)
+
+  const startRect: DesignerRect = node.rect ?? { x: 24, y: 24, w: 420, h: 240, zIndex: 1 }
+  const startClientX = event.clientX
+  const startClientY = event.clientY
+  const scale = canvasFitScale.value || 1
+  let resized = false
+
+  const onMove = (ev: PointerEvent) => {
+    const dx = (ev.clientX - startClientX) / scale
+    const dy = (ev.clientY - startClientY) / scale
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      resized = true
+    }
+    const nextRect = computeResizedRect(startRect, handle, dx, dy, {
+      canvasWidth: designWidth.value,
+      canvasHeight: designHeight.value,
+      snapStep: gridSnap.value,
+      snapEnabled: snapEnabled.value,
+    })
+    updateNodeRect(node.id, nextRect, false)
+  }
+
+  const onUp = () => {
+    clearPointerListeners()
+    if (resized) {
+      commitCurrentSnapshot()
+    }
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    activePointerCleanup = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+    }
+  }
+}
+
+// ---------- Keyboard Shortcuts ----------
+function handleKeydown(event: KeyboardEvent) {
+  if (props.readonly || previewMode.value || jsonModalOpen.value) return
+  const target = event.target as HTMLElement | null
+  if (
+    target &&
+    (target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT' ||
+      target.isContentEditable)
+  ) {
+    return
+  }
+
+  const isMod = event.ctrlKey || event.metaKey
+  if (isMod && event.key.toLowerCase() === 'z') {
+    event.preventDefault()
+    if (event.shiftKey) {
+      redo()
+    } else {
+      undo()
+    }
+    return
+  }
+  if (isMod && event.key.toLowerCase() === 'y') {
+    event.preventDefault()
+    redo()
+    return
+  }
+
+  const node = selectedNode.value
+  if (!node) return
+
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault()
+    removeNode(node.id)
+    return
+  }
+
+  if (layoutMode.value === 'canvas' && node.rect) {
+    const step = event.shiftKey ? 1 : gridSnap.value
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      updateNodeRect(node.id, { x: node.rect.x - step })
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      updateNodeRect(node.id, { x: node.rect.x + step })
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      updateNodeRect(node.id, { y: node.rect.y - step })
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      updateNodeRect(node.id, { y: node.rect.y + step })
+    }
+  }
+}
+
+// ---------- Inspector Helpers ----------
+function handleNodeSelect(id: string) {
+  selectNode(id)
+  inspectorTab.value = 'node'
+}
+
+function handleTemplateChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  if (value) {
+    applyTemplate(value)
+  }
+}
+
+function handleNodePanelSelect(event: Event) {
+  const node = selectedNode.value
+  if (!node) return
+  const val = (event.target as HTMLSelectElement).value
+  const panel = val === 'auto' ? undefined : val === 'true'
+  updateNode(node.id, { panel })
+}
+
+function applyPropsJson() {
+  const node = selectedNode.value
+  if (!node) return
+  try {
+    const parsed = JSON.parse(propsJsonDraft.value)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      propsJsonError.value = 'Props 必须是 JSON 对象（例如 {"value": 100}）'
+      return
+    }
+    propsJsonError.value = ''
+    updateNodeProps(node.id, parsed, true)
+  } catch (error) {
+    propsJsonError.value = `JSON 解析失败：${error instanceof Error ? error.message : String(error)}`
+  }
+}
+
+// ---------- Schema JSON Import / Export Modal ----------
+function openJsonModal() {
+  jsonDraft.value = exportJson(true)
+  jsonFeedback.value = null
+  jsonModalOpen.value = true
+}
+
+function closeJsonModal() {
+  jsonModalOpen.value = false
+}
+
+async function copyExportedJson() {
+  const text = exportJson(true)
+  jsonDraft.value = text
+  emit('export', text)
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+    }
+    jsonFeedback.value = { type: 'ok', messages: ['已复制标准 ScreenSchema JSON 到剪贴板'] }
+  } catch {
+    jsonFeedback.value = { type: 'ok', messages: ['已生成最新 ScreenSchema JSON，可全选复制'] }
+  }
+}
+
+function downloadExportedJson() {
+  const text = exportJson(true)
+  emit('export', text)
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return
+  const blob = new Blob([text], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${schema.value.id || 'vebk-screen'}.schema.json`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  jsonFeedback.value = { type: 'ok', messages: [`已下载 ${link.download}`] }
+}
+
+function submitImportJson(): SchemaValidationResult {
+  const result = importJson(jsonDraft.value)
+  if (!result.valid) {
+    jsonFeedback.value = { type: 'error', messages: result.errors }
+    return result
+  }
+  if (result.schema) {
+    emit('import', result.schema)
+  }
+  jsonFeedback.value =
+    result.warnings.length > 0
+      ? { type: 'warn', messages: ['Schema 导入成功（含以下提示）：', ...result.warnings] }
+      : { type: 'ok', messages: ['Schema 校验通过并已成功载入画布'] }
+  return result
+}
+
+const ALIGN_ACTIONS: Array<{ key: DesignerAlignAction; label: string }> = [
+  { key: 'left', label: '左对齐' },
+  { key: 'center-x', label: '水平居中' },
+  { key: 'right', label: '右对齐' },
+  { key: 'top', label: '顶对齐' },
+  { key: 'center-y', label: '垂直居中' },
+  { key: 'bottom', label: '底对齐' },
+]
+
+// ---------- ResizeObserver ----------
+let stageResizeObserver: ResizeObserver | null = null
+
+function measureStage() {
+  const el = stageViewportRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (rect.width > 0 && rect.height > 0) {
+    stageViewportSize.value = { width: rect.width, height: rect.height }
+  }
+}
+
+onMounted(() => {
+  measureStage()
+  if (typeof ResizeObserver !== 'undefined' && stageViewportRef.value) {
+    stageResizeObserver = new ResizeObserver(() => measureStage())
+    stageResizeObserver.observe(stageViewportRef.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  clearPointerListeners()
+  stageResizeObserver?.disconnect()
+  stageResizeObserver = null
+})
+
+defineExpose<ScreenDesignerExpose>({
+  getSchema: () => cloneScreenSchema(schema.value),
+  exportJson,
+  importJson,
+  addWidget,
+  removeNode,
+  duplicateNode,
+  selectNode,
+  undo,
+  redo,
+  togglePreview,
+})
+</script>
+
+<template>
+  <div
+    class="vebk-screen-designer"
+    :class="{ 'is-preview': previewMode, 'is-readonly': props.readonly }"
+    :style="rootStyle"
+    tabindex="0"
+    @keydown="handleKeydown"
+  >
+    <!-- Top Studio Toolbar -->
+    <header class="vebk-screen-designer__toolbar">
+      <div class="vebk-screen-designer__toolbar-group">
+        <span class="vebk-screen-designer__brand">ScreenDesigner</span>
+        <div class="vebk-screen-designer__segmented" role="group" aria-label="布局模式">
+          <button
+            type="button"
+            class="vebk-screen-designer__seg-btn"
+            :class="{ 'is-active': layoutMode === 'grid' }"
+            :disabled="props.readonly"
+            data-designer-action="mode-grid"
+            @click="updateScreenMeta({ layoutMode: 'grid' })"
+          >
+            栅格 Grid
+          </button>
+          <button
+            type="button"
+            class="vebk-screen-designer__seg-btn"
+            :class="{ 'is-active': layoutMode === 'canvas' }"
+            :disabled="props.readonly"
+            data-designer-action="mode-canvas"
+            @click="updateScreenMeta({ layoutMode: 'canvas' })"
+          >
+            自由画布
+          </button>
+        </div>
+
+        <select
+          class="vebk-screen-designer__select"
+          aria-label="套用预置模板"
+          :disabled="props.readonly"
+          data-designer-action="template-select"
+          @change="handleTemplateChange"
+        >
+          <option value="">切换模板...</option>
+          <option v-for="tpl in templates" :key="tpl.id" :value="tpl.id">
+            {{ tpl.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="vebk-screen-designer__toolbar-group">
+        <div class="vebk-screen-designer__themes" role="group" aria-label="主题实时预览">
+          <button
+            v-for="t in themeEntries"
+            :key="t.key"
+            type="button"
+            class="vebk-screen-designer__theme-btn"
+            :class="{ 'is-active': (schema.theme ?? 'cyber-dark') === t.key }"
+            :data-designer-theme="t.key"
+            @click="updateScreenMeta({ theme: t.key as ScreenThemeKey })"
+          >
+            <span
+              class="vebk-screen-designer__theme-dot"
+              :style="{ backgroundColor: t.tokens['--vebk-screen-accent'] }"
+            />
+            {{ t.name }}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="vebk-screen-designer__btn"
+          :disabled="props.readonly || !canUndo"
+          data-designer-action="undo"
+          @click="undo()"
+        >
+          撤销
+        </button>
+        <button
+          type="button"
+          class="vebk-screen-designer__btn"
+          :disabled="props.readonly || !canRedo"
+          data-designer-action="redo"
+          @click="redo()"
+        >
+          重做
+        </button>
+
+        <template v-if="layoutMode === 'canvas'">
+          <button
+            type="button"
+            class="vebk-screen-designer__btn"
+            :class="{ 'is-active': snapEnabled }"
+            data-designer-action="toggle-snap"
+            @click="snapEnabled = !snapEnabled"
+          >
+            磁吸 {{ gridSnap }}px
+          </button>
+          <button
+            type="button"
+            class="vebk-screen-designer__btn"
+            @click="setZoom(zoom - 0.1)"
+          >
+            -
+          </button>
+          <span class="vebk-screen-designer__zoom-text">{{ Math.round(canvasFitScale * 100) }}%</span>
+          <button
+            type="button"
+            class="vebk-screen-designer__btn"
+            @click="setZoom(zoom + 0.1)"
+          >
+            +
+          </button>
+        </template>
+      </div>
+
+      <div class="vebk-screen-designer__toolbar-group">
+        <button
+          type="button"
+          class="vebk-screen-designer__btn"
+          data-designer-action="open-json"
+          @click="openJsonModal"
+        >
+          Schema JSON
+        </button>
+        <button
+          type="button"
+          class="vebk-screen-designer__btn vebk-screen-designer__btn--primary"
+          data-designer-action="toggle-preview"
+          @click="togglePreview()"
+        >
+          {{ previewMode ? '返回编排' : '实时预览' }}
+        </button>
+      </div>
+    </header>
+
+    <!-- Live ScreenRenderer Preview Mode -->
+    <section
+      v-if="previewMode"
+      class="vebk-screen-designer__preview-wrap"
+      data-designer-preview-stage
+    >
+      <div class="vebk-screen-designer__preview-banner">
+        <span>实时预览（由 @vebk/screen 的 ScreenRenderer 零改动直接渲染）</span>
+        <button
+          type="button"
+          class="vebk-screen-designer__btn vebk-screen-designer__btn--primary"
+          @click="togglePreview(false)"
+        >
+          退出预览
+        </button>
+      </div>
+      <div class="vebk-screen-designer__preview-body">
+        <ScreenRenderer
+          :schema="schema"
+          :data-sources="props.dataSources"
+          :echarts="props.echarts"
+          :demo-mode="props.demoMode"
+          height="100%"
+        />
+      </div>
+    </section>
+
+    <!-- 3-Pane Authoring Studio -->
+    <div v-else class="vebk-screen-designer__workspace">
+      <!-- Left Panel: Widget Palette & Layer Tree -->
+      <aside class="vebk-screen-designer__sidebar">
+        <div class="vebk-screen-designer__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="leftTab === 'palette'"
+            class="vebk-screen-designer__tab"
+            :class="{ 'is-active': leftTab === 'palette' }"
+            data-designer-tab="palette"
+            @click="leftTab = 'palette'"
+          >
+            物料库 ({{ widgets.length }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="leftTab === 'layers'"
+            class="vebk-screen-designer__tab"
+            :class="{ 'is-active': leftTab === 'layers' }"
+            data-designer-tab="layers"
+            @click="leftTab = 'layers'"
+          >
+            图层 ({{ schema.nodes.length }})
+          </button>
+        </div>
+
+        <!-- Palette -->
+        <div v-if="leftTab === 'palette'" class="vebk-screen-designer__panel-scroll">
+          <input
+            v-model="paletteQuery"
+            type="search"
+            class="vebk-screen-designer__input"
+            placeholder="搜索物料或宿主自定义组件..."
+            data-designer-search
+          />
+
+          <div
+            v-for="group in groupedWidgets"
+            :key="group.category"
+            class="vebk-screen-designer__palette-group"
+          >
+            <div class="vebk-screen-designer__group-title">{{ group.label }}</div>
+            <div class="vebk-screen-designer__palette-grid">
+              <button
+                v-for="item in group.items"
+                :key="item.type"
+                type="button"
+                class="vebk-screen-designer__palette-card"
+                :class="{ 'is-custom': item.category === 'custom' }"
+                :draggable="!props.readonly"
+                :disabled="props.readonly"
+                :data-palette-widget="item.type"
+                @dragstart="handlePaletteDragStart($event, item.type)"
+                @click="addWidget(item.type)"
+              >
+                <span class="vebk-screen-designer__palette-name">{{ item.label }}</span>
+                <span class="vebk-screen-designer__palette-meta">
+                  {{ item.type }} | {{ item.defaultSize.colSpan }}x{{ item.defaultSize.rowSpan }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="groupedWidgets.length === 0" class="vebk-screen-designer__empty">
+            未找到匹配的大屏物料组件
+          </div>
+        </div>
+
+        <!-- Layer Management -->
+        <div v-else class="vebk-screen-designer__panel-scroll">
+          <div
+            v-for="(node, idx) in schema.nodes"
+            :key="node.id"
+            class="vebk-screen-designer__layer-item"
+            :class="{ 'is-selected': selectedNodeId === node.id }"
+            :data-layer-id="node.id"
+            @click="handleNodeSelect(node.id)"
+          >
+            <div class="vebk-screen-designer__layer-info">
+              <span class="vebk-screen-designer__layer-title">
+                {{ node.title || node.id }}
+              </span>
+              <span class="vebk-screen-designer__layer-sub">
+                {{ node.type }} |
+                {{
+                  layoutMode === 'canvas'
+                    ? `Z${node.rect?.zIndex ?? idx + 1}`
+                    : `${node.grid?.colSpan ?? 8}列`
+                }}
+              </span>
+            </div>
+            <div class="vebk-screen-designer__layer-actions" @click.stop>
+              <button
+                type="button"
+                class="vebk-screen-designer__icon-btn"
+                title="上移一层"
+                :disabled="props.readonly || idx === 0"
+                @click="reorderLayer(node.id, 'down')"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="vebk-screen-designer__icon-btn"
+                title="下移一层"
+                :disabled="props.readonly || idx === schema.nodes.length - 1"
+                @click="reorderLayer(node.id, 'up')"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                class="vebk-screen-designer__icon-btn"
+                title="复制节点"
+                :disabled="props.readonly"
+                @click="duplicateNode(node.id)"
+              >
+                ⧉
+              </button>
+              <button
+                type="button"
+                class="vebk-screen-designer__icon-btn is-danger"
+                title="删除节点"
+                :disabled="props.readonly"
+                @click="removeNode(node.id)"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          <div v-if="schema.nodes.length === 0" class="vebk-screen-designer__empty">
+            画布暂无组件，请从左侧物料库点击或拖入添加
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Interactive Design Stage -->
+      <main
+        ref="stageViewportRef"
+        class="vebk-screen-designer__stage"
+        data-designer-stage
+        @dragover.prevent
+        @drop.prevent="handleStageDrop"
+        @click.self="selectNode(null)"
+      >
+        <!-- Grid Authoring Mode -->
+        <div
+          v-if="layoutMode === 'grid'"
+          class="vebk-screen-designer__grid-board"
+          :style="canvasThemeStyle"
+          @click.self="selectNode(null)"
+        >
+          <ScreenHeader
+            :title="schema.title"
+            :subtitle="schema.subtitle"
+            :variant="schema.headerVariant ?? 'tech'"
+            :show-fullscreen="false"
+            :show-demo-badge="false"
+          />
+
+          <div class="vebk-screen-designer__grid-body" :style="gridBoardStyle">
+            <div
+              v-for="(node, idx) in schema.nodes"
+              :key="node.id"
+              class="vebk-screen-designer__node"
+              :class="{ 'is-selected': selectedNodeId === node.id }"
+              :style="getGridItemStyle(node)"
+              :draggable="!props.readonly"
+              :data-designer-node-id="node.id"
+              :data-designer-node-type="node.type"
+              @click.stop="handleNodeSelect(node.id)"
+              @dragstart="handleGridNodeDragStart(idx, $event)"
+              @dragover.prevent
+              @drop.stop="handleGridNodeDrop(idx)"
+            >
+              <div class="vebk-screen-designer__node-bar">
+                <span class="vebk-screen-designer__node-tag">
+                  {{ node.title || node.type }} ({{ node.grid?.colSpan ?? 8 }}列)
+                </span>
+                <div v-if="!props.readonly" class="vebk-screen-designer__node-tools" @click.stop>
+                  <button
+                    type="button"
+                    class="vebk-screen-designer__mini-btn"
+                    title="缩窄 2 列"
+                    @click="updateNodeGrid(node.id, { colSpan: (node.grid?.colSpan ?? 8) - 2 })"
+                  >
+                    -列
+                  </button>
+                  <button
+                    type="button"
+                    class="vebk-screen-designer__mini-btn"
+                    title="加宽 2 列"
+                    @click="updateNodeGrid(node.id, { colSpan: (node.grid?.colSpan ?? 8) + 2 })"
+                  >
+                    +列
+                  </button>
+                  <button
+                    type="button"
+                    class="vebk-screen-designer__mini-btn"
+                    title="复制"
+                    @click="duplicateNode(node.id)"
+                  >
+                    复制
+                  </button>
+                  <button
+                    type="button"
+                    class="vebk-screen-designer__mini-btn is-danger"
+                    title="删除"
+                    @click="removeNode(node.id)"
+                  >
+                    删
+                  </button>
+                </div>
+              </div>
+
+              <div class="vebk-screen-designer__node-preview">
+                <ScreenPanel v-if="shouldWrapPanel(node)" :title="node.title">
+                  <component
+                    :is="getScreenWidget(node.type)?.component"
+                    v-if="getScreenWidget(node.type)"
+                    v-bind="resolveNodePreviewProps(node)"
+                  />
+                  <div v-else class="vebk-screen-designer__unknown">未注册组件：{{ node.type }}</div>
+                </ScreenPanel>
+                <component
+                  :is="getScreenWidget(node.type)?.component"
+                  v-else-if="getScreenWidget(node.type)"
+                  v-bind="resolveNodePreviewProps(node)"
+                />
+                <div v-else class="vebk-screen-designer__unknown">未注册组件：{{ node.type }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Free-Canvas Precision Authoring Mode -->
+        <div v-else class="vebk-screen-designer__canvas-shell" :style="canvasWrapperStyle">
+          <div
+            ref="canvasBoardRef"
+            class="vebk-screen-designer__canvas-board"
+            :class="{ 'has-grid': showGridLines }"
+            :style="canvasBoardStyle"
+            @click.self="selectNode(null)"
+          >
+            <ScreenHeader
+              :title="schema.title"
+              :subtitle="schema.subtitle"
+              :variant="schema.headerVariant ?? 'tech'"
+              :show-fullscreen="false"
+              :show-demo-badge="false"
+            />
+
+            <div class="vebk-screen-designer__canvas-layer" @click.self="selectNode(null)">
+              <!-- Snap alignment guide lines -->
+              <div
+                v-for="(guide, gIdx) in activeGuides"
+                :key="`${guide.axis}-${guide.position}-${gIdx}`"
+                class="vebk-screen-designer__guide"
+                :class="`is-${guide.axis}`"
+                :style="
+                  guide.axis === 'x'
+                    ? { left: `${guide.position}px` }
+                    : { top: `${guide.position}px` }
+                "
+              />
+
+              <div
+                v-for="node in schema.nodes"
+                :key="node.id"
+                class="vebk-screen-designer__node is-canvas"
+                :class="{ 'is-selected': selectedNodeId === node.id }"
+                :style="getCanvasItemStyle(node)"
+                :data-designer-node-id="node.id"
+                :data-designer-node-type="node.type"
+                @pointerdown="startCanvasDrag($event, node)"
+                @click.stop="handleNodeSelect(node.id)"
+              >
+                <div class="vebk-screen-designer__node-bar">
+                  <span class="vebk-screen-designer__node-tag">
+                    {{ node.title || node.type }} ({{ node.rect?.x ?? 0 }}, {{ node.rect?.y ?? 0 }})
+                  </span>
+                  <div v-if="!props.readonly" class="vebk-screen-designer__node-tools" @pointerdown.stop>
+                    <button
+                      type="button"
+                      class="vebk-screen-designer__mini-btn"
+                      @click.stop="duplicateNode(node.id)"
+                    >
+                      复制
+                    </button>
+                    <button
+                      type="button"
+                      class="vebk-screen-designer__mini-btn is-danger"
+                      @click.stop="removeNode(node.id)"
+                    >
+                      删
+                    </button>
+                  </div>
+                </div>
+
+                <div class="vebk-screen-designer__node-preview">
+                  <ScreenPanel v-if="shouldWrapPanel(node)" :title="node.title">
+                    <component
+                      :is="getScreenWidget(node.type)?.component"
+                      v-if="getScreenWidget(node.type)"
+                      v-bind="resolveNodePreviewProps(node)"
+                    />
+                    <div v-else class="vebk-screen-designer__unknown">
+                      未注册组件：{{ node.type }}
+                    </div>
+                  </ScreenPanel>
+                  <component
+                    :is="getScreenWidget(node.type)?.component"
+                    v-else-if="getScreenWidget(node.type)"
+                    v-bind="resolveNodePreviewProps(node)"
+                  />
+                  <div v-else class="vebk-screen-designer__unknown">未注册组件：{{ node.type }}</div>
+                </div>
+
+                <!-- Resize handles when selected -->
+                <template v-if="selectedNodeId === node.id && !props.readonly">
+                  <span
+                    class="vebk-screen-designer__handle is-se"
+                    data-resize-handle="se"
+                    @pointerdown="startCanvasResize($event, node, 'se')"
+                  />
+                  <span
+                    class="vebk-screen-designer__handle is-e"
+                    data-resize-handle="e"
+                    @pointerdown="startCanvasResize($event, node, 'e')"
+                  />
+                  <span
+                    class="vebk-screen-designer__handle is-s"
+                    data-resize-handle="s"
+                    @pointerdown="startCanvasResize($event, node, 's')"
+                  />
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Sidebar: Property Inspector -->
+      <aside class="vebk-screen-designer__inspector">
+        <div class="vebk-screen-designer__tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="inspectorTab === 'node'"
+            class="vebk-screen-designer__tab"
+            :class="{ 'is-active': inspectorTab === 'node' }"
+            data-inspector-tab="node"
+            @click="inspectorTab = 'node'"
+          >
+            组件属性
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="inspectorTab === 'screen'"
+            class="vebk-screen-designer__tab"
+            :class="{ 'is-active': inspectorTab === 'screen' }"
+            data-inspector-tab="screen"
+            @click="inspectorTab = 'screen'"
+          >
+            画布设置
+          </button>
+        </div>
+
+        <!-- Node Inspector -->
+        <div
+          v-if="inspectorTab === 'node' && selectedNode"
+          class="vebk-screen-designer__panel-scroll"
+          data-inspector-node-form
+        >
+          <div class="vebk-screen-designer__field">
+            <label>节点 ID / 类型</label>
+            <div class="vebk-screen-designer__readonly-tag">
+              {{ selectedNode.id }} ({{ selectedNode.type }})
+            </div>
+          </div>
+
+          <div class="vebk-screen-designer__field">
+            <label>组件标题</label>
+            <input
+              type="text"
+              class="vebk-screen-designer__input"
+              :disabled="props.readonly"
+              :value="selectedNode.title ?? ''"
+              data-inspector-node-title
+              @input="
+                updateNode(selectedNode.id, {
+                  title: ($event.target as HTMLInputElement).value,
+                })
+              "
+            />
+          </div>
+
+          <div class="vebk-screen-designer__field">
+            <label>ScreenPanel 外框包装</label>
+            <select
+              class="vebk-screen-designer__select vebk-screen-designer__select--full"
+              :disabled="props.readonly"
+              :value="
+                selectedNode.panel === undefined ? 'auto' : selectedNode.panel ? 'true' : 'false'
+              "
+              @change="handleNodePanelSelect"
+            >
+              <option value="auto">自动（与 ScreenRenderer 一致）</option>
+              <option value="true">强制开启 Panel</option>
+              <option value="false">关闭 Panel</option>
+            </select>
+          </div>
+
+          <!-- Layout coordinates -->
+          <div v-if="layoutMode === 'grid'" class="vebk-screen-designer__field-row">
+            <div class="vebk-screen-designer__field">
+              <label>列跨度 (colSpan)</label>
+              <input
+                type="number"
+                min="1"
+                :max="schema.gridColumns ?? 24"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="selectedNode.grid?.colSpan ?? 8"
+                data-inspector-col-span
+                @change="
+                  updateNodeGrid(selectedNode.id, {
+                    colSpan: Number(($event.target as HTMLInputElement).value),
+                  })
+                "
+              />
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>行跨度 (rowSpan)</label>
+              <input
+                type="number"
+                min="1"
+                max="6"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="selectedNode.grid?.rowSpan ?? 1"
+                data-inspector-row-span
+                @change="
+                  updateNodeGrid(selectedNode.id, {
+                    rowSpan: Number(($event.target as HTMLInputElement).value),
+                  })
+                "
+              />
+            </div>
+          </div>
+
+          <template v-else>
+            <div class="vebk-screen-designer__field-row">
+              <div class="vebk-screen-designer__field">
+                <label>X</label>
+                <input
+                  type="number"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.rect?.x ?? 0"
+                  @change="
+                    updateNodeRect(selectedNode.id, {
+                      x: Number(($event.target as HTMLInputElement).value),
+                    })
+                  "
+                />
+              </div>
+              <div class="vebk-screen-designer__field">
+                <label>Y</label>
+                <input
+                  type="number"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.rect?.y ?? 0"
+                  @change="
+                    updateNodeRect(selectedNode.id, {
+                      y: Number(($event.target as HTMLInputElement).value),
+                    })
+                  "
+                />
+              </div>
+            </div>
+            <div class="vebk-screen-designer__field-row">
+              <div class="vebk-screen-designer__field">
+                <label>宽 W</label>
+                <input
+                  type="number"
+                  min="160"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.rect?.w ?? 420"
+                  @change="
+                    updateNodeRect(selectedNode.id, {
+                      w: Number(($event.target as HTMLInputElement).value),
+                    })
+                  "
+                />
+              </div>
+              <div class="vebk-screen-designer__field">
+                <label>高 H</label>
+                <input
+                  type="number"
+                  min="100"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.rect?.h ?? 240"
+                  @change="
+                    updateNodeRect(selectedNode.id, {
+                      h: Number(($event.target as HTMLInputElement).value),
+                    })
+                  "
+                />
+              </div>
+            </div>
+
+            <div class="vebk-screen-designer__field">
+              <label>画布快捷对齐</label>
+              <div class="vebk-screen-designer__align-grid">
+                <button
+                  v-for="act in ALIGN_ACTIONS"
+                  :key="act.key"
+                  type="button"
+                  class="vebk-screen-designer__mini-btn"
+                  :disabled="props.readonly"
+                  @click="alignNode(selectedNode.id, act.key)"
+                >
+                  {{ act.label }}
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <div class="vebk-screen-designer__field-row">
+            <div class="vebk-screen-designer__field">
+              <label>数据源 Key</label>
+              <input
+                type="text"
+                class="vebk-screen-designer__input"
+                placeholder="可选 dataSourceKey"
+                :disabled="props.readonly"
+                :value="selectedNode.dataSourceKey ?? ''"
+                @change="
+                  updateNode(selectedNode.id, {
+                    dataSourceKey: ($event.target as HTMLInputElement).value || undefined,
+                  })
+                "
+              />
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>插槽覆盖</label>
+              <input
+                type="text"
+                class="vebk-screen-designer__input"
+                placeholder="可选 slot 名称"
+                :disabled="props.readonly"
+                :value="selectedNode.slot ?? ''"
+                @change="
+                  updateNode(selectedNode.id, {
+                    slot: ($event.target as HTMLInputElement).value || undefined,
+                  })
+                "
+              />
+            </div>
+          </div>
+
+          <!-- Context quick props for metric-card -->
+          <template v-if="selectedNode.type === 'metric-card'">
+            <div class="vebk-screen-designer__field-row">
+              <div class="vebk-screen-designer__field">
+                <label>指标数值</label>
+                <input
+                  type="number"
+                  step="any"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.value ?? 0"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      value: Number(($event.target as HTMLInputElement).value),
+                    })
+                  "
+                />
+              </div>
+              <div class="vebk-screen-designer__field">
+                <label>单位</label>
+                <input
+                  type="text"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.unit ?? ''"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      unit: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                />
+              </div>
+            </div>
+          </template>
+
+          <!-- Context quick props for video-wall -->
+          <div v-if="selectedNode.type === 'video-wall'" class="vebk-screen-designer__field">
+            <label>分屏宫格</label>
+            <select
+              class="vebk-screen-designer__select vebk-screen-designer__select--full"
+              :disabled="props.readonly"
+              :value="selectedNode.props?.layout ?? 4"
+              @change="
+                updateNodeProps(selectedNode.id, {
+                  layout: Number(($event.target as HTMLSelectElement).value),
+                })
+              "
+            >
+              <option :value="1">1 路单画面</option>
+              <option :value="4">4 宫格</option>
+              <option :value="9">9 宫格</option>
+            </select>
+          </div>
+
+          <!-- Raw Props JSON Editor -->
+          <div class="vebk-screen-designer__field">
+            <label>组件 Props (JSON)</label>
+            <textarea
+              v-model="propsJsonDraft"
+              rows="8"
+              class="vebk-screen-designer__textarea"
+              :disabled="props.readonly"
+              data-inspector-props-json
+            />
+            <div v-if="propsJsonError" class="vebk-screen-designer__error">
+              {{ propsJsonError }}
+            </div>
+            <button
+              type="button"
+              class="vebk-screen-designer__btn vebk-screen-designer__btn--full"
+              :disabled="props.readonly"
+              data-inspector-apply-props
+              @click="applyPropsJson"
+            >
+              应用 Props JSON
+            </button>
+          </div>
+        </div>
+
+        <!-- Screen Global Settings -->
+        <div v-else class="vebk-screen-designer__panel-scroll" data-inspector-screen-form>
+          <div class="vebk-screen-designer__field">
+            <label>大屏 ID</label>
+            <input
+              type="text"
+              class="vebk-screen-designer__input"
+              :disabled="props.readonly"
+              :value="schema.id"
+              @change="
+                updateScreenMeta({ id: ($event.target as HTMLInputElement).value.trim() || 'vebk-screen' })
+              "
+            />
+          </div>
+          <div class="vebk-screen-designer__field">
+            <label>大屏主标题</label>
+            <input
+              type="text"
+              class="vebk-screen-designer__input"
+              :disabled="props.readonly"
+              :value="schema.title"
+              data-inspector-screen-title
+              @input="updateScreenMeta({ title: ($event.target as HTMLInputElement).value })"
+            />
+          </div>
+          <div class="vebk-screen-designer__field">
+            <label>副标题</label>
+            <input
+              type="text"
+              class="vebk-screen-designer__input"
+              :disabled="props.readonly"
+              :value="schema.subtitle ?? ''"
+              @input="updateScreenMeta({ subtitle: ($event.target as HTMLInputElement).value })"
+            />
+          </div>
+          <div class="vebk-screen-designer__field-row">
+            <div class="vebk-screen-designer__field">
+              <label>页眉风格</label>
+              <select
+                class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                :disabled="props.readonly"
+                :value="schema.headerVariant ?? 'tech'"
+                @change="
+                  updateScreenMeta({
+                    headerVariant: ($event.target as HTMLSelectElement).value as ScreenHeaderVariant,
+                  })
+                "
+              >
+                <option value="tech">tech 科技光翼</option>
+                <option value="bordered">bordered 框线指挥</option>
+                <option value="minimal">minimal 极简</option>
+              </select>
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>缩放模式</label>
+              <select
+                class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                :disabled="props.readonly"
+                :value="schema.scaleMode ?? 'responsive'"
+                @change="
+                  updateScreenMeta({
+                    scaleMode: ($event.target as HTMLSelectElement).value as ScreenScaleMode,
+                  })
+                "
+              >
+                <option value="responsive">responsive 响应式</option>
+                <option value="fit">fit 等比适配</option>
+                <option value="fill">fill 铺满拉伸</option>
+                <option value="scroll-y">scroll-y 纵向滚动</option>
+              </select>
+            </div>
+          </div>
+          <div class="vebk-screen-designer__field-row">
+            <div class="vebk-screen-designer__field">
+              <label>设计宽度</label>
+              <input
+                type="number"
+                min="640"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="designWidth"
+                @change="
+                  updateScreenMeta({
+                    designWidth: Math.max(640, Number(($event.target as HTMLInputElement).value)),
+                  })
+                "
+              />
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>设计高度</label>
+              <input
+                type="number"
+                min="480"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="designHeight"
+                @change="
+                  updateScreenMeta({
+                    designHeight: Math.max(480, Number(($event.target as HTMLInputElement).value)),
+                  })
+                "
+              />
+            </div>
+          </div>
+          <div class="vebk-screen-designer__field-row">
+            <div class="vebk-screen-designer__field">
+              <label>栅格列数</label>
+              <input
+                type="number"
+                min="6"
+                max="48"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="schema.gridColumns ?? 24"
+                @change="
+                  updateScreenMeta({
+                    gridColumns: Math.max(6, Math.min(48, Number(($event.target as HTMLInputElement).value))),
+                  })
+                "
+              />
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>栅格间距 (px)</label>
+              <input
+                type="number"
+                min="0"
+                max="48"
+                class="vebk-screen-designer__input"
+                :disabled="props.readonly"
+                :value="schema.gridGap ?? 14"
+                @change="
+                  updateScreenMeta({
+                    gridGap: Math.max(0, Number(($event.target as HTMLInputElement).value)),
+                  })
+                "
+              />
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Schema JSON Import / Export Modal (in-root overlay, Shadow DOM & micro-frontend safe) -->
+    <div
+      v-if="jsonModalOpen"
+      class="vebk-screen-designer__modal-mask"
+      role="dialog"
+      aria-modal="true"
+      aria-label="ScreenSchema JSON 导入与导出"
+      @click.self="closeJsonModal"
+    >
+      <div class="vebk-screen-designer__modal">
+        <div class="vebk-screen-designer__modal-header">
+          <strong>ScreenSchema JSON 协议（零改动直通 ScreenRenderer）</strong>
+          <button
+            type="button"
+            class="vebk-screen-designer__icon-btn"
+            aria-label="关闭弹窗"
+            @click="closeJsonModal"
+          >
+            ×
+          </button>
+        </div>
+
+        <textarea
+          v-model="jsonDraft"
+          rows="16"
+          class="vebk-screen-designer__textarea vebk-screen-designer__textarea--code"
+          data-designer-json-textarea
+        />
+
+        <div
+          v-if="jsonFeedback"
+          class="vebk-screen-designer__feedback"
+          :class="`is-${jsonFeedback.type}`"
+          data-designer-json-feedback
+        >
+          <div v-for="(msg, i) in jsonFeedback.messages" :key="i">{{ msg }}</div>
+        </div>
+
+        <div class="vebk-screen-designer__modal-footer">
+          <button type="button" class="vebk-screen-designer__btn" @click="copyExportedJson">
+            复制 JSON
+          </button>
+          <button type="button" class="vebk-screen-designer__btn" @click="downloadExportedJson">
+            下载 .json
+          </button>
+          <button
+            type="button"
+            class="vebk-screen-designer__btn vebk-screen-designer__btn--primary"
+            :disabled="props.readonly"
+            data-designer-action="import-json"
+            @click="submitImportJson"
+          >
+            校验并导入 Schema
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

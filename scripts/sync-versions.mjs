@@ -9,6 +9,7 @@ const packages = [
   'packages/screen',
   'packages/screen-geo',
   'packages/screen-video',
+  'packages/screen-designer',
   'packages/create-vebk',
   'packages/mcp',
 ]

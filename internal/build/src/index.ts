@@ -20,6 +20,7 @@ const chartsDir = resolve(packagesDir, 'charts')
 const screenDir = resolve(packagesDir, 'screen')
 const screenGeoDir = resolve(packagesDir, 'screen-geo')
 const screenVideoDir = resolve(packagesDir, 'screen-video')
+const screenDesignerDir = resolve(packagesDir, 'screen-designer')
 const createVebkDir = resolve(packagesDir, 'create-vebk')
 const mcpDir = resolve(packagesDir, 'mcp')
 const themeSrcDir = resolve(packagesDir, 'theme/src')
@@ -34,6 +35,8 @@ const workspaceAliases = [
   { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(packagesDir, 'screen/src/$1') },
   { find: /^@vebk\/screen-geo$/, replacement: resolve(packagesDir, 'screen-geo/src/index.ts') },
   { find: /^@vebk\/screen-video$/, replacement: resolve(packagesDir, 'screen-video/src/index.ts') },
+  { find: /^@vebk\/screen-designer$/, replacement: resolve(packagesDir, 'screen-designer/src/index.ts') },
+  { find: /^@vebk\/screen-designer\/(.+)$/, replacement: resolve(packagesDir, 'screen-designer/src/$1') },
   { find: /^@vebk\/components$/, replacement: resolve(packagesDir, 'components/src/index.ts') },
   { find: /^@vebk\/components\/(.+)$/, replacement: resolve(packagesDir, 'components/src/$1') },
   { find: /^@vebk\/hooks$/, replacement: resolve(packagesDir, 'hooks/src/index.ts') },
@@ -99,6 +102,10 @@ async function cleanOutputs() {
     rm(resolve(screenGeoDir, 'lib'), { recursive: true, force: true }),
     rm(resolve(screenVideoDir, 'es'), { recursive: true, force: true }),
     rm(resolve(screenVideoDir, 'lib'), { recursive: true, force: true }),
+    rm(resolve(screenDesignerDir, 'es'), { recursive: true, force: true }),
+    rm(resolve(screenDesignerDir, 'lib'), { recursive: true, force: true }),
+    rm(resolve(screenDesignerDir, 'dist'), { recursive: true, force: true }),
+    rm(resolve(screenDesignerDir, 'global.d.ts'), { recursive: true, force: true }),
     rm(resolve(createVebkDir, 'dist'), { recursive: true, force: true }),
     rm(resolve(mcpDir, 'dist'), { recursive: true, force: true }),
     rm(resolve(mcpDir, 'data'), { recursive: true, force: true }),
@@ -418,6 +425,8 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 6 },
   { baseDir: screenGeoDir, label: '@vebk/screen-geo', relPath: 'es/index.mjs', maxGzipKb: 8 },
   { baseDir: screenVideoDir, label: '@vebk/screen-video', relPath: 'es/index.mjs', maxGzipKb: 8 },
+  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 28 },
+  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'dist/index.css', maxGzipKb: 6 },
 ]
 
 async function buildChartsPackage() {
@@ -699,6 +708,91 @@ async function buildScreenAdapterPackage(
   await runVueTsc(resolve(__dirname, `../${tsconfigName}`))
 }
 
+async function buildScreenDesignerPackage() {
+  await Promise.all([
+    mkdir(resolve(screenDesignerDir, 'es'), { recursive: true }),
+    mkdir(resolve(screenDesignerDir, 'lib'), { recursive: true }),
+    mkdir(resolve(screenDesignerDir, 'dist'), { recursive: true }),
+  ])
+
+  const designerExternalDeps = [
+    ...externalDeps,
+    '@vebk/charts',
+    /^@vebk\/charts\/.*/,
+    '@vebk/screen',
+    /^@vebk\/screen\/.*/,
+  ]
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(screenDesignerDir, 'es'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(screenDesignerDir, 'src/index.ts'),
+        formats: ['es'],
+      },
+      rollupOptions: {
+        external: designerExternalDeps,
+        output: {
+          entryFileNames: 'index.mjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  await viteBuild({
+    configFile: false,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: workspaceAliases },
+    build: {
+      outDir: resolve(screenDesignerDir, 'lib'),
+      emptyOutDir: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry: resolve(screenDesignerDir, 'src/index.ts'),
+        formats: ['cjs'],
+      },
+      rollupOptions: {
+        external: designerExternalDeps,
+        output: {
+          entryFileNames: 'index.cjs',
+          exports: 'named',
+        },
+      },
+    },
+  })
+
+  const compiledCss = sass.compile(resolve(screenDesignerDir, 'src/styles/index.scss'), {
+    style: 'compressed',
+  })
+  await writeFile(resolve(screenDesignerDir, 'dist/index.css'), compiledCss.css, 'utf8')
+
+  await runVueTsc(resolve(__dirname, '../tsconfig.screen-designer.json'))
+
+  await writeFile(
+    resolve(screenDesignerDir, 'global.d.ts'),
+    `// Auto-generated Volar global component declarations for @vebk/screen-designer
+declare module 'vue' {
+  export interface GlobalComponents {
+    ScreenDesigner: typeof import('@vebk/screen-designer')['ScreenDesigner']
+  }
+}
+
+export {}
+`,
+    'utf8',
+  )
+}
+
 async function buildCreateVebkPackage() {
   await mkdir(resolve(createVebkDir, 'dist'), { recursive: true })
 
@@ -823,6 +917,9 @@ async function run() {
     'hls.js',
     'flv.js',
   ])
+
+  console.log('[vebk/build] Building independent @vebk/screen-designer studio package...')
+  await buildScreenDesignerPackage()
 
   console.log('[vebk/build] Building @vebk/create CLI package...')
   await buildCreateVebkPackage()

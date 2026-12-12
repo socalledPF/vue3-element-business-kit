@@ -32,6 +32,9 @@
     "packages/screen-geo/lib",
     "packages/screen-video/es",
     "packages/screen-video/lib",
+    "packages/screen-designer/es",
+    "packages/screen-designer/lib",
+    "packages/screen-designer/dist",
     "docs/.vitepress/cache",
     "docs/.vitepress/dist"
   ]

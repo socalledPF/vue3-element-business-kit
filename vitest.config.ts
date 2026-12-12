@@ -30,6 +30,8 @@ export default defineConfig({
       { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(rootDir, 'packages/screen/src/$1') },
       { find: /^@vebk\/screen-geo$/, replacement: resolve(rootDir, 'packages/screen-geo/src/index.ts') },
       { find: /^@vebk\/screen-video$/, replacement: resolve(rootDir, 'packages/screen-video/src/index.ts') },
+      { find: /^@vebk\/screen-designer$/, replacement: resolve(rootDir, 'packages/screen-designer/src/index.ts') },
+      { find: /^@vebk\/screen-designer\/(.+)$/, replacement: resolve(rootDir, 'packages/screen-designer/src/$1') },
     ],
   },
   test: {
@@ -58,6 +60,7 @@ export default defineConfig({
         'packages/screen/src/**/*.{ts,vue}',
         'packages/screen-geo/src/**/*.ts',
         'packages/screen-video/src/**/*.ts',
+        'packages/screen-designer/src/**/*.{ts,vue}',
         'packages/resolver/src/**/*.ts',
       ],
       exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts'],

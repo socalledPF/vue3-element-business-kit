@@ -320,4 +320,48 @@ test.describe('@vebk/ui layout & E2E regression', () => {
     await expect(inlineBtn).toHaveAttribute('aria-pressed', 'true')
     await expect(diff.locator('.vebk-pro-diff__inline-pair').first()).toBeVisible()
   })
+
+  test('@vebk/screen-designer supports custom widget registration, schema editing, JSON export, and zero-edit ScreenRenderer preview', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/')
+
+    await page.getByRole('tab', { name: /企业大屏可视化/ }).click()
+    await page.locator('.pg-screen-bar').getByText(/低代码编排器/).click()
+
+    const designer = page.locator('.vebk-screen-designer')
+    await expect(designer).toBeVisible()
+
+    // 1. Dynamically register a host custom widget -> immediately appears in palette
+    await page.locator('[data-pg-register-custom-widget]').click()
+    const customPaletteBtn = designer.locator('[data-palette-widget="host-cluster-beacon"]')
+    await expect(customPaletteBtn).toBeVisible()
+
+    // 2. Click custom widget to add to canvas & switch theme live to executive-light
+    await customPaletteBtn.click()
+    await expect(designer.locator('[data-host-beacon="CN-EAST-01"]')).toBeVisible()
+    await designer.locator('[data-designer-theme="executive-light"]').click()
+
+    // 3. Switch to Free Canvas mode -> verify resize handle on selected node
+    await designer.locator('[data-designer-action="mode-canvas"]').click()
+    await expect(designer.locator('[data-resize-handle="se"]')).toBeVisible()
+
+    // 4. Open Schema JSON dialog and verify exported protocol contains custom widget + canvas mode
+    await designer.locator('[data-designer-action="open-json"]').click()
+    const jsonValue = await designer.locator('[data-designer-json-textarea]').inputValue()
+    expect(jsonValue).toContain('"host-cluster-beacon"')
+    expect(jsonValue).toContain('"layoutMode": "canvas"')
+    await designer.locator('button[aria-label="关闭弹窗"]').click()
+
+    // 5. Toggle Live Preview -> verify ScreenRenderer renders exported schema zero-edit
+    await designer.locator('[data-designer-action="toggle-preview"]').click()
+    const previewStage = designer.locator('[data-designer-preview-stage]')
+    await expect(previewStage).toBeVisible()
+    await expect(previewStage.locator('.vebk-screen-container')).toHaveAttribute(
+      'data-screen-theme',
+      'executive-light',
+    )
+    await expect(previewStage.locator('[data-host-beacon="CN-EAST-01"]')).toBeVisible()
+  })
 })

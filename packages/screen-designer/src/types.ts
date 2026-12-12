@@ -1,0 +1,104 @@
+import type {
+  ScreenHeaderVariant,
+  ScreenNodeSchema,
+  ScreenRendererProps,
+  ScreenScaleMode,
+  ScreenSchema,
+  ScreenThemeKey,
+  ScreenWidgetCategory,
+  ScreenWidgetMeta,
+  UseScreenDataOptions,
+} from '@vebk/screen'
+
+export type {
+  ScreenHeaderVariant,
+  ScreenNodeSchema,
+  ScreenScaleMode,
+  ScreenSchema,
+  ScreenThemeKey,
+  ScreenWidgetCategory,
+  ScreenWidgetMeta,
+  UseScreenDataOptions,
+}
+
+export type DesignerEChartsModule = ScreenRendererProps['echarts']
+
+export type DesignerLayoutMode = 'grid' | 'canvas'
+
+export type DesignerResizeHandle = 'se' | 'e' | 's' | 'w' | 'n' | 'nw' | 'ne' | 'sw'
+
+export type DesignerAlignAction = 'left' | 'center-x' | 'right' | 'top' | 'center-y' | 'bottom'
+
+export type DesignerLayerAction = 'up' | 'down' | 'top' | 'bottom'
+
+export interface DesignerRect {
+  x: number
+  y: number
+  w: number
+  h: number
+  zIndex?: number
+}
+
+export interface DesignerSnapGuide {
+  axis: 'x' | 'y'
+  position: number
+}
+
+export interface DesignerPresetTemplate {
+  id: string
+  name: string
+  description: string
+  schema: ScreenSchema
+}
+
+export interface SchemaValidationResult {
+  valid: boolean
+  errors: string[]
+  warnings: string[]
+  schema?: ScreenSchema
+}
+
+export interface AddWidgetOptions {
+  title?: string
+  x?: number
+  y?: number
+  w?: number
+  h?: number
+  colSpan?: number
+  rowSpan?: number
+  props?: Record<string, any>
+  panel?: boolean
+}
+
+export interface UseScreenDesignerOptions {
+  initialSchema?: ScreenSchema
+  gridSnap?: number
+  maxHistory?: number
+  templates?: DesignerPresetTemplate[]
+  onChange?: (schema: ScreenSchema) => void
+}
+
+export interface ScreenDesignerProps {
+  modelValue?: ScreenSchema
+  dataSources?: Record<string, UseScreenDataOptions<any>>
+  echarts?: DesignerEChartsModule
+  height?: string | number
+  gridSnap?: number
+  maxHistory?: number
+  templates?: DesignerPresetTemplate[]
+  demoMode?: boolean
+  readonly?: boolean
+}
+
+export interface ScreenDesignerExpose {
+  getSchema: () => ScreenSchema
+  exportJson: (pretty?: boolean) => string
+  importJson: (jsonText: string) => SchemaValidationResult
+  addWidget: (type: string, options?: AddWidgetOptions) => ScreenNodeSchema | null
+  removeNode: (id: string) => boolean
+  duplicateNode: (id: string) => ScreenNodeSchema | null
+  selectNode: (id: string | null) => void
+  undo: () => boolean
+  redo: () => boolean
+  togglePreview: (next?: boolean) => void
+}
