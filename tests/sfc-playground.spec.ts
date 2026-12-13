@@ -8,6 +8,13 @@ import {
   PLAYGROUND_PRESETS,
 } from '../docs/.vitepress/theme/playground-presets'
 import { compileSfcWithModules } from '../docs/.vitepress/theme/sfc-compiler-core'
+import {
+  applyAutoEnter,
+  applyTabIndent,
+  getCursorLineColumn,
+  highlightVueSfc,
+  toggleLineComment,
+} from '../docs/.vitepress/theme/sfc-highlighter'
 
 const stubProxy = new Proxy(
   {},
@@ -83,5 +90,49 @@ describe('Online SFC Playground compiler & share codec', () => {
 
     const badSyntax = compileSfcWithModules('<template><div></template>', TEST_MODULES)
     expect(badSyntax.error).toBeTruthy()
+  })
+
+  it('highlights Vue SFC syntax XSS-safely and supports IDE tab/enter/comment editing helpers', () => {
+    const sample = `<script setup lang="ts">\nconst count = ref(1)\n</script>\n<template>\n  <ProTable :columns="cols" @click="onClick">{{ count }}</ProTable>\n</template>\n<style scoped>\n.box { color: #fff; }\n</style>\n`
+    const html = highlightVueSfc(sample)
+    expect(html).toContain('vebk-tok-keyword')
+    expect(html).toContain('vebk-tok-fn')
+    expect(html).toContain('vebk-tok-tag')
+    expect(html).toContain('vebk-tok-directive')
+    expect(html).toContain('vebk-tok-mustache')
+    expect(html).toContain('vebk-tok-number')
+    expect(html).not.toContain('<ProTable')
+    expect(html.endsWith(' ')).toBe(true)
+
+    expect(getCursorLineColumn('abc\ndef\nghi', 6)).toEqual({ line: 2, col: 3 })
+
+    // Multi-line Tab indent & Shift+Tab outdent
+    const indented = applyTabIndent('line1\nline2', 0, 11, false)
+    expect(indented.code).toBe('  line1\n  line2')
+    const outdented = applyTabIndent(indented.code, indented.selectionStart, indented.selectionEnd, true)
+    expect(outdented.code).toBe('line1\nline2')
+
+    // Auto-enter preserves indentation and expands braces
+    const entered = applyAutoEnter('  const obj = {}', 15, 15)
+    expect(entered.code).toBe('  const obj = {\n    \n  }')
+
+    // Toggle line comments in <script> and <template>
+    const scriptCommented = toggleLineComment('<script setup>\nconst a = 1\n</script>', 15, 26)
+    expect(scriptCommented.code).toContain('// const a = 1')
+    const scriptUncommented = toggleLineComment(
+      scriptCommented.code,
+      scriptCommented.selectionStart,
+      scriptCommented.selectionEnd,
+    )
+    expect(scriptUncommented.code).toBe('<script setup>\nconst a = 1\n</script>')
+
+    const tplCommented = toggleLineComment('<template>\n  <div>hi</div>\n</template>', 13, 25)
+    expect(tplCommented.code).toContain('<!-- <div>hi</div> -->')
+    const tplUncommented = toggleLineComment(
+      tplCommented.code,
+      tplCommented.selectionStart,
+      tplCommented.selectionEnd,
+    )
+    expect(tplUncommented.code).toBe('<template>\n  <div>hi</div>\n</template>')
   })
 })
