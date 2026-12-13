@@ -16,6 +16,7 @@ An open-source enterprise **Vue 3 + TypeScript + Element Plus** business compone
 
 - **Live Documentation**: https://socalledpf.github.io/vue3-element-business-kit/
 - **Online SFC Playground**: https://socalledpf.github.io/vue3-element-business-kit/playground
+- **Online Big-Screen Designer Studio**: https://socalledpf.github.io/vue3-element-business-kit/screen-studio
 - **Live Admin Demo (CloudPulse Console)**: https://socalledpf.github.io/vue3-element-business-kit/demo/
 - **CLI Scaffolder & MCP Server**: `pnpm create @vebk my-admin` | `npx -y @vebk/mcp`
 - **English Quick Start**: [docs/guide/getting-started-en.md](./docs/guide/getting-started-en.md)

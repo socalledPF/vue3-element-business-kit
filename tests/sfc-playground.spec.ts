@@ -34,6 +34,9 @@ const TEST_MODULES: Record<string, unknown> = {
   '@vebk/ui/utils': stubProxy,
   '@vebk/charts': stubProxy,
   '@vebk/screen': stubProxy,
+  '@vebk/screen-geo': stubProxy,
+  '@vebk/screen-video': stubProxy,
+  '@vebk/screen-designer': stubProxy,
   echarts: stubProxy,
 }
 

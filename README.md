@@ -16,6 +16,7 @@
 
 - **在线文档站**：https://socalledpf.github.io/vue3-element-business-kit/
 - **在线 SFC Playground**：https://socalledpf.github.io/vue3-element-business-kit/playground
+- **在线大屏低代码编排器**：https://socalledpf.github.io/vue3-element-business-kit/screen-studio
 - **在线企业后台 Demo（CloudPulse Console）**：https://socalledpf.github.io/vue3-element-business-kit/demo/
 - **一分钟脚手架 / AI MCP**：`pnpm create @vebk my-admin` | `npx -y @vebk/mcp`
 - **架构设计 / 路线图**：[架构设计文档](./docs/guide/architecture.md) | [迭代路线图](./ROADMAP.md) | [贡献指南](./CONTRIBUTING.md)

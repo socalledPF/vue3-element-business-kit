@@ -429,6 +429,83 @@ const schema = computed<ScreenSchema>(() => ({
 </style>
 `,
   },
+  {
+    id: 'screen-designer-studio',
+    title: 'ScreenDesigner 低代码大屏编排器',
+    category: '@vebk/screen-designer',
+    description: '双模式画布拖拽编排、动态注册宿主自定义物料、三套主题实时切换与零改动导出 ScreenRenderer JSON',
+    code: `<script setup lang="ts">
+import { defineComponent, h, ref } from 'vue'
+import * as echarts from 'echarts'
+import { ElButton, ElMessage } from 'element-plus'
+import { registerScreenWidget } from '@vebk/screen'
+import { ScreenDesigner, createDefaultScreenSchema } from '@vebk/screen-designer'
+
+const schema = ref(createDefaultScreenSchema())
+
+const CustomStatusCard = defineComponent({
+  name: 'PgCustomStatusCard',
+  props: {
+    title: { type: String, default: '自定义健康监测卡' },
+    region: { type: String, default: '华东集群' },
+  },
+  setup(props) {
+    return () =>
+      h(
+        'div',
+        {
+          style: {
+            padding: '14px',
+            height: '100%',
+            borderRadius: '8px',
+            border: '1px solid var(--vebk-screen-border)',
+            background: 'var(--vebk-screen-surface)',
+            color: 'var(--vebk-screen-text)',
+          },
+        },
+        [
+          h('strong', { style: { color: 'var(--vebk-screen-accent)' } }, props.title),
+          h('div', { style: { marginTop: '6px', fontSize: '12px' } }, props.region + ' | 延迟 16ms'),
+        ],
+      )
+  },
+})
+
+function addCustomWidget() {
+  registerScreenWidget('pg-custom-status', CustomStatusCard, {
+    label: '自定义健康监测卡',
+    category: 'custom',
+    defaultSize: { colSpan: 8, rowSpan: 1 },
+    defaultProps: { title: '自定义健康监测卡', region: '华东集群' },
+  })
+  ElMessage.success('已注册自定义物料，已实时出现在左侧物料库底部')
+}
+</script>
+
+<template>
+  <div class="designer-demo">
+    <div class="designer-bar">
+      <ElButton size="small" type="warning" plain @click="addCustomWidget">
+        动态注册宿主自定义物料
+      </ElButton>
+    </div>
+    <ScreenDesigner v-model="schema" :echarts="echarts" height="580px" />
+  </div>
+</template>
+
+<style scoped>
+.designer-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.designer-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+</style>
+`,
+  },
 ]
 
 const MAX_ENCODED_CHARS = 65536

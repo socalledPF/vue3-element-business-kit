@@ -2,6 +2,11 @@
 
 `@vebk/screen-designer` 是 `@vebk/screen` Phase 3 官方独立发布的可视化低代码大屏编排器。它直接复用 `@vebk/screen` 的 `ScreenSchema` 协议、`registerScreenWidget()` 响应式组件注册表与 `ScreenRenderer` 渲染内核，**导出的 JSON 零改动即可直接交给 `ScreenRenderer` 渲染**，同时对 `@vebk/screen` 核心包保持 **0 字节体积增长**。
 
+::: tip 在线零门槛体验
+- **[打开全屏在线大屏编排工作台 (/screen-studio)](/screen-studio)**：直接拖拽编排 24 列栅格 / 1920x1080 自由画布、动态注册宿主自定义物料、切换主题与导出 JSON 实时预览。
+- **[在在线 SFC Playground 中边写代码边体验](/playground?preset=screen-designer-studio)**：实时修改代码验证 `ScreenDesigner` 与 `registerScreenWidget()` 集成。
+:::
+
 ## 核心特性
 
 - **实时响应宿主自定义物料**：内部订阅 `@vebk/screen` 的 `listScreenWidgets()` 响应式注册表，宿主在任意时机调用 `registerScreenWidget()` 注册业务组件后，新组件会实时出现在左侧物料库并支持拖入与导出。

@@ -19,6 +19,7 @@ export default defineConfig({
       { text: 'Hooks', link: '/hooks/overview' },
       { text: '路线图', link: '/guide/roadmap' },
       { text: '在线 Playground', link: '/playground' },
+      { text: '大屏编排器', link: '/screen-studio' },
       { text: '在线体验 Demo', link: 'https://socalledpf.github.io/vue3-element-business-kit/demo/' },
     ],
     socialLinks: [

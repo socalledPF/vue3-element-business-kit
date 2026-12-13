@@ -509,7 +509,8 @@
     color: var(--vebk-sd-accent);
     font-size: 11px;
     font-weight: 600;
-    max-width: 65%;
+    min-width: 0;
+    flex: 0 1 auto;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -519,6 +520,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    flex-shrink: 0;
     pointer-events: auto;
   }
 
@@ -529,6 +531,9 @@
     background-color: rgb(15 23 42 / 92%);
     color: var(--vebk-sd-text);
     font-size: 11px;
+    line-height: 1.35;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
 
     &:hover:not(:disabled) {

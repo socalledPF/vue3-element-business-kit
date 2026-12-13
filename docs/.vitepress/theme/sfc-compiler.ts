@@ -6,6 +6,9 @@ import * as VebkUI from '@vebk/ui'
 import * as VebkUtils from '@vebk/ui/utils'
 import * as VebkCharts from '@vebk/charts'
 import * as VebkScreen from '@vebk/screen'
+import * as VebkScreenGeo from '@vebk/screen-geo'
+import * as VebkScreenVideo from '@vebk/screen-video'
+import * as VebkScreenDesigner from '@vebk/screen-designer'
 import { compileSfcWithModules } from './sfc-compiler-core'
 import type { CompiledSfcResult } from './sfc-compiler-core'
 
@@ -19,6 +22,9 @@ const SANDBOX_MODULES: Record<string, unknown> = {
   '@vebk/ui/utils': VebkUtils,
   '@vebk/charts': VebkCharts,
   '@vebk/screen': VebkScreen,
+  '@vebk/screen-geo': VebkScreenGeo,
+  '@vebk/screen-video': VebkScreenVideo,
+  '@vebk/screen-designer': VebkScreenDesigner,
   echarts: ECharts,
 }
 
