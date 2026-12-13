@@ -684,7 +684,7 @@ function syncStateToUrl() {
       (typeof props.pagination === 'object' ? props.pagination.pageSize : undefined) ??
       props.tableConfig?.defaultPageSize ??
       globalConfig.value.table?.defaultPageSize ??
-      10
+      20
     if (pageSize.value !== defaultSize) {
       nextQuery[`${prefix}pageSize`] = pageSize.value
       managedUrlKeys.add(`${prefix}pageSize`)
@@ -722,7 +722,7 @@ onMounted(() => {
   if (syncUrlConfig.value) {
     restoreStateFromUrl()
     urlSyncReady = true
-    if (props.immediate && props.request) {
+    if (props.immediate || !props.request) {
       void refresh()
     }
   }

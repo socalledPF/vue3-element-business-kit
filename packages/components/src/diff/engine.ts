@@ -1,3 +1,4 @@
+import { toRaw } from 'vue'
 import {
   desensitizeValue,
   formatDate,
@@ -18,38 +19,65 @@ function isMissing(val: unknown): boolean {
   return val === undefined
 }
 
-function deepEqual(a: unknown, b: unknown, seen = new WeakSet<object>()): boolean {
-  if (Object.is(a, b)) return true
-  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
-  if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime()
-  if (Array.isArray(a) !== Array.isArray(b)) return false
-  if (seen.has(a as object)) return false
-  seen.add(a as object)
+export function deepEqual(
+  a: unknown,
+  b: unknown,
+  activePairs = new WeakMap<object, Set<object>>(),
+): boolean {
+  const rawA = a && typeof a === 'object' ? toRaw(a) : a
+  const rawB = b && typeof b === 'object' ? toRaw(b) : b
+  if (Object.is(rawA, rawB)) return true
+  if (rawA === null || rawB === null || typeof rawA !== 'object' || typeof rawB !== 'object') return false
+  if (rawA instanceof Date || rawB instanceof Date) {
+    return rawA instanceof Date && rawB instanceof Date && Object.is(rawA.getTime(), rawB.getTime())
+  }
+  if (rawA instanceof RegExp || rawB instanceof RegExp) {
+    return (
+      rawA instanceof RegExp &&
+      rawB instanceof RegExp &&
+      rawA.source === rawB.source &&
+      rawA.flags === rawB.flags
+    )
+  }
+  if (Array.isArray(rawA) !== Array.isArray(rawB)) return false
+  if (!Array.isArray(rawA) && (!isPlainObject(rawA) || !isPlainObject(rawB))) return false
 
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false
-    for (let i = 0; i < a.length; i++) {
-      if (!deepEqual(a[i], b[i], seen)) return false
+  let paired = activePairs.get(rawA)
+  if (paired?.has(rawB)) return true
+  if (!paired) {
+    paired = new Set<object>()
+    activePairs.set(rawA, paired)
+  }
+  paired.add(rawB)
+
+  try {
+    if (Array.isArray(rawA) && Array.isArray(rawB)) {
+      if (rawA.length !== rawB.length) return false
+      for (let i = 0; i < rawA.length; i++) {
+        if (!deepEqual(rawA[i], rawB[i], activePairs)) return false
+      }
+      return true
+    }
+
+    const keysA = Object.keys(rawA as Record<string, unknown>)
+    const keysB = Object.keys(rawB as Record<string, unknown>)
+    if (keysA.length !== keysB.length) return false
+    for (const key of keysA) {
+      if (!Object.prototype.hasOwnProperty.call(rawB, key)) return false
+      if (
+        !deepEqual(
+          (rawA as Record<string, unknown>)[key],
+          (rawB as Record<string, unknown>)[key],
+          activePairs,
+        )
+      ) {
+        return false
+      }
     }
     return true
+  } finally {
+    paired.delete(rawB)
   }
-
-  const keysA = Object.keys(a as Record<string, unknown>)
-  const keysB = Object.keys(b as Record<string, unknown>)
-  if (keysA.length !== keysB.length) return false
-  for (const key of keysA) {
-    if (!Object.prototype.hasOwnProperty.call(b, key)) return false
-    if (
-      !deepEqual(
-        (a as Record<string, unknown>)[key],
-        (b as Record<string, unknown>)[key],
-        seen,
-      )
-    ) {
-      return false
-    }
-  }
-  return true
 }
 
 function resolveStatus(beforeVal: unknown, afterVal: unknown): ProDiffStatus {
@@ -106,7 +134,8 @@ function collectRecursive(
   ignoreSet: Set<string>,
   emptyText: string,
   entries: ProDiffEntry[],
-  seen: WeakSet<object>,
+  beforeAncestors: WeakSet<object>,
+  afterAncestors: WeakSet<object>,
 ) {
   if (depth >= maxDepth) {
     const status = resolveStatus(before, after)
@@ -126,38 +155,52 @@ function collectRecursive(
   const afterObj = isPlainObject(after) ? (after as Record<string, unknown>) : null
 
   if (beforeObj || afterObj) {
-    if (beforeObj) {
-      if (seen.has(beforeObj)) return
-      seen.add(beforeObj)
-    }
-    if (afterObj) {
-      if (seen.has(afterObj)) return
-      seen.add(afterObj)
-    }
+    const beforeCyclic = beforeObj ? beforeAncestors.has(beforeObj) : false
+    const afterCyclic = afterObj ? afterAncestors.has(afterObj) : false
+    if (beforeCyclic || afterCyclic) return
 
-    const keys = Array.from(
-      new Set([...(beforeObj ? Object.keys(beforeObj) : []), ...(afterObj ? Object.keys(afterObj) : [])]),
-    )
-    for (const key of keys) {
-      const nextPath = path ? `${path}.${key}` : key
-      if (ignoreSet.has(key) || ignoreSet.has(nextPath)) continue
-      const bVal = beforeObj ? beforeObj[key] : undefined
-      const aVal = afterObj ? afterObj[key] : undefined
+    if (beforeObj) beforeAncestors.add(beforeObj)
+    if (afterObj) afterAncestors.add(afterObj)
 
-      if (isPlainObject(bVal) || isPlainObject(aVal)) {
-        collectRecursive(bVal, aVal, nextPath, depth + 1, maxDepth, ignoreSet, emptyText, entries, seen)
-      } else {
-        const status = resolveStatus(bVal, aVal)
-        entries.push({
-          path: nextPath,
-          label: nextPath,
-          status,
-          before: bVal,
-          after: aVal,
-          beforeText: formatDiffValue(bVal, undefined, 'before', before, emptyText),
-          afterText: formatDiffValue(aVal, undefined, 'after', after, emptyText),
-        })
+    try {
+      const keys = Array.from(
+        new Set([...(beforeObj ? Object.keys(beforeObj) : []), ...(afterObj ? Object.keys(afterObj) : [])]),
+      )
+      for (const key of keys) {
+        const nextPath = path ? `${path}.${key}` : key
+        if (ignoreSet.has(key) || ignoreSet.has(nextPath)) continue
+        const bVal = beforeObj ? beforeObj[key] : undefined
+        const aVal = afterObj ? afterObj[key] : undefined
+
+        if (isPlainObject(bVal) || isPlainObject(aVal)) {
+          collectRecursive(
+            bVal,
+            aVal,
+            nextPath,
+            depth + 1,
+            maxDepth,
+            ignoreSet,
+            emptyText,
+            entries,
+            beforeAncestors,
+            afterAncestors,
+          )
+        } else {
+          const status = resolveStatus(bVal, aVal)
+          entries.push({
+            path: nextPath,
+            label: nextPath,
+            status,
+            before: bVal,
+            after: aVal,
+            beforeText: formatDiffValue(bVal, undefined, 'before', before, emptyText),
+            afterText: formatDiffValue(aVal, undefined, 'after', after, emptyText),
+          })
+        }
       }
+    } finally {
+      if (beforeObj) beforeAncestors.delete(beforeObj)
+      if (afterObj) afterAncestors.delete(afterObj)
     }
     return
   }
@@ -200,6 +243,7 @@ export function computeStructuredDiff(
         after: afterVal,
         beforeText: formatDiffValue(beforeVal, field, 'before', before, emptyText),
         afterText: formatDiffValue(afterVal, field, 'after', after, emptyText),
+        ...(field.desensitize ? { desensitized: true } : {}),
       })
     }
   } else {
@@ -212,6 +256,7 @@ export function computeStructuredDiff(
       ignoreSet,
       emptyText,
       entries,
+      new WeakSet<object>(),
       new WeakSet<object>(),
     )
   }

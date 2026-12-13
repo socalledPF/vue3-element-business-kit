@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, reactive } from 'vue'
 import { mount } from '@vue/test-utils'
 import { ProConfigProvider, ProDescriptions, ProForm, ProFormList, ProSearch } from '../index'
 import type { ProFormSchema } from '../form/types'
@@ -356,5 +356,36 @@ describe('ProForm, ProSearch, and ProDescriptions', () => {
     vm.resetFields()
     await nextTick()
     expect(vm.getFieldsValue()).toMatchObject({ name: 'InitialName', role: 'member' })
+  })
+
+  it('ProForm preserves schema defaultValue & array defaults when external partial v-model mutates (P2-03)', async () => {
+    const externalModel = reactive<Record<string, any>>({})
+    const wrapper = mount(ProForm, {
+      props: {
+        modelValue: externalModel,
+        schemas: [
+          { prop: 'name', label: '姓名' },
+          { prop: 'role', label: '角色', defaultValue: 'member' },
+          { prop: 'tags', label: '标签', valueType: 'checkbox', options: [{ label: 'A', value: 'a' }] },
+        ],
+      },
+    })
+
+    const vm = wrapper.vm as any
+    expect(vm.getFieldsValue()).toMatchObject({ role: 'member', tags: [] })
+    const initialTagsRef = vm.model.tags
+
+    // External partial mutation must NOT wipe schema defaults or re-clone unchanged array defaults
+    externalModel.name = 'Alice'
+    await nextTick()
+    expect(vm.getFieldsValue()).toMatchObject({ name: 'Alice', role: 'member', tags: [] })
+    expect(vm.model.tags).toBe(initialTagsRef)
+
+    // External deletion of a non-default field still removes it from formModel
+    delete externalModel.name
+    await nextTick()
+    expect(vm.getFieldsValue().name).toBeUndefined()
+    expect(vm.getFieldsValue().role).toBe('member')
+    wrapper.unmount()
   })
 })

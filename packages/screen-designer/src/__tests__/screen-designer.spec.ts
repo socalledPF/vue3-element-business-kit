@@ -160,6 +160,31 @@ describe('@vebk/screen-designer Schema JSON protocol validation', () => {
     expect(parsed.schema?.theme).toBe('ops-graphite')
     expect(parsed.schema?.nodes.length).toBe(schema.nodes.length)
   })
+
+  it('strips prototype-polluting keys during parseScreenSchema and emits warnings (P0-02)', () => {
+    const maliciousJson =
+      '{"id":"sec-screen","title":"安全校验大屏","initialFilters":{"region":"east","__proto__":{"polluted":true}},"nodes":[{"id":"n1","type":"metric-card","grid":{"colSpan":8},"props":{"title":"安全卡片","__proto__":{"isAdmin":true},"constructor":{"prototype":{"hacked":1}},"nested":{"prototype":{"bad":true},"ok":42}}}]}'
+
+    const res = parseScreenSchema(maliciousJson)
+    expect(res.valid).toBe(true)
+    expect(res.warnings.length).toBeGreaterThan(0)
+    expect(res.warnings[0]).toContain('__proto__')
+
+    const cleanFilters = res.schema!.initialFilters!
+    const cleanProps = res.schema!.nodes[0].props!
+    expect(Object.getPrototypeOf(cleanFilters)).toBe(Object.prototype)
+    expect(Object.getPrototypeOf(cleanProps)).toBe(Object.prototype)
+    expect(Object.prototype.hasOwnProperty.call(cleanFilters, '__proto__')).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(cleanProps, '__proto__')).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(cleanProps, 'constructor')).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(cleanProps.nested, 'prototype')).toBe(false)
+    expect('polluted' in cleanFilters).toBe(false)
+    expect('isAdmin' in cleanProps).toBe(false)
+    expect(cleanFilters.region).toBe('east')
+    expect(cleanProps.title).toBe('安全卡片')
+    expect(cleanProps.nested.ok).toBe(42)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
 })
 
 describe('@vebk/screen-designer composable & studio component', () => {

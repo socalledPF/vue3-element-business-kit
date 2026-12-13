@@ -85,10 +85,22 @@ function statusLabel(status: ProDiffStatus): string {
   return t(`proDiff.${status}`)
 }
 
+function resolveCopyValue(raw: unknown, formatted: string, desensitized?: boolean): unknown {
+  if (!desensitized) return raw
+  if (raw === undefined || raw === null || raw === '') return raw
+  return formatted
+}
+
 async function copyDiffJson(): Promise<boolean> {
   const payload = entries.value
     .filter((e) => e.status !== 'unchanged')
-    .map((e) => ({ path: e.path, label: e.label, status: e.status, before: e.before, after: e.after }))
+    .map((e) => ({
+      path: e.path,
+      label: e.label,
+      status: e.status,
+      before: resolveCopyValue(e.before, e.beforeText, e.desensitized),
+      after: resolveCopyValue(e.after, e.afterText, e.desensitized),
+    }))
   const ok = await copyToClipboard(JSON.stringify(payload, null, 2))
   if (ok) {
     ElMessage.success(t('common.copied'))

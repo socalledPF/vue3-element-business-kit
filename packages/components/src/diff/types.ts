@@ -28,6 +28,8 @@ export interface ProDiffEntry {
   after: unknown
   beforeText: string
   afterText: string
+  /** True when the field applies PII desensitization so clipboard exports preserve masking */
+  desensitized?: boolean
 }
 
 export interface ProDiffStats {

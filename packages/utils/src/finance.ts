@@ -22,6 +22,9 @@ interface ScaledDecimal {
 }
 
 const TEN = 10n
+const MAX_DECIMAL_EXPONENT = 100
+const MAX_DECIMAL_DIGITS = 100
+const MAX_DECIMAL_INPUT_LENGTH = 128
 
 function pow10(exp: number): bigint {
   return exp <= 0 ? 1n : TEN ** BigInt(exp)
@@ -34,7 +37,7 @@ function parseDecimal(input: number | string): ScaledDecimal | null {
   }
   if (typeof input === 'string') {
     const trimmed = input.trim()
-    if (!trimmed) return null
+    if (!trimmed || trimmed.length > MAX_DECIMAL_INPUT_LENGTH) return null
     const num = Number(trimmed)
     if (!Number.isFinite(num)) return null
     return parseDecimalString(trimmed)
@@ -43,6 +46,7 @@ function parseDecimal(input: number | string): ScaledDecimal | null {
 }
 
 function parseDecimalString(raw: string): ScaledDecimal | null {
+  if (raw.length > MAX_DECIMAL_INPUT_LENGTH) return null
   const match = raw.match(/^([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/)
   if (!match) return null
 
@@ -50,19 +54,27 @@ function parseDecimalString(raw: string): ScaledDecimal | null {
   const intPart = match[2]
   const fracPart = match[3] ?? ''
   const exp = match[4] ? Number.parseInt(match[4], 10) : 0
-  if (!Number.isFinite(exp)) return null
+  if (!Number.isFinite(exp) || Math.abs(exp) > MAX_DECIMAL_EXPONENT) return null
 
   const digits = `${intPart}${fracPart}`
+  if (digits.length > MAX_DECIMAL_DIGITS) return null
+
   const rawScale = fracPart.length - exp
+  if (Math.abs(rawScale) > MAX_DECIMAL_EXPONENT) return null
+
+  const magnitude = BigInt(digits)
+  if (magnitude === 0n) {
+    return { int: 0n, scale: 0 }
+  }
 
   if (rawScale >= 0) {
     return {
-      int: sign * BigInt(digits),
+      int: sign * magnitude,
       scale: rawScale,
     }
   }
   return {
-    int: sign * BigInt(digits) * pow10(-rawScale),
+    int: sign * magnitude * pow10(-rawScale),
     scale: 0,
   }
 }

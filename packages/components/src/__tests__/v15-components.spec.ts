@@ -170,6 +170,50 @@ describe('v1.5.0 components & enhancements', () => {
     await inlineBtn.trigger('click')
     expect(inlineBtn.attributes('aria-pressed')).toBe('true')
     expect(wrapper.findAll('.vebk-pro-diff__inline-pair').length).toBeGreaterThan(0)
+
+    // P1-01: copyDiffJson must preserve PII desensitization instead of copying plaintext phone
+    let copiedText = ''
+    const writeTextMock = vi.fn(async (text: string) => {
+      copiedText = text
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    })
+    const copied = await (wrapper.vm as any).copyDiffJson()
+    expect(copied).toBe(true)
+    expect(copiedText).toContain('138****5678')
+    expect(copiedText).toContain('138****9999')
+    expect(copiedText).not.toContain('13812345678')
+    expect(copiedText).not.toContain('13812349999')
+    const parsedCopied = JSON.parse(copiedText) as Array<Record<string, unknown>>
+    const amountRow = parsedCopied.find((item) => item.path === 'amount')
+    expect(amountRow).toMatchObject({ before: 100000, after: 128000 })
+    wrapper.unmount()
+
+    // P1-02: DAG shared object references (sibling & cross-snapshot) and unignored cycles
+    const sharedAddr = { city: 'Shanghai', zip: '200000' }
+    const dagRes = computeStructuredDiff(
+      { shipping: sharedAddr, billing: sharedAddr },
+      { shipping: sharedAddr, billing: { city: 'Beijing', zip: '100000' } },
+    )
+    expect(dagRes.entries.find((e) => e.path === 'shipping.city')?.status).toBe('unchanged')
+    expect(dagRes.entries.find((e) => e.path === 'billing.city')?.status).toBe('changed')
+    expect(dagRes.entries.find((e) => e.path === 'billing.zip')?.status).toBe('changed')
+
+    const sharedItem = { id: 1 }
+    const arrDagRes = computeStructuredDiff(
+      { items: [sharedItem, sharedItem] },
+      { items: [{ id: 1 }, { id: 1 }] },
+    )
+    expect(arrDagRes.entries.find((e) => e.path === 'items')?.status).toBe('unchanged')
+
+    const rawCycA: Record<string, any> = { name: 'A' }
+    rawCycA.self = rawCycA
+    const rawCycB: Record<string, any> = { name: 'B' }
+    rawCycB.self = rawCycB
+    const unignoredCycleRes = computeStructuredDiff(rawCycA, rawCycB)
+    expect(unignoredCycleRes.entries.find((e) => e.path === 'name')?.status).toBe('changed')
   })
 
   it('ProTable persists dragged column widths to localStorage and syncs query state with URL via syncUrl', async () => {
@@ -251,6 +295,38 @@ describe('v1.5.0 components & enhancements', () => {
     const nameCol = cols.find((c) => c.props('prop') === 'name')
     expect(nameCol?.props('width')).toBe(268)
     wrapper2.unmount()
+
+    // P1-05: syncUrl on static-data ProTable slices initial page from URL & respects defaultPageSize=20
+    window.history.replaceState(null, '', '/static-orders?s_page=2&s_pageSize=10')
+    const staticRows = Array.from({ length: 25 }, (_, i) => ({
+      id: i + 1,
+      name: `ROW-${i + 1}`,
+    }))
+    const staticWrapper = mount(ProTable, {
+      global: { plugins: [ElementPlus] },
+      props: {
+        rowKey: 'id',
+        search: false,
+        syncUrl: { prefix: 's_' },
+        columns: [{ prop: 'name', label: '名称' }],
+        data: staticRows,
+      },
+    })
+    await nextTick()
+    await nextTick()
+    const slicedRows = (staticWrapper.vm as any).data as Array<{ id: number; name: string }>
+    expect(slicedRows).toHaveLength(10)
+    expect(slicedRows[0].name).toBe('ROW-11')
+    expect(slicedRows[9].name).toBe('ROW-20')
+    expect(staticWrapper.text()).toContain('ROW-11')
+    expect(staticWrapper.text()).not.toContain('ROW-21')
+
+    // Switching back to default pageSize=20 omits redundant s_pageSize=20 query param
+    const pagination = staticWrapper.findComponent({ name: 'ElPagination' })
+    pagination.vm.$emit('size-change', 20)
+    await nextTick()
+    expect(window.location.search).not.toContain('s_pageSize=20')
+    staticWrapper.unmount()
   })
 
   it('ProUpload supports chunked resumable/instant upload protocol and client-side image compression hook', async () => {

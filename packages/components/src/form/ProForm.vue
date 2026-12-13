@@ -15,6 +15,7 @@ import { QuestionFilled } from '@element-plus/icons-vue'
 import { useFormDraft, useLocale, useNamespace, usePermission } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { deepClone, getByPath, isPlainObject, setByPath } from '@vebk/utils'
+import { deepEqual } from '../diff/engine'
 import { ProFormList } from '../form-list'
 import ProFormField from './ProFormField.vue'
 import type { ColSpanConfig, ProFormLabelOverflow, ProFormProps, ProFormSchema } from './types'
@@ -67,16 +68,21 @@ function checkLabelOverflow(schema: ProFormSchema, event: Event) {
 
 let baselineSnapshot: Recordable = deepClone(props.initialValues ?? props.modelValue ?? {})
 
-function buildInitialModel(sourceOverride?: Recordable): Recordable {
-  const base: Recordable = {}
+function buildSchemaDefaults(): Recordable {
+  const defaults: Recordable = {}
   for (const schema of props.schemas) {
     if (schema.valueType === 'group' || schema.valueType === 'divider') continue
     if (schema.defaultValue !== undefined) {
-      setByPath(base, schema.prop, deepClone(schema.defaultValue))
+      setByPath(defaults, schema.prop, deepClone(schema.defaultValue))
     } else if (schema.valueType === 'checkbox' || schema.valueType === 'list') {
-      setByPath(base, schema.prop, [])
+      setByPath(defaults, schema.prop, [])
     }
   }
+  return defaults
+}
+
+function buildInitialModel(sourceOverride?: Recordable): Recordable {
+  const base = buildSchemaDefaults()
   const source = sourceOverride ?? baselineSnapshot
   if (source) {
     Object.entries(deepClone(source)).forEach(([key, val]) => {
@@ -84,6 +90,18 @@ function buildInitialModel(sourceOverride?: Recordable): Recordable {
     })
   }
   return base
+}
+
+function hasOwnPath(obj: Recordable, path: string): boolean {
+  let current: any = obj
+  for (const key of path.split('.')) {
+    if (!key) continue
+    if (!current || typeof current !== 'object' || !Object.prototype.hasOwnProperty.call(current, key)) {
+      return false
+    }
+    current = current[key]
+  }
+  return true
 }
 
 const formModel = reactive<Recordable>(buildInitialModel(props.modelValue ?? props.initialValues))
@@ -104,16 +122,39 @@ watch(
   (next) => {
     if (!next) return
     const nextKeys = new Set(Object.keys(next))
+    const schemaDefaults = buildSchemaDefaults()
+
     Object.keys(formModel).forEach((key) => {
       if (!nextKeys.has(key)) {
-        delete formModel[key]
+        if (Object.prototype.hasOwnProperty.call(schemaDefaults, key)) {
+          if (!deepEqual(formModel[key], schemaDefaults[key])) {
+            formModel[key] = deepClone(schemaDefaults[key])
+          }
+        } else {
+          delete formModel[key]
+        }
       }
     })
+
     Object.keys(next).forEach((key) => {
-      if (formModel[key] !== next[key]) {
+      if (!deepEqual(formModel[key], next[key])) {
         formModel[key] = deepClone(next[key])
       }
     })
+
+    for (const schema of props.schemas) {
+      if (schema.valueType === 'group' || schema.valueType === 'divider') continue
+      if (hasOwnPath(next, schema.prop) || getByPath(formModel, schema.prop) !== undefined) continue
+      const topKey = schema.prop.split('.')[0]
+      if (schema.prop.includes('.') && nextKeys.has(topKey) && !isPlainObject(formModel[topKey])) {
+        continue
+      }
+      if (schema.defaultValue !== undefined) {
+        setByPath(formModel, schema.prop, deepClone(schema.defaultValue))
+      } else if (schema.valueType === 'checkbox' || schema.valueType === 'list') {
+        setByPath(formModel, schema.prop, [])
+      }
+    }
   },
   { deep: true },
 )

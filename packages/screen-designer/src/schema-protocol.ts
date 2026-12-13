@@ -15,25 +15,64 @@ const VALID_THEMES: readonly ScreenThemeKey[] = ['cyber-dark', 'ops-graphite', '
 const VALID_SCALE_MODES: readonly ScreenScaleMode[] = ['fit', 'fill', 'scroll-y', 'responsive']
 const VALID_HEADER_VARIANTS: readonly ScreenHeaderVariant[] = ['tech', 'bordered', 'minimal']
 const VALID_LAYOUT_MODES: readonly DesignerLayoutMode[] = ['grid', 'canvas']
+const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 function isRecord(value: unknown): value is Record<string, any> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-export function clonePlainValue<T>(value: T): T {
+function clonePlainInternal<T>(value: T, visited: WeakMap<object, unknown>): T {
   if (Array.isArray(value)) {
-    return value.map((item) => clonePlainValue(item)) as unknown as T
+    if (visited.has(value)) return visited.get(value) as T
+    const out: unknown[] = []
+    visited.set(value, out)
+    for (let i = 0; i < value.length; i++) {
+      out[i] = clonePlainInternal(value[i], visited)
+    }
+    return out as unknown as T
   }
   if (isRecord(value)) {
+    if (visited.has(value)) return visited.get(value) as T
     const out: Record<string, any> = {}
+    visited.set(value, out)
     for (const [k, v] of Object.entries(value)) {
+      if (UNSAFE_OBJECT_KEYS.has(k)) continue
       if (v !== undefined) {
-        out[k] = clonePlainValue(v)
+        out[k] = clonePlainInternal(v, visited)
       }
     }
     return out as T
   }
   return value
+}
+
+export function clonePlainValue<T>(value: T): T {
+  return clonePlainInternal(value, new WeakMap<object, unknown>())
+}
+
+function collectUnsafeKeyPaths(
+  value: unknown,
+  path: string,
+  found: string[],
+  seen = new WeakSet<object>(),
+) {
+  if (!value || typeof value !== 'object') return
+  if (seen.has(value)) return
+  seen.add(value)
+
+  if (Array.isArray(value)) {
+    value.forEach((item, idx) => collectUnsafeKeyPaths(item, `${path}[${idx}]`, found, seen))
+    return
+  }
+
+  for (const key of Object.keys(value as Record<string, unknown>)) {
+    const nextPath = path ? `${path}.${key}` : key
+    if (UNSAFE_OBJECT_KEYS.has(key)) {
+      found.push(nextPath)
+      continue
+    }
+    collectUnsafeKeyPaths((value as Record<string, unknown>)[key], nextPath, found, seen)
+  }
 }
 
 export function cloneScreenSchema(schema: ScreenSchema): ScreenSchema {
@@ -352,7 +391,10 @@ function sanitizeNodeForJson(node: ScreenNodeSchema): ScreenNodeSchema {
     }
   }
   if (node.props && Object.keys(node.props).length > 0) {
-    clean.props = clonePlainValue(node.props)
+    const cleanProps = clonePlainValue(node.props)
+    if (Object.keys(cleanProps).length > 0) {
+      clean.props = cleanProps
+    }
   }
   if (node.dataSourceKey) clean.dataSourceKey = node.dataSourceKey
   if (node.panel !== undefined) clean.panel = node.panel
@@ -389,6 +431,12 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
 
   if (!isRecord(input)) {
     return { valid: false, errors: ['Schema 根节点必须是 JSON 对象'], warnings }
+  }
+
+  const unsafePaths: string[] = []
+  collectUnsafeKeyPaths(input, '', unsafePaths)
+  if (unsafePaths.length > 0) {
+    warnings.push(`已自动剥离不安全的原型链相关键名：${unsafePaths.join(', ')}`)
   }
 
   if (typeof input.id !== 'string' || !input.id.trim()) {
