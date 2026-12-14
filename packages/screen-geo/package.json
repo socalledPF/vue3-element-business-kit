@@ -1,6 +1,6 @@
 {
   "name": "@vebk/screen-geo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "IOC GIS & map stage adapters (ECharts Geo / MapLibre / AMap / Offline SVG) for @vebk/screen",
   "license": "MIT",
   "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-adapters",
@@ -45,7 +45,7 @@
   ],
   "peerDependencies": {
     "@amap/amap-jsapi-loader": ">=1.0.0",
-    "@vebk/screen": ">=1.0.0",
+    "@vebk/screen": ">=1.0.3",
     "echarts": ">=5.0.0",
     "maplibre-gl": ">=3.0.0"
   },

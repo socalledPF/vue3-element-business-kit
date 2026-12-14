@@ -1,6 +1,6 @@
 {
   "name": "@vebk/screen-designer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Visual low-code big-screen designer & ScreenSchema JSON studio for @vebk/screen",
   "license": "MIT",
   "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-designer",
@@ -53,7 +53,7 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@vebk/screen": ">=1.0.0",
+    "@vebk/screen": ">=1.0.3",
     "echarts": ">=5.0.0",
     "vue": ">=3.4.0"
   },

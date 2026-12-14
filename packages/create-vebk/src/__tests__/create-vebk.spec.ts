@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   buildProjectFiles,
@@ -93,10 +95,14 @@ describe('create-vebk template composition & filesystem scaffolding', () => {
     expect(fileMap.has('src/store/locale.ts')).toBe(true)
     expect(fileMap.has('AGENTS.md')).toBe(true)
 
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
+    const readPkgVer = (rel: string) =>
+      JSON.parse(readFileSync(path.join(repoRoot, rel, 'package.json'), 'utf8')).version as string
+
     const pkg = JSON.parse(fileMap.get('package.json')!)
-    expect(pkg.dependencies['@vebk/ui']).toBe('^1.3.0')
-    expect(pkg.dependencies['@vebk/charts']).toBe('^1.1.0')
-    expect(pkg.dependencies['@vebk/screen']).toBe('^1.0.2')
+    expect(pkg.dependencies['@vebk/ui']).toBe(`^${readPkgVer('packages/ui')}`)
+    expect(pkg.dependencies['@vebk/charts']).toBe(`^${readPkgVer('packages/charts')}`)
+    expect(pkg.dependencies['@vebk/screen']).toBe(`^${readPkgVer('packages/screen')}`)
     expect(pkg.dependencies.echarts).toBeTruthy()
 
     const viteConfig = fileMap.get('vite.config.ts')!

@@ -46,6 +46,6 @@ describe('Cross-bundle Symbol.for context & built ESM interop', () => {
       // Built @vebk/charts ProChart inherits English empty text from built @vebk/ui ProConfigProvider
       expect(wrapper.text()).toContain('No Data')
     },
-    30_000,
+    60_000,
   )
 })

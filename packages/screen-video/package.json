@@ -1,6 +1,6 @@
 {
   "name": "@vebk/screen-video",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "IOC multi-protocol video wall adapters (HLS.js / flv.js / WebRTC WHEP / Auto) with reconnect & offline fallback for @vebk/screen",
   "license": "MIT",
   "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-adapters",
@@ -45,7 +45,7 @@
     "README.md"
   ],
   "peerDependencies": {
-    "@vebk/screen": ">=1.0.0",
+    "@vebk/screen": ">=1.0.3",
     "flv.js": ">=1.6.0",
     "hls.js": ">=1.4.0"
   },
