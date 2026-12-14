@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
-import { ScreenContainer, ScreenMapStage } from '@vebk/screen'
+import { ScreenContainer, ScreenMapStage, VEBK_SCREEN_THEMES } from '@vebk/screen'
 import {
   computeGeoBounds,
   createAMapAdapter,
@@ -10,6 +10,7 @@ import {
   createMapLibreAdapter,
   createOfflineGeoAdapter,
   projectGeoToLocal,
+  resolveGeoThemeTokens,
   unprojectLocalToGeo,
 } from '../index'
 import type { GeoMarkerPoint, GeoStageContext, GeoStageData } from '../index'
@@ -349,5 +350,103 @@ describe('@vebk/screen-geo', () => {
     await noKeyAdapter.mount(offlineEl, ctx)
     expect(offlineEl.querySelector('[data-vebk-geo-mode="offline-svg"]')).toBeTruthy()
     noKeyAdapter.dispose?.()
+  })
+
+  it('resolves real @vebk/screen ScreenThemeConfig tokens across all 4 geo adapters and reacts to theme switching (P1-04)', async () => {
+    const opsTheme = VEBK_SCREEN_THEMES['ops-graphite']
+    const lightTheme = VEBK_SCREEN_THEMES['executive-light']
+
+    expect(resolveGeoThemeTokens(opsTheme)).toMatchObject({
+      key: 'ops-graphite',
+      isDark: true,
+      accent: '#10b981',
+      bg: '#0d1117',
+    })
+    expect(resolveGeoThemeTokens(lightTheme)).toMatchObject({
+      key: 'executive-light',
+      isDark: false,
+      accent: '#2563eb',
+      bg: '#f1f5f9',
+      textPrimary: '#0f172a',
+    })
+
+    // 1. Offline SVG adapter mounted inside ScreenContainer without :data reacts to live theme switch
+    const activeTheme = ref<'ops-graphite' | 'executive-light'>('ops-graphite')
+    const offlineAdapter = createOfflineGeoAdapter({ initialData: SAMPLE_DATA })
+    const liveStage = mount({
+      components: { ScreenContainer, ScreenMapStage },
+      setup() {
+        return { activeTheme, offlineAdapter }
+      },
+      template: `
+        <ScreenContainer mode="responsive" :theme="activeTheme">
+          <ScreenMapStage title="主题联动地图" :adapter="offlineAdapter" :height="300" />
+        </ScreenContainer>
+      `,
+    })
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(liveStage.find('[data-vebk-geo-mode="offline-svg"] path').attributes('stroke')).toBe('#10b981')
+    })
+
+    activeTheme.value = 'executive-light'
+    await nextTick()
+    expect(liveStage.find('[data-vebk-geo-mode="offline-svg"] path').attributes('stroke')).toBe('#2563eb')
+    expect(liveStage.findAll('[data-geo-point-id]')).toHaveLength(3)
+    liveStage.unmount()
+
+    // 2. ECharts, AMap & MapLibre adapters read tokens['--vebk-screen-*'] directly
+    const realOpsCtx: GeoStageContext = {
+      scale: { scaleX: ref(1), scaleY: ref(1), toCanvasPoint: (x, y) => ({ x, y }) },
+      theme: opsTheme,
+      linkage: { demoMode: ref(false), emitDrill: vi.fn() },
+    }
+    const realLightCtx: GeoStageContext = {
+      ...realOpsCtx,
+      theme: lightTheme,
+    }
+
+    const ecInst = { setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), isDisposed: () => false }
+    const ecAdapter = createEChartsGeoAdapter({
+      echarts: { init: vi.fn(() => ecInst), registerMap: vi.fn(), getMap: () => null },
+      geoJson: { type: 'FeatureCollection', features: [] },
+      initialData: SAMPLE_DATA,
+    })
+    await ecAdapter.mount(document.createElement('div'), realOpsCtx)
+    expect((ecInst.setOption.mock.calls[0][0] as any).series[0].itemStyle.color).toBe('#10b981')
+    ecAdapter.update?.(undefined, realLightCtx)
+    expect((ecInst.setOption.mock.calls[1][0] as any).series[0].itemStyle.color).toBe('#2563eb')
+    ecAdapter.dispose?.()
+
+    const polylineSpy = vi.fn(() => ({}))
+    const amapInst = { add: vi.fn(), remove: vi.fn(), destroy: vi.fn(), setMapStyle: vi.fn() }
+    const amapAdapter = createAMapAdapter({
+      AMap: { Map: vi.fn(() => amapInst), Marker: vi.fn(() => ({})), Polyline: polylineSpy },
+      initialData: SAMPLE_DATA,
+    })
+    await amapAdapter.mount(document.createElement('div'), realOpsCtx)
+    expect(polylineSpy).toHaveBeenCalledWith(expect.objectContaining({ strokeColor: '#10b981' }))
+    amapAdapter.dispose?.()
+
+    const setPaintSpy = vi.fn()
+    const mlMap = { resize: vi.fn(), remove: vi.fn(), setPaintProperty: setPaintSpy }
+    const markerEls: HTMLElement[] = []
+    const mapCtorSpy = vi.fn((_opts?: Record<string, unknown>) => mlMap)
+    const mlAdapter = createMapLibreAdapter({
+      maplibre: {
+        Map: mapCtorSpy,
+        Marker: vi.fn((opts?: Record<string, unknown>) => {
+          if (opts?.element instanceof HTMLElement) markerEls.push(opts.element)
+          return { setLngLat: vi.fn().mockReturnThis(), addTo: vi.fn().mockReturnThis(), remove: vi.fn() }
+        }),
+      },
+      initialData: SAMPLE_DATA,
+    })
+    await mlAdapter.mount(document.createElement('div'), realOpsCtx)
+    expect((mapCtorSpy.mock.calls[0][0] as any).style.layers[0].paint['background-color']).toBe('#0d1117')
+    expect(markerEls[0].style.borderColor).toBeTruthy()
+    mlAdapter.update?.(undefined, realLightCtx)
+    expect(setPaintSpy).toHaveBeenCalledWith('background', 'background-color', '#f1f5f9')
+    mlAdapter.dispose?.()
   })
 })

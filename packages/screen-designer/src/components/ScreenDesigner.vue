@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import {
   ScreenHeader,
   ScreenPanel,
@@ -46,6 +46,7 @@ const emit = defineEmits<{
 }>()
 
 let syncingFromProp = false
+let lastEmittedSchema: ScreenSchema | null = null
 
 const designer = useScreenDesigner({
   initialSchema: props.modelValue,
@@ -54,6 +55,7 @@ const designer = useScreenDesigner({
   templates: props.templates,
   onChange: (next) => {
     if (syncingFromProp) return
+    lastEmittedSchema = next
     emit('update:modelValue', next)
     emit('change', next)
   },
@@ -104,6 +106,11 @@ watch(
   () => props.modelValue,
   (next) => {
     if (!next) return
+    if (lastEmittedSchema && toRaw(next) === lastEmittedSchema) {
+      lastEmittedSchema = null
+      return
+    }
+    lastEmittedSchema = null
     const nextStr = serializeScreenSchema(next, false)
     const currStr = serializeScreenSchema(schema.value, false)
     if (nextStr !== currStr) {

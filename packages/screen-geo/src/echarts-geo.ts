@@ -9,7 +9,7 @@ import type {
   GeoStageData,
   GeoThemeLike,
 } from './types'
-import { emitGeoPointSelection, normalizeGeoStageData } from './types'
+import { emitGeoPointSelection, normalizeGeoStageData, resolveGeoThemeTokens } from './types'
 
 export interface EChartsGeoInstanceLike {
   setOption: (option: Record<string, unknown>, notMerge?: boolean) => void
@@ -48,10 +48,7 @@ function buildDefaultEChartsGeoOption(
   mapName: string,
   options: Pick<EChartsGeoAdapterOptions, 'roam' | 'zoom' | 'center'>,
 ): Record<string, unknown> {
-  const accent = theme.accent || '#38bdf8'
-  const border = theme.border || 'rgba(56, 189, 248, 0.35)'
-  const areaBg = theme.panelBg || '#0f172a'
-  const textColor = theme.textPrimary || '#e2e8f0'
+  const { accent, border, panelBg: areaBg, textPrimary: textColor } = resolveGeoThemeTokens(theme)
   const points = data.points ?? []
   const lines = data.lines ?? []
 
@@ -166,7 +163,7 @@ export function createEChartsGeoAdapter(options: EChartsGeoAdapterOptions = {}):
         mod.registerMap(mapName, geoJson)
       }
 
-      const isDark = ctx.theme?.key !== 'executive-light'
+      const { isDark } = resolveGeoThemeTokens(ctx.theme)
       instance = mod.init(container, isDark ? 'dark' : undefined, {
         renderer: options.renderer ?? 'canvas',
       })
@@ -201,9 +198,11 @@ export function createEChartsGeoAdapter(options: EChartsGeoAdapterOptions = {}):
 
     update(data, ctx) {
       currentCtx = ctx
-      currentData = normalizeGeoStageData(data)
+      if (data !== undefined) {
+        currentData = normalizeGeoStageData(data)
+      }
       if (fallbackAdapter) {
-        fallbackAdapter.update?.(currentData, ctx)
+        fallbackAdapter.update?.(data !== undefined ? currentData : undefined, ctx)
         return
       }
       applyChartData(ctx)

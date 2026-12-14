@@ -12,15 +12,20 @@ import type {
   GeoStageContext,
   GeoStageData,
 } from './types'
-import { emitGeoPointSelection, normalizeGeoStageData } from './types'
+import { emitGeoPointSelection, normalizeGeoStageData, resolveGeoThemeTokens } from './types'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const VIEW_W = 640
 const VIEW_H = 360
 
-function severityColor(severity: GeoSeverity | undefined, accent: string): string {
-  if (severity === 'critical') return '#ef4444'
-  if (severity === 'warning') return '#f59e0b'
+function severityColor(
+  severity: GeoSeverity | undefined,
+  accent: string,
+  warning: string,
+  danger: string,
+): string {
+  if (severity === 'critical') return danger
+  if (severity === 'warning') return warning
   return accent
 }
 
@@ -57,12 +62,8 @@ export function createOfflineGeoAdapter(options: OfflineGeoAdapterOptions = {}):
     }
     hostEl.replaceChildren()
 
-    const theme = currentCtx.theme ?? {}
-    const accent = theme.accent || '#38bdf8'
-    const border = theme.border || 'rgba(56, 189, 248, 0.25)'
-    const textPrimary = theme.textPrimary || '#e2e8f0'
-    const textSecondary = theme.textSecondary || '#94a3b8'
-    const panelBg = theme.panelBg || 'rgba(15, 23, 42, 0.72)'
+    const { accent, border, textPrimary, textSecondary, panelBg, warning, danger } =
+      resolveGeoThemeTokens(currentCtx.theme)
 
     const points = currentData.points ?? []
     const lines = currentData.lines ?? []
@@ -141,7 +142,7 @@ export function createOfflineGeoAdapter(options: OfflineGeoAdapterOptions = {}):
     // Interactive geo points
     for (const pt of points) {
       const pos = projectGeoToLocal(pt.coord, bounds, VIEW_W, VIEW_H)
-      const color = severityColor(pt.severity, accent)
+      const color = severityColor(pt.severity, accent, warning, danger)
       const isActive = activePointId === pt.id
 
       const group = createSvgEl('g', {
@@ -246,7 +247,9 @@ export function createOfflineGeoAdapter(options: OfflineGeoAdapterOptions = {}):
     },
     update(data, ctx) {
       currentCtx = ctx
-      currentData = normalizeGeoStageData(data)
+      if (data !== undefined) {
+        currentData = normalizeGeoStageData(data)
+      }
       render()
     },
     resize() {

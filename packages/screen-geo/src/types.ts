@@ -42,6 +42,7 @@ export interface GeoScaleContextLike {
 
 export interface GeoThemeLike {
   key?: string
+  isDark?: boolean
   bg?: string
   panelBg?: string
   border?: string
@@ -49,6 +50,57 @@ export interface GeoThemeLike {
   textPrimary?: string
   textSecondary?: string
   palette?: string[]
+  chartColors?: string[]
+  tokens?: Record<string, string>
+}
+
+export interface ResolvedGeoTheme {
+  key: string
+  isDark: boolean
+  bg: string
+  panelBg: string
+  border: string
+  accent: string
+  textPrimary: string
+  textSecondary: string
+  warning: string
+  danger: string
+  palette: string[]
+}
+
+/**
+ * Resolves theme colors from either `@vebk/screen` `ScreenThemeConfig` (`tokens['--vebk-screen-*']`)
+ * or flat custom `GeoThemeLike` overrides.
+ */
+export function resolveGeoThemeTokens(theme?: GeoThemeLike): ResolvedGeoTheme {
+  const tokens = theme?.tokens
+  const key = theme?.key ?? 'cyber-dark'
+  const isDark = theme?.isDark ?? key !== 'executive-light'
+
+  return {
+    key,
+    isDark,
+    bg: theme?.bg ?? tokens?.['--vebk-screen-bg'] ?? (isDark ? '#050b18' : '#f1f5f9'),
+    panelBg:
+      theme?.panelBg ??
+      tokens?.['--vebk-screen-surface'] ??
+      tokens?.['--vebk-screen-bg'] ??
+      (isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(255, 255, 255, 0.92)'),
+    border:
+      theme?.border ??
+      tokens?.['--vebk-screen-border'] ??
+      (isDark ? 'rgba(56, 189, 248, 0.35)' : 'rgba(148, 163, 184, 0.36)'),
+    accent: theme?.accent ?? tokens?.['--vebk-screen-accent'] ?? (isDark ? '#38bdf8' : '#2563eb'),
+    textPrimary:
+      theme?.textPrimary ?? tokens?.['--vebk-screen-text'] ?? (isDark ? '#e2e8f0' : '#0f172a'),
+    textSecondary:
+      theme?.textSecondary ??
+      tokens?.['--vebk-screen-text-muted'] ??
+      (isDark ? '#94a3b8' : '#64748b'),
+    warning: tokens?.['--vebk-screen-warning'] ?? (isDark ? '#f59e0b' : '#d97706'),
+    danger: tokens?.['--vebk-screen-danger'] ?? (isDark ? '#ef4444' : '#dc2626'),
+    palette: theme?.palette ?? theme?.chartColors ?? ['#38bdf8', '#22c55e', '#f59e0b', '#ef4444'],
+  }
 }
 
 export interface GeoLinkageLike {

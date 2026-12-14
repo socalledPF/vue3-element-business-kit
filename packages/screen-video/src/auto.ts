@@ -4,7 +4,12 @@ import { createHlsVideoAdapter } from './hls'
 import type { HlsVideoAdapterOptions } from './hls'
 import { createReconnectScheduler } from './reconnect'
 import type { BaseVideoAdapterOptions, VideoProtocol, VideoWallAdapter } from './types'
-import { detectVideoProtocol, safePlayVideo, updateVideoElementStatus } from './types'
+import {
+  detectVideoProtocol,
+  releaseVideoElement,
+  safePlayVideo,
+  updateVideoElementStatus,
+} from './types'
 import { createWebRtcVideoAdapter } from './webrtc'
 import type { WebRtcVideoAdapterOptions } from './webrtc'
 
@@ -58,7 +63,7 @@ export function createNativeVideoAdapter(options: BaseVideoAdapterOptions = {}):
         scheduler.cancel()
         videoEl.removeEventListener('playing', onPlaying)
         videoEl.removeEventListener('error', onError)
-        videoEl.removeAttribute('src')
+        releaseVideoElement(videoEl, true)
       }
     },
   }

@@ -29,7 +29,7 @@ export type {
   AMapNamespaceLike,
   AMapOverlayLike,
 } from './amap'
-export { emitGeoPointSelection, normalizeGeoStageData } from './types'
+export { emitGeoPointSelection, normalizeGeoStageData, resolveGeoThemeTokens } from './types'
 export type {
   AntiScalePickEvent,
   BaseGeoAdapterOptions,
@@ -44,4 +44,5 @@ export type {
   GeoStageContext,
   GeoStageData,
   GeoThemeLike,
+  ResolvedGeoTheme,
 } from './types'

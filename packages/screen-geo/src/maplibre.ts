@@ -7,7 +7,7 @@ import type {
   GeoStageContext,
   GeoStageData,
 } from './types'
-import { emitGeoPointSelection, normalizeGeoStageData } from './types'
+import { emitGeoPointSelection, normalizeGeoStageData, resolveGeoThemeTokens } from './types'
 
 export interface MapLibreMarkerLike {
   setLngLat: (coord: GeoCoordinate) => MapLibreMarkerLike
@@ -23,6 +23,7 @@ export interface MapLibreMapLike {
   unproject?: (point: [number, number]) => { lng: number; lat: number }
   setCenter?: (center: GeoCoordinate) => void
   setZoom?: (zoom: number) => void
+  setPaintProperty?: (layerId: string, name: string, value: unknown) => void
 }
 
 export interface MapLibreModuleLike {
@@ -84,7 +85,7 @@ export function createMapLibreAdapter(options: MapLibreAdapterOptions = {}): Geo
     clearMarkers()
     if (!map || !maplibreMod?.Marker || !currentCtx || !hostEl) return
     const picker = createAntiScaleCoordinatePicker(hostEl, currentCtx.scale)
-    const accent = currentCtx.theme?.accent || '#38bdf8'
+    const { accent, panelBg, textPrimary } = resolveGeoThemeTokens(currentCtx.theme)
 
     for (const pt of currentData.points ?? []) {
       const markerEl = typeof document !== 'undefined' ? document.createElement('button') : undefined
@@ -93,7 +94,11 @@ export function createMapLibreAdapter(options: MapLibreAdapterOptions = {}): Geo
         markerEl.setAttribute('data-maplibre-point-id', pt.id)
         markerEl.setAttribute('aria-label', pt.label)
         markerEl.textContent = pt.label
-        markerEl.style.cssText = `padding:2px 6px;border-radius:999px;border:1px solid ${accent};background:rgba(15,23,42,0.85);color:#fff;font-size:11px;cursor:pointer;`
+        markerEl.style.cssText =
+          'padding:2px 6px;border-radius:999px;border-width:1px;border-style:solid;font-size:11px;cursor:pointer;'
+        markerEl.style.borderColor = accent
+        markerEl.style.background = panelBg
+        markerEl.style.color = textPrimary
         markerEl.addEventListener('click', (ev) => {
           ev.stopPropagation()
           if (!currentCtx) return
@@ -128,6 +133,9 @@ export function createMapLibreAdapter(options: MapLibreAdapterOptions = {}): Geo
         return
       }
 
+      const resolvedTheme = resolveGeoThemeTokens(ctx.theme)
+      const bgColor = ctx.theme?.panelBg || resolvedTheme.bg
+
       maplibreMod = mod
       map = new mod.Map({
         container,
@@ -139,7 +147,7 @@ export function createMapLibreAdapter(options: MapLibreAdapterOptions = {}): Geo
               {
                 id: 'background',
                 type: 'background',
-                paint: { 'background-color': ctx.theme?.panelBg || '#0b132b' },
+                paint: { 'background-color': bgColor },
               },
             ],
           },
@@ -170,10 +178,20 @@ export function createMapLibreAdapter(options: MapLibreAdapterOptions = {}): Geo
 
     update(data, ctx) {
       currentCtx = ctx
-      currentData = normalizeGeoStageData(data)
+      if (data !== undefined) {
+        currentData = normalizeGeoStageData(data)
+      }
       if (fallbackAdapter) {
-        fallbackAdapter.update?.(currentData, ctx)
+        fallbackAdapter.update?.(data !== undefined ? currentData : undefined, ctx)
         return
+      }
+      if (!options.style) {
+        const bgColor = ctx.theme?.panelBg || resolveGeoThemeTokens(ctx.theme).bg
+        try {
+          map?.setPaintProperty?.('background', 'background-color', bgColor)
+        } catch {
+          // Ignore when map style is still loading
+        }
       }
       if (currentData.center) map?.setCenter?.(currentData.center)
       if (currentData.zoom !== undefined) map?.setZoom?.(currentData.zoom)

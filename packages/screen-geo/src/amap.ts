@@ -7,7 +7,7 @@ import type {
   GeoStageContext,
   GeoStageData,
 } from './types'
-import { emitGeoPointSelection, normalizeGeoStageData } from './types'
+import { emitGeoPointSelection, normalizeGeoStageData, resolveGeoThemeTokens } from './types'
 
 export interface AMapOverlayLike {
   on?: (eventName: string, handler: (event: any) => void) => void
@@ -87,9 +87,9 @@ async function resolveAMapNamespace(
 
 function resolveDefaultAMapStyle(ctx: GeoStageContext, explicit?: string): string {
   if (explicit) return explicit
-  return ctx.theme?.key === 'executive-light'
-    ? 'amap://styles/normal'
-    : 'amap://styles/darkblue'
+  return resolveGeoThemeTokens(ctx.theme).isDark
+    ? 'amap://styles/darkblue'
+    : 'amap://styles/normal'
 }
 
 export function createAMapAdapter(options: AMapAdapterOptions = {}): GeoStageAdapter {
@@ -142,7 +142,7 @@ export function createAMapAdapter(options: AMapAdapterOptions = {}): GeoStageAda
     }
 
     if (amapNs.Polyline) {
-      const accent = currentCtx.theme?.accent || '#38bdf8'
+      const { accent } = resolveGeoThemeTokens(currentCtx.theme)
       for (const ln of currentData.lines ?? []) {
         created.push(
           new amapNs.Polyline({
@@ -212,9 +212,11 @@ export function createAMapAdapter(options: AMapAdapterOptions = {}): GeoStageAda
 
     update(data, ctx) {
       currentCtx = ctx
-      currentData = normalizeGeoStageData(data)
+      if (data !== undefined) {
+        currentData = normalizeGeoStageData(data)
+      }
       if (fallbackAdapter) {
-        fallbackAdapter.update?.(currentData, ctx)
+        fallbackAdapter.update?.(data !== undefined ? currentData : undefined, ctx)
         return
       }
       map?.setMapStyle?.(resolveDefaultAMapStyle(ctx, options.mapStyle))

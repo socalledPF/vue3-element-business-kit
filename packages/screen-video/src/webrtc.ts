@@ -1,6 +1,11 @@
 import { createReconnectScheduler } from './reconnect'
 import type { BaseVideoAdapterOptions, VideoStreamLike, VideoWallAdapter } from './types'
-import { safePlayVideo, updateVideoElementStatus } from './types'
+import {
+  releaseVideoElement,
+  safePlayVideo,
+  stopMediaStreamTracks,
+  updateVideoElementStatus,
+} from './types'
 
 export interface PeerConnectionLike {
   connectionState?: string
@@ -80,11 +85,16 @@ export function createWebRtcVideoAdapter(options: WebRtcVideoAdapterOptions = {}
       let disposed = false
       let pc: PeerConnectionLike | null = null
       let abortCtrl: AbortController | null = null
+      let activeStream: MediaStream | null = null
 
-      const cleanupPeer = () => {
+      const cleanupPeer = (flushDecoder = false) => {
         if (abortCtrl) {
           abortCtrl.abort()
           abortCtrl = null
+        }
+        if (activeStream) {
+          stopMediaStreamTracks(activeStream)
+          activeStream = null
         }
         if (pc) {
           pc.ontrack = null
@@ -96,11 +106,7 @@ export function createWebRtcVideoAdapter(options: WebRtcVideoAdapterOptions = {}
           }
           pc = null
         }
-        try {
-          ;(videoEl as any).srcObject = null
-        } catch {
-          // Ignore readonly srcObject in mock DOM
-        }
+        releaseVideoElement(videoEl, flushDecoder)
       }
 
       const scheduler = createReconnectScheduler(
@@ -138,6 +144,10 @@ export function createWebRtcVideoAdapter(options: WebRtcVideoAdapterOptions = {}
             if (disposed) return
             const mediaStream = event.streams?.[0]
             if (mediaStream) {
+              if (activeStream && activeStream !== mediaStream) {
+                stopMediaStreamTracks(activeStream)
+              }
+              activeStream = mediaStream
               ;(videoEl as any).srcObject = mediaStream
               safePlayVideo(videoEl, autoPlay)
             }
@@ -182,7 +192,7 @@ export function createWebRtcVideoAdapter(options: WebRtcVideoAdapterOptions = {}
       return () => {
         disposed = true
         scheduler.cancel()
-        cleanupPeer()
+        cleanupPeer(true)
       }
     },
   }

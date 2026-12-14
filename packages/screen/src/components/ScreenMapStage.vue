@@ -1,9 +1,5 @@
-<script lang="ts">
-let mapStageUid = 0
-</script>
-
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useNamespace } from '@vebk/hooks'
 import { useScreenLinkage, useScreenScale, useScreenTheme } from '../runtime'
 import type {
@@ -33,7 +29,7 @@ const scale = useScreenScale()
 const themeCtx = useScreenTheme()
 const linkage = useScreenLinkage()
 
-const radarGradientId = `vebk-screen-radar-${++mapStageUid}`
+const radarGradientId = `vebk-screen-radar-${useId()}`
 const mountRef = ref<HTMLElement>()
 const activePointId = ref<string | null>(null)
 let resizeObserver: ResizeObserver | null = null
@@ -138,11 +134,23 @@ watch(
   },
 )
 
-watch([() => props.data, () => themeCtx.themeKey.value], () => {
-  if (activeAdapter && props.data !== undefined) {
-    activeAdapter.update?.(props.data, getStageContext())
-  }
-})
+watch(
+  () => props.data,
+  (next) => {
+    if (activeAdapter && next !== undefined) {
+      activeAdapter.update?.(next, getStageContext())
+    }
+  },
+)
+
+watch(
+  () => themeCtx.themeKey.value,
+  () => {
+    if (activeAdapter) {
+      activeAdapter.update?.(props.data, getStageContext())
+    }
+  },
+)
 
 onBeforeUnmount(() => {
   unmounted = true

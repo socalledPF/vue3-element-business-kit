@@ -13,7 +13,7 @@ import VebkUI, {
   useTheme,
 } from '@vebk/ui'
 import VebkCharts, { ProStatCard } from '@vebk/charts'
-import VebkScreen, { ScreenHeader } from '@vebk/screen'
+import VebkScreen, { ScreenHeader, ScreenMapStage } from '@vebk/screen'
 
 afterEach(() => {
   window.localStorage.clear()
@@ -88,6 +88,10 @@ describe('SSR -> Client Hydration zero-mismatch verification', () => {
                   }),
                   h(ProStatCard, { title: '水合 KPI', value: 1200 }),
                   h(ScreenHeader, { title: '水合大屏顶栏', showClock: true }),
+                  h(ScreenMapStage, {
+                    title: '水合地理舞台',
+                    points: [{ id: 'p1', label: '华东节点', x: 52, y: 48 }],
+                  }),
                 ],
               ),
             )

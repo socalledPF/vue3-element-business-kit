@@ -95,6 +95,7 @@ describe('@vebk/screen-video', () => {
       })
 
       const videoEl = document.createElement('video')
+      const loadSpy = vi.spyOn(videoEl, 'load').mockImplementation(() => {})
       const cleanup = adapter.attach(videoEl, {
         id: 'cam-hls',
         title: 'HLS Cam',
@@ -123,6 +124,7 @@ describe('@vebk/screen-video', () => {
 
       cleanup?.()
       expect(destroySpy).toHaveBeenCalled()
+      expect(loadSpy).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
@@ -171,6 +173,7 @@ describe('@vebk/screen-video', () => {
         reconnect: { baseDelayMs: 60, maxRetries: 1 },
       })
       const videoEl = document.createElement('video')
+      const loadSpy = vi.spyOn(videoEl, 'load').mockImplementation(() => {})
       const cleanup = adapter.attach(videoEl, {
         id: 'cam-flv',
         title: 'FLV Cam',
@@ -190,6 +193,7 @@ describe('@vebk/screen-video', () => {
 
       cleanup?.()
       expect(playerMock.destroy).toHaveBeenCalled()
+      expect(loadSpy).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }
@@ -236,6 +240,7 @@ describe('@vebk/screen-video', () => {
       })
 
       const videoEl = document.createElement('video')
+      const loadSpy = vi.spyOn(videoEl, 'load').mockImplementation(() => {})
       const cleanup = adapter.attach(videoEl, {
         id: 'cam-rtc',
         title: 'WebRTC Cam',
@@ -244,7 +249,11 @@ describe('@vebk/screen-video', () => {
 
       for (let i = 0; i < 6; i++) await Promise.resolve()
       expect(negotiateSpy).toHaveBeenCalledTimes(1)
+      const trackStopSpy = vi.fn()
       const fakeStream = new MediaStream()
+      ;(fakeStream as unknown as { getTracks: () => Array<{ stop: () => void }> }).getTracks = () => [
+        { stop: trackStopSpy },
+      ]
       peers[0].ontrack?.({ streams: [fakeStream] })
       expect(videoEl.srcObject).toBe(fakeStream)
 
@@ -252,7 +261,7 @@ describe('@vebk/screen-video', () => {
       peers[0].onconnectionstatechange?.()
       expect(videoEl.getAttribute('data-vebk-video-status')).toBe('playing')
 
-      // ICE failure triggers backoff reconnect
+      // ICE failure triggers backoff reconnect and stops previous MediaStream tracks
       peers[0].connectionState = 'failed'
       peers[0].onconnectionstatechange?.()
       expect(videoEl.getAttribute('data-vebk-video-status')).toBe('reconnecting')
@@ -260,9 +269,12 @@ describe('@vebk/screen-video', () => {
       await vi.advanceTimersByTimeAsync(100)
       for (let i = 0; i < 6; i++) await Promise.resolve()
       expect(negotiateSpy).toHaveBeenCalledTimes(2)
+      expect(trackStopSpy).toHaveBeenCalled()
 
       cleanup?.()
       expect(closeSpy).toHaveBeenCalled()
+      expect(videoEl.srcObject).toBeNull()
+      expect(loadSpy).toHaveBeenCalledTimes(1)
     } finally {
       vi.useRealTimers()
     }

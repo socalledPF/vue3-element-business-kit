@@ -85,3 +85,49 @@ export function safePlayVideo(videoEl: HTMLVideoElement, autoPlay = true) {
     // Ignore synchronous play errors in headless DOM
   }
 }
+
+export function stopMediaStreamTracks(stream: unknown) {
+  const mediaStream = stream as { getTracks?: () => Array<{ stop?: () => void }> } | null | undefined
+  if (!mediaStream || typeof mediaStream.getTracks !== 'function') return
+  try {
+    for (const track of mediaStream.getTracks()) {
+      try {
+        track.stop?.()
+      } catch {
+        // Ignore individual track stop errors
+      }
+    }
+  } catch {
+    // Ignore stream track iteration errors in mock DOM
+  }
+}
+
+/**
+ * Releases active MediaStream tracks, clears `src`/`srcObject`, and flushes
+ * hardware video decoder buffers for 7x24 video walls.
+ */
+export function releaseVideoElement(videoEl: HTMLVideoElement, clearSrc = true) {
+  try {
+    videoEl.pause?.()
+  } catch {
+    // Ignore pause errors in headless DOM
+  }
+  try {
+    stopMediaStreamTracks((videoEl as any).srcObject)
+  } catch {
+    // Ignore srcObject getter errors in mock DOM
+  }
+  try {
+    ;(videoEl as any).srcObject = null
+  } catch {
+    // Ignore readonly srcObject in mock DOM
+  }
+  if (clearSrc) {
+    videoEl.removeAttribute('src')
+    try {
+      videoEl.load?.()
+    } catch {
+      // Ignore load errors in headless DOM
+    }
+  }
+}

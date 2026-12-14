@@ -464,11 +464,37 @@ describe('@vebk/screen runtime & components', () => {
     await nextTick()
     expect(asyncAdapter.dispose).toHaveBeenCalledTimes(1)
 
-    const m1 = mount(ScreenMapStage, { props: { points: [] } })
-    const m2 = mount(ScreenMapStage, { props: { points: [] } })
-    expect(m1.find('radialGradient').attributes('id')).not.toBe(
-      m2.find('radialGradient').attributes('id'),
+    const pair = mount({
+      render: () => h('div', [h(ScreenMapStage, { points: [] }), h(ScreenMapStage, { points: [] })]),
+    })
+    const gradients = pair.findAll('radialGradient')
+    expect(gradients).toHaveLength(2)
+    expect(gradients[0].attributes('id')).not.toBe(gradients[1].attributes('id'))
+    pair.unmount()
+
+    // Theme changes notify mounted ScreenMapStage adapters even when props.data is omitted
+    const themeOnlyAdapter: ScreenStageAdapter = {
+      mount: vi.fn(),
+      update: vi.fn(),
+      dispose: vi.fn(),
+    }
+    const themedStage = mount(ScreenContainer, {
+      props: { mode: 'responsive', theme: 'cyber-dark' },
+      slots: {
+        default: () => h(ScreenMapStage, { adapter: themeOnlyAdapter }),
+      },
+    })
+    await nextTick()
+    expect(themeOnlyAdapter.mount).toHaveBeenCalledTimes(1)
+    await themedStage.setProps({ theme: 'executive-light' })
+    await nextTick()
+    expect(themeOnlyAdapter.update).toHaveBeenCalledWith(
+      undefined,
+      expect.objectContaining({
+        theme: expect.objectContaining({ key: 'executive-light' }),
+      }),
     )
+    themedStage.unmount()
 
     // 4. ScreenVideoWall re-binds on adapter swap and stream URL change
     const teardown1 = vi.fn()

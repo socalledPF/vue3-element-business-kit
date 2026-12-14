@@ -1,6 +1,6 @@
 import { createReconnectScheduler } from './reconnect'
 import type { BaseVideoAdapterOptions, VideoWallAdapter } from './types'
-import { safePlayVideo, updateVideoElementStatus } from './types'
+import { releaseVideoElement, safePlayVideo, updateVideoElementStatus } from './types'
 
 export interface FlvPlayerLike {
   attachMediaElement: (el: HTMLMediaElement) => void
@@ -163,6 +163,7 @@ export function createFlvVideoAdapter(options: FlvVideoAdapterOptions = {}): Vid
         disposed = true
         scheduler.cancel()
         cleanupPlayer()
+        releaseVideoElement(videoEl, true)
       }
     },
   }

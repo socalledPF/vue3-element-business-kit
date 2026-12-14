@@ -1,6 +1,6 @@
 import { createReconnectScheduler } from './reconnect'
 import type { BaseVideoAdapterOptions, VideoWallAdapter } from './types'
-import { safePlayVideo, updateVideoElementStatus } from './types'
+import { releaseVideoElement, safePlayVideo, updateVideoElementStatus } from './types'
 
 export interface HlsInstanceLike {
   loadSource: (url: string) => void
@@ -180,7 +180,7 @@ export function createHlsVideoAdapter(options: HlsVideoAdapterOptions = {}): Vid
         disposed = true
         scheduler.cancel()
         cleanupPlayer()
-        videoEl.removeAttribute('src')
+        releaseVideoElement(videoEl, true)
       }
     },
   }

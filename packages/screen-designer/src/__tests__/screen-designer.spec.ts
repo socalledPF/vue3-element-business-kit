@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { createApp, createSSRApp, defineComponent, h, nextTick } from 'vue'
+import { createApp, createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import {
   ScreenRenderer,
@@ -425,5 +425,37 @@ describe('@vebk/screen-designer composable & studio component', () => {
     const html = await renderToString(ssrApp)
     expect(html).toContain('vebk-screen-designer')
     expect(html).toContain('ScreenDesigner')
+  })
+
+  it('skips self-echoed v-model serialization while still syncing subsequent external mutations (P2-02)', async () => {
+    const model = ref<ScreenSchema>(
+      createDefaultScreenSchema({ id: 'vmodel-sync', title: '初始大屏标题' }),
+    )
+    const host = mount({
+      components: { ScreenDesigner },
+      setup() {
+        return { model }
+      },
+      template: `<ScreenDesigner v-model="model" :height="640" />`,
+    })
+
+    const stringifySpy = vi.spyOn(JSON, 'stringify')
+    stringifySpy.mockClear()
+
+    // Internal theme switch emits v-model back to host -> watcher skips redundant serializeScreenSchema pair
+    await host.find('[data-designer-theme="ops-graphite"]').trigger('click')
+    await nextTick()
+    expect(model.value.theme).toBe('ops-graphite')
+    const schemaEchoCalls = stringifySpy.mock.calls.filter(
+      ([arg]) => Boolean(arg && typeof arg === 'object' && (arg as Record<string, unknown>).id === 'vmodel-sync'),
+    )
+    expect(schemaEchoCalls).toHaveLength(0)
+    stringifySpy.mockRestore()
+
+    // Subsequent external in-place mutation on the SAME emitted object still syncs cleanly
+    model.value.title = '外部实时注入标题'
+    await nextTick()
+    expect(host.text()).toContain('外部实时注入标题')
+    host.unmount()
   })
 })
