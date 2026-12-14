@@ -58,7 +58,44 @@ export function auditVebkCode(code: string): CodeAuditReport {
       severity: 'error',
       message: 'Importing internal workspace packages (@vebk/utils, @vebk/components, @vebk/hooks, etc.) fails for external consumers.',
       recommendation:
-        "Import public APIs from '@vebk/ui', '@vebk/ui/utils', '@vebk/ui/resolver', '@vebk/charts', or '@vebk/screen'.",
+        "Import public APIs from '@vebk/ui', '@vebk/ui/utils', '@vebk/ui/resolver', '@vebk/charts', '@vebk/screen', '@vebk/screen-geo', '@vebk/screen-video', or '@vebk/screen-designer'.",
+    })
+  }
+
+  // 5b. Importing ScreenDesigner / geo / video adapters from @vebk/ui or @vebk/screen instead of their dedicated packages
+  if (
+    /from\s+['"]@vebk\/(ui|screen)['"]/.test(code) &&
+    /\b(ScreenDesigner|useScreenDesigner|validateScreenSchema|parseScreenSchema)\b/.test(code)
+  ) {
+    findings.push({
+      ruleId: 'vebk/screen-designer-package-boundary',
+      severity: 'error',
+      message: 'ScreenDesigner and schema protocol helpers belong to @vebk/screen-designer, not @vebk/ui or @vebk/screen.',
+      recommendation: "Import visual editor APIs from '@vebk/screen-designer'.",
+    })
+  }
+
+  if (
+    /from\s+['"]@vebk\/(ui|screen)['"]/.test(code) &&
+    /\b(createEChartsGeoAdapter|createMapLibreAdapter|createAMapAdapter|createOfflineGeoAdapter)\b/.test(code)
+  ) {
+    findings.push({
+      ruleId: 'vebk/screen-geo-package-boundary',
+      severity: 'error',
+      message: 'IOC map adapters belong to @vebk/screen-geo, not @vebk/ui or @vebk/screen.',
+      recommendation: "Import GIS/map adapters from '@vebk/screen-geo'.",
+    })
+  }
+
+  if (
+    /from\s+['"]@vebk\/(ui|screen)['"]/.test(code) &&
+    /\b(createAutoVideoAdapter|createHlsVideoAdapter|createFlvVideoAdapter|createWebRtcVideoAdapter)\b/.test(code)
+  ) {
+    findings.push({
+      ruleId: 'vebk/screen-video-package-boundary',
+      severity: 'error',
+      message: 'IOC video stream adapters belong to @vebk/screen-video, not @vebk/ui or @vebk/screen.',
+      recommendation: "Import HLS/FLV/WebRTC video adapters from '@vebk/screen-video'.",
     })
   }
 

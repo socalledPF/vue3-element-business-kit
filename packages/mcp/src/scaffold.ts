@@ -18,7 +18,7 @@ export interface GeneratedScaffold {
 }
 
 function toSafeIdentifier(raw: string): string {
-  const cleaned = raw.replace(/[^a-zA-Z0-9]/g, '')
+  const cleaned = raw.replace(/[^a-zA-Z0-9]/g, '').replace(/^\d+/, '')
   if (!cleaned) return 'Order'
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
 }
@@ -43,13 +43,14 @@ export function generatePageScaffold(params: GenerateScaffoldParams): GeneratedS
         : ''
       const fieldCols = customFields
         .map((field) => {
+          const lit = JSON.stringify(field).replace(/</g, '\\u003c')
           if (field.toLowerCase().includes('status')) {
-            return `  { prop: '${field}', label: '${field}', valueType: 'dict', dictType: '${lower}_status', dictMode: 'dot', search: true },`
+            return `  { prop: ${lit}, label: ${lit}, valueType: 'dict', dictType: '${lower}_status', dictMode: 'dot', search: true },`
           }
           if (field.toLowerCase().includes('amount') || field.toLowerCase().includes('price')) {
-            return `  { prop: '${field}', label: '${field}', valueType: 'money', summary: 'sum' },`
+            return `  { prop: ${lit}, label: ${lit}, valueType: 'money', summary: 'sum' },`
           }
-          return `  { prop: '${field}', label: '${field}', search: true, editable: { required: true } },`
+          return `  { prop: ${lit}, label: ${lit}, search: true, editable: { required: true } },`
         })
         .join('\n')
 

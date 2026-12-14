@@ -62,8 +62,10 @@ export default defineConfig({
         'packages/screen-video/src/**/*.ts',
         'packages/screen-designer/src/**/*.{ts,vue}',
         'packages/resolver/src/**/*.ts',
+        'packages/create-vebk/src/**/*.ts',
+        'packages/mcp/src/**/*.ts',
       ],
-      exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts'],
+      exclude: ['**/__tests__/**', '**/*.d.ts', '**/types.ts', '**/bin.ts'],
       thresholds: {
         statements: 85,
         lines: 85,

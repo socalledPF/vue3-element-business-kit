@@ -1,9 +1,9 @@
 import type { GeneratedFile, ScaffoldOptions } from './types'
 
 const PUBLISHED_VERSIONS = {
-  vebkUi: '^1.1.1',
-  vebkCharts: '^1.0.0',
-  vebkScreen: '^1.0.1',
+  vebkUi: '^1.3.0',
+  vebkCharts: '^1.1.0',
+  vebkScreen: '^1.0.2',
   echarts: '^5.6.0',
   elementPlus: '^2.9.5',
   elementPlusIcons: '^2.3.1',
@@ -15,6 +15,17 @@ const PUBLISHED_VERSIONS = {
   vite: '^6.2.0',
   vueTsc: '^2.2.8',
 } as const
+
+function escapeHtmlText(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/\{\{/g, '&#123;&#123;')
+    .replace(/\}\}/g, '&#125;&#125;')
+}
 
 function buildPackageJson(options: ScaffoldOptions): string {
   const { charts, screen } = options.features
@@ -132,7 +143,7 @@ function buildIndexHtml(options: ScaffoldOptions): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>${options.projectName} (@vebk/ui)</title>
+    <title>${escapeHtmlText(options.projectName)} (@vebk/ui)</title>
   </head>
   <body>
     <div id="app"></div>
@@ -654,7 +665,7 @@ const navItems = [
 ${navItems.join('\n')}
 ]
 
-const currentTitle = computed(() => String(route.meta.title ?? '${options.projectName}'))
+const currentTitle = computed(() => String(route.meta.title ?? ${JSON.stringify(options.projectName).replace(/</g, '\\u003c')}))
 </script>
 
 <template>
@@ -662,7 +673,7 @@ const currentTitle = computed(() => String(route.meta.title ?? '${options.projec
     <aside class="app-sidebar">
       <div class="app-brand">
         <span class="app-brand__dot" />
-        <span class="app-brand__name">${options.projectName}</span>
+        <span class="app-brand__name">${escapeHtmlText(options.projectName)}</span>
       </div>
       <nav class="app-nav">
         <button

@@ -107,6 +107,14 @@ describe('Online SFC Playground compiler & share codec', () => {
     expect(html).not.toContain('<ProTable')
     expect(html.endsWith(' ')).toBe(true)
 
+    // P2-04: Quoted `>` / arrow functions inside Vue template attributes must not truncate tag highlighting
+    const exprTpl = `<template>\n  <ElButton :disabled="count > 0" @click="() => save()" type="primary">Save</ElButton>\n</template>`
+    const exprHtml = highlightVueSfc(exprTpl)
+    expect(exprHtml).toContain('<span class="vebk-tok-directive">:disabled</span>')
+    expect(exprHtml).toContain('<span class="vebk-tok-directive">@click</span>')
+    expect(exprHtml).toContain('<span class="vebk-tok-attr">type</span>')
+    expect(exprHtml).toContain('<span class="vebk-tok-string">&quot;primary&quot;</span>')
+
     expect(getCursorLineColumn('abc\ndef\nghi', 6)).toEqual({ line: 2, col: 3 })
 
     // Multi-line Tab indent & Shift+Tab outdent

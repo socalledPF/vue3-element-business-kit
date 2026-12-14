@@ -54,9 +54,13 @@ const COMPONENT_ALIASES: Record<string, string> = {
   select: 'ProSelect',
   upload: 'ProUpload',
   import: 'ProImport',
+  timeline: 'ProTimeline',
+  diff: 'ProDiff',
   chart: 'ProChart',
   statcard: 'ProStatCard',
   screen: 'ScreenContainer',
+  designer: 'ScreenDesigner',
+  studio: 'ScreenDesigner',
 }
 
 export function findComponent(
@@ -217,6 +221,12 @@ export function getResolverHint(pkg: VebkComponentEntry['package']): string {
   }
   if (pkg === '@vebk/screen') {
     return "import { VebkScreenResolver } from '@vebk/ui/resolver'"
+  }
+  if (pkg === '@vebk/screen-designer') {
+    return "import '@vebk/screen-designer/dist/index.css' // registerScreenWidget() reflects reactively in palette"
+  }
+  if (pkg === '@vebk/screen-geo' || pkg === '@vebk/screen-video') {
+    return `// Adapter factory package: pass adapter instance into ScreenMapStage / ScreenVideoWall from '@vebk/screen'`
   }
   return "import { VebkResolver } from '@vebk/ui/resolver'"
 }

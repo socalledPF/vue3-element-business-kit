@@ -94,15 +94,37 @@ describe('create-vebk template composition & filesystem scaffolding', () => {
     expect(fileMap.has('AGENTS.md')).toBe(true)
 
     const pkg = JSON.parse(fileMap.get('package.json')!)
-    expect(pkg.dependencies['@vebk/ui']).toBeTruthy()
-    expect(pkg.dependencies['@vebk/charts']).toBeTruthy()
-    expect(pkg.dependencies['@vebk/screen']).toBeTruthy()
+    expect(pkg.dependencies['@vebk/ui']).toBe('^1.3.0')
+    expect(pkg.dependencies['@vebk/charts']).toBe('^1.1.0')
+    expect(pkg.dependencies['@vebk/screen']).toBe('^1.0.2')
     expect(pkg.dependencies.echarts).toBeTruthy()
 
     const viteConfig = fileMap.get('vite.config.ts')!
     expect(viteConfig).toContain("loadEnv(mode, '.', 'APP_')")
     expect(viteConfig).not.toContain('process.env')
     expect(viteConfig).toContain('VebkScreenResolver')
+
+    // P1-06: Escapes HTML, mustache, and JS string interpolations for projectName
+    const xssFiles = buildProjectFiles({
+      projectName: "</title><script>alert('xss')</script> {{ evil }}",
+      targetDir: '/tmp/xss-app',
+      packageName: 'xss-app',
+      features: { rbac: false, charts: false, screen: false, i18n: false },
+      themePreset: 'default',
+      packageManager: 'pnpm',
+    })
+    const xssMap = new Map(xssFiles.map((f) => [f.path, f.content]))
+    const indexHtml = xssMap.get('index.html')!
+    expect(indexHtml).not.toContain('<script>alert')
+    expect(indexHtml).toContain('&lt;/title&gt;&lt;script&gt;')
+    const adminLayout = xssMap.get('src/layout/AdminLayout.vue')!
+    const templateSection = adminLayout.slice(adminLayout.indexOf('<template>'))
+    expect(adminLayout).not.toContain('<script>alert')
+    expect(templateSection).not.toContain('{{ evil }}')
+    expect(templateSection).toContain('&#123;&#123; evil &#125;&#125;')
+    expect(adminLayout).toContain(
+      `route.meta.title ?? ${JSON.stringify("</title><script>alert('xss')</script> {{ evil }}").replace(/</g, '\\u003c')}`,
+    )
   })
 
   it('generates minimal CRUD project with zero charts/screen/rbac/i18n bloat', () => {

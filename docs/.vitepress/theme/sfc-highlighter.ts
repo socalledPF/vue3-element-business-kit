@@ -177,7 +177,7 @@ function highlightTagInner(tag: string): string {
 }
 
 function highlightTemplate(code: string): string {
-  const tplRe = /(<!--[\s\S]*?-->|<\/?[A-Za-z][^>]*>|\{\{[\s\S]*?\}\})/g
+  const tplRe = /(<!--[\s\S]*?-->|<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'">])*>|\{\{[\s\S]*?\}\})/g
   let out = ''
   let lastIndex = 0
   let match: RegExpExecArray | null

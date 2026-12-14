@@ -1,4 +1,10 @@
-export type VebkPackageName = '@vebk/ui' | '@vebk/charts' | '@vebk/screen'
+export type VebkPackageName =
+  | '@vebk/ui'
+  | '@vebk/charts'
+  | '@vebk/screen'
+  | '@vebk/screen-geo'
+  | '@vebk/screen-video'
+  | '@vebk/screen-designer'
 
 export interface VebkComponentEntry {
   name: string
@@ -11,13 +17,13 @@ export interface VebkComponentEntry {
 }
 
 export interface VebkHookEntry {
-  package: '@vebk/ui' | '@vebk/screen'
+  package: '@vebk/ui' | '@vebk/screen' | '@vebk/screen-designer'
   name: string
   summary: string
 }
 
 export interface VebkUtilEntry {
-  package: '@vebk/ui/utils'
+  package: '@vebk/ui' | '@vebk/ui/utils' | '@vebk/screen-geo' | '@vebk/screen-video' | '@vebk/screen-designer'
   name: string
   summary: string
 }

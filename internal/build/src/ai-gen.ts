@@ -1,9 +1,17 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
+export type AiCatalogPackageName =
+  | '@vebk/ui'
+  | '@vebk/charts'
+  | '@vebk/screen'
+  | '@vebk/screen-geo'
+  | '@vebk/screen-video'
+  | '@vebk/screen-designer'
+
 export interface ComponentSchemaCatalogEntry {
   name: string
-  package: '@vebk/ui' | '@vebk/charts' | '@vebk/screen'
+  package: AiCatalogPackageName
   category: string
   summary: string
   keyProps: string[]
@@ -274,6 +282,14 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     summary: 'Schema JSON declarative big-screen rendering engine backed by registerScreenWidget() registry and #widget-<id> Pro-Code slot overrides.',
     keyProps: ['schema', 'dataSources', 'echarts', 'height', 'demoMode', 'showHeader'],
   },
+  {
+    name: 'ScreenDesigner',
+    package: '@vebk/screen-designer',
+    category: 'BigScreen Studio',
+    summary: 'Zero-heavy-dep visual low-code big-screen studio supporting grid/free-canvas drag & resize with magnetic snap guides, reactive registerScreenWidget() palette, layer tree, property & props JSON inspector, live ScreenRenderer preview, and zero-edit ScreenSchema JSON export.',
+    keyProps: ['modelValue', 'height', 'templates', 'echarts', 'gridSnap', 'maxHistory', 'demoMode', 'readonly'],
+    keyExpose: ['schema', 'selectedNodeId', 'addWidget', 'removeNode', 'undo', 'redo', 'exportJson', 'importJson', 'applyTemplate', 'togglePreview'],
+  },
 ]
 
 export const HOOKS_CATALOG = [
@@ -289,6 +305,7 @@ export const HOOKS_CATALOG = [
   { package: '@vebk/ui' as const, name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
   { package: '@vebk/screen' as const, name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens.' },
   { package: '@vebk/screen' as const, name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage.' },
+  { package: '@vebk/screen-designer' as const, name: 'useScreenDesigner', summary: 'Headless state engine for visual big-screen orchestration: undo/redo history, widget CRUD, magnetic alignment, layer ordering, grid/canvas conversion, and validated JSON import/export.' },
 ]
 
 export const UTILS_CATALOG = [
@@ -310,12 +327,32 @@ export const UTILS_CATALOG = [
   {
     package: '@vebk/ui/utils' as const,
     name: 'finance (safeAdd / safeSub / safeMul / safeDiv / safeSum / moneyToChinese / formatDuration / formatRelativeTime)',
-    summary: 'Exact BigInt-scaled decimal arithmetic eliminating IEEE-754 float drift, standard Chinese financial uppercase currency, duration, and zh-cn/en relative time formatting.',
+    summary: 'Exact BigInt-scaled decimal arithmetic eliminating IEEE-754 float drift with bounded scientific exponent protection, standard Chinese financial uppercase currency, duration, and zh-cn/en relative time formatting.',
   },
   {
     package: '@vebk/ui/utils' as const,
     name: 'storage & query (createStorage / parseQuery / stringifyQuery)',
     summary: 'Namespaced WebStorage wrapper with TTL expiration & private-mode memory fallback, plus prototype-safe URL query parsing/serialization.',
+  },
+  {
+    package: '@vebk/ui' as const,
+    name: 'diff (computeStructuredDiff)',
+    summary: 'Structured schema-driven & recursive object diff engine with DAG/cycle safety, money/dict/date formatting, PII desensitization, and change statistics.',
+  },
+  {
+    package: '@vebk/screen-geo' as const,
+    name: 'geo adapters (createEChartsGeoAdapter / createMapLibreAdapter / createAMapAdapter / createOfflineGeoAdapter / createAntiScaleCoordinatePicker / resolveGeoThemeTokens)',
+    summary: 'Pluggable IOC GIS & map stage adapters for ScreenMapStage with optional peerDependencies, anti-scale coordinate picking, unified ScreenThemeConfig token resolution, and offline SVG fallback.',
+  },
+  {
+    package: '@vebk/screen-video' as const,
+    name: 'video adapters (createAutoVideoAdapter / createHlsVideoAdapter / createFlvVideoAdapter / createWebRtcVideoAdapter / detectVideoProtocol / createReconnectScheduler)',
+    summary: 'Pluggable IOC multi-protocol live stream adapters (HLS.js, flv.js, zero-dep WebRTC/WHEP, native HTML5) for ScreenVideoWall with exponential backoff reconnect and 7x24 track/decoder release.',
+  },
+  {
+    package: '@vebk/screen-designer' as const,
+    name: 'schema protocol & geometry (validateScreenSchema / parseScreenSchema / serializeScreenSchema / createDefaultScreenSchema / computeSnapAlignment / computeResizedRect)',
+    summary: 'Prototype-safe ScreenSchema JSON validation/serialization protocol and magnetic grid/canvas geometry helpers for visual big-screen editors.',
   },
 ]
 
@@ -323,6 +360,8 @@ export const ANTI_PATTERNS = [
   'Do NOT manually assemble ElForm + ElTable + ElPagination for standard CRUD pages — use ProTable with unified columns (search + valueType + actions).',
   'Do NOT manually call openProDialog outside setup when relying on a nested ProConfigProvider — prefer useProDialog() / useProDrawer() to inherit ancestor provides.',
   'Do NOT import echarts inside @vebk/ui core — use @vebk/charts (ProStatCard for KPI sparklines without echarts; ProChart with echarts peerDependency).',
+  'Do NOT import GIS/video adapters or ScreenDesigner from @vebk/ui or @vebk/screen — install @vebk/screen-geo, @vebk/screen-video, and @vebk/screen-designer independently.',
+  'Do NOT pass untrusted external JSON directly into ScreenRenderer without validating via parseScreenSchema() / validateScreenSchema() from @vebk/screen-designer.',
   'Do NOT use viewport-only media queries for embedded search/filter bars — ProSearch already handles container-width responsiveness via ResizeObserver.',
   'Do NOT manually write CSV escaping or form draft localStorage glue — use ProTable exportable, ProImport, and ProForm draftKey / useFormDraft.',
   'In Nuxt 3 / SSR apps, provide Element Plus ID_INJECTION_KEY & ZINDEX_INJECTION_KEY and pass useTheme({ ssrSafe: true }) to avoid hydration mismatches.',
@@ -331,15 +370,19 @@ export const ANTI_PATTERNS = [
 
 function buildLlmsTxt(): string {
   const uiHooks = HOOKS_CATALOG.filter((h) => h.package === '@vebk/ui')
-  const screenHooks = HOOKS_CATALOG.filter((h) => h.package === '@vebk/screen')
+  const screenHooks = HOOKS_CATALOG.filter(
+    (h) => h.package === '@vebk/screen' || h.package === '@vebk/screen-designer',
+  )
 
   const lines: string[] = [
-    '# @vebk/ui, @vebk/charts & @vebk/screen — LLM Component Reference',
+    '# @vebk/* Enterprise Vue 3 Suite — LLM Component & Adapter Reference',
     '',
-    '> Enterprise Vue 3 + TypeScript + Element Plus business component suite.',
-    '> Core package: `@vebk/ui` (20 Pro* components, 10 headless hook families, v-permission directive, VebkResolver).',
+    '> Enterprise Vue 3 + TypeScript + Element Plus mid-office & 7x24 big-screen visualization ecosystem (8 published npm packages).',
+    '> Core package: `@vebk/ui` (20 Pro* components, 10 headless hook families, computeStructuredDiff, v-permission directive, VebkResolver, @vebk/ui/utils).',
     '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
     '> Optional big-screen package: `@vebk/screen` (12 Screen* components including ScreenRenderer JSON engine + 4 realtime/scale/linkage/theme hooks).',
+    '> Optional IOC adapters & low-code studio: `@vebk/screen-geo` (ECharts Geo / MapLibre / AMap / Offline SVG), `@vebk/screen-video` (HLS / FLV / WebRTC / Auto router), `@vebk/screen-designer` (ScreenDesigner + useScreenDesigner + ScreenSchema protocol).',
+    '> Engineering tooling: `@vebk/create` (`pnpm create @vebk`) & `@vebk/mcp` (`npx -y @vebk/mcp`).',
     '',
     '## Quick Install & Global Setup',
     '',
@@ -372,17 +415,17 @@ function buildLlmsTxt(): string {
   }
 
   lines.push('')
-  lines.push('## Big-Screen Runtime Hooks (`@vebk/screen`)')
+  lines.push('## Big-Screen Runtime & Designer Hooks (`@vebk/screen` / `@vebk/screen-designer`)')
   lines.push('')
   for (const hook of screenHooks) {
-    lines.push(`- \`${hook.name}\`: ${hook.summary}`)
+    lines.push(`- \`${hook.name}\` (\`${hook.package}\`): ${hook.summary}`)
   }
 
   lines.push('')
-  lines.push('## Enterprise Business Utilities (`@vebk/ui/utils`)')
+  lines.push('## Enterprise Business Utilities & Screen Adapters')
   lines.push('')
   for (const util of UTILS_CATALOG) {
-    lines.push(`- \`${util.name}\`: ${util.summary}`)
+    lines.push(`- \`${util.name}\` (\`${util.package}\`): ${util.summary}`)
   }
 
   lines.push('')
@@ -438,7 +481,14 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
       name: '@vebk/ui',
       version,
       generatedAt: new Date().toISOString().slice(0, 10),
-      packages: ['@vebk/ui', '@vebk/charts', '@vebk/screen'],
+      packages: [
+        '@vebk/ui',
+        '@vebk/charts',
+        '@vebk/screen',
+        '@vebk/screen-geo',
+        '@vebk/screen-video',
+        '@vebk/screen-designer',
+      ],
       components: COMPONENT_CATALOG,
       hooks: HOOKS_CATALOG,
       utils: UTILS_CATALOG,

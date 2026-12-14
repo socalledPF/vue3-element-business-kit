@@ -1,12 +1,12 @@
 # 架构设计 (Architecture)
 
-本文档系统阐述 `@vebk/ui`、`@vebk/charts` 与 `@vebk/screen` 套件的整体架构分层、包边界划分、核心运行时机制、按需构建管线以及安全与质量防线，供业务架构师、核心维护者与二次扩展开发者参考。
+本文档系统阐述 `@vebk/ui`、`@vebk/charts`、`@vebk/screen` 以及大屏扩展套件（`@vebk/screen-geo` / `@vebk/screen-video` / `@vebk/screen-designer`）与工程工具链（`@vebk/create` / `@vebk/mcp`）的整体架构分层、包边界划分、核心运行时机制、按需构建管线以及安全与质量防线，供业务架构师、核心维护者与二次扩展开发者参考。
 
 ---
 
 ## 一、设计定位与核心架构原则
 
-本仓库面向企业多业务线中后台与大屏监控场景，基于 **Vue 3.4+ / TypeScript 5 / Element Plus 2.8+** 构建，核心遵循五项架构约束：
+本仓库面向企业多业务线中后台与大屏监控场景，基于 **Vue 3.5+ / TypeScript 5 / Element Plus 2.8+** 构建，核心遵循五项架构约束：
 
 1. **重依赖隔离原则**：主包 `@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频播放引擎；经营看板独立分包为 `@vebk/charts`，企业大屏独立分包为 `@vebk/screen`，表格导入/导出与大屏地图/视频能力均通过适配器协议按需挂载。
 2. **无头逻辑与视图分离**：异步竞态管理、表格分页引擎、字典并发去重、表单草稿持久化、主题色阶计算与大屏缩放/数据状态机全部下沉至 `@vebk/hooks` 与 `@vebk/screen/runtime`，确保组件薄层化且便于业务方脱离默认 UI 自由组合。
@@ -18,12 +18,13 @@
 
 ## 二、Monorepo 分层与包依赖拓扑
 
-项目采用 pnpm Monorepo 管理，内部包仅在构建期打包合并进三大对外发布包（`@vebk/ui`、`@vebk/charts`、`@vebk/screen`），形成严格无环的四层有向依赖图：
+项目采用 pnpm Monorepo 管理，内部基础包仅在构建期打包合并进对外发布包，对外提供 **8 个零私有依赖泄漏的独立 npm 包**，形成严格无环的四层有向依赖图：
 
 ```text
 +------------------------------------------------------------------------------+
-|  L4: 对外发布包 (Published npm Packages) & 外部消费验证                         |
+|  L4: 对外发布包 (8 Published npm Packages) & 外部消费验证                       |
 |                                                                              |
+|   核心套件 (3 包):                                                             |
 |   @vebk/ui (主包)               @vebk/charts (可选)       @vebk/screen (可选) |
 |   |- . (20 组件 + 10 Hooks)     |- ProStatCard            |- 12 Screen* 组件  |
 |   |- ./utils (5 大业务工具集)    |- ProChart (echarts?)    |- ScreenRenderer   |
@@ -31,7 +32,11 @@
 |   |- ./locale/* & ./theme/*                               |- ./global        |
 |   |- ./llms.txt & schema.json                                                |
 |                                                                              |
-|   [独立外部消费者校验: examples/admin-demo 直接从 npm 安装上述三包]             |
+|   大屏扩展与工具链 (5 包):                                                     |
+|   @vebk/screen-geo       @vebk/screen-video       @vebk/screen-designer      |
+|   @vebk/create (CLI)     @vebk/mcp (AI IDE MCP Server)                       |
+|                                                                              |
+|   [独立外部消费者校验: examples/admin-demo & examples/nuxt-ssr-smoke]         |
 +------------------------------------------------------------------------------+
                                      ^
                                      | 构建期由 internal/build 打包与重写 .d.ts
@@ -63,7 +68,12 @@
 | `packages/ui` | `@vebk/ui` 主包发布壳与子路径导出定义 | 是 (`@vebk/ui`) |
 | `packages/charts` | 经营看板组件 (`ProStatCard` / `ProChart`) | 是 (`@vebk/charts`) |
 | `packages/screen` | 企业大屏套件与 Schema JSON 渲染引擎 | 是 (`@vebk/screen`) |
-| `packages/components` | 18 个核心中后台 `Pro*` 组件源码 | 否（打包进 `@vebk/ui`） |
+| `packages/screen-geo` | IOC GIS 与地图舞台适配器（ECharts Geo / MapLibre / AMap / 离线 SVG） | 是 (`@vebk/screen-geo`) |
+| `packages/screen-video` | IOC 多协议视频流适配器（HLS / FLV / WebRTC / 自动路由） | 是 (`@vebk/screen-video`) |
+| `packages/screen-designer` | 可视化低代码大屏编排器与 Schema JSON 校验协议 | 是 (`@vebk/screen-designer`) |
+| `packages/create-vebk` | 零运行时依赖交互式项目脚手架 (`pnpm create @vebk`) | 是 (`@vebk/create`) |
+| `packages/mcp` | 本地离线 AI IDE MCP Server (`npx -y @vebk/mcp`) | 是 (`@vebk/mcp`) |
+| `packages/components` | 20 个核心中后台 `Pro*` 组件源码 | 否（打包进 `@vebk/ui`） |
 | `packages/hooks` | 无头业务 Hooks 与全局上下文定义 | 否（按需内联打包） |
 | `packages/utils` | 核心工具与 `@vebk/ui/utils` 业务工具集源码 | 否（按需内联打包） |
 | `packages/theme` | SCSS BEM 样式源码与设计 Token | 否（编译输出至 `@vebk/ui/theme`） |
@@ -190,8 +200,8 @@ ProTable
 2. **全量产物构建**：生成 `dist/index.full.mjs` 与 `dist/index.full.umd.js`（外部化 `vue`、`element-plus`、`@element-plus/icons-vue`）；
 3. **样式分层编译**：输出全量 `dist/index.css`、`theme/base.css`、逐组件 `theme/components/*.css` 及原始 SCSS 源码；
 4. **声明生成与路径重写门禁**：通过 `vue-tsc` 生成类型声明后，由 `rewriteDtsSpecifiers()` 将内部 `@vebk/*` workspace 路径全部重写为相对路径，并执行正则扫描——**一旦检测到任何私有 workspace 包名泄漏即刻阻断构建**；同步生成三包 Volar `global.d.ts`；
-5. **独立子包与 AI 产物构建**：分别独立构建 `@vebk/charts` 与 `@vebk/screen`（`@vebk/screen` 外部化 `@vebk/charts` 避免重复打包），再由 `ai-gen.ts` 生成 `llms.txt` 与 `component-schema.json`；
-6. **硬性 gzip 体积预算门禁**：每次构建自动统计并校验 9 项核心产物 gzip 体积，任一项超限即构建失败：
+5. **独立子包与 AI 产物构建**：分别独立构建 `@vebk/charts`、`@vebk/screen`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`、`@vebk/create` 与 `@vebk/mcp`，再由 `ai-gen.ts` 生成覆盖全生态的 `llms.txt` 与 `component-schema.json`；
+6. **硬性 gzip 体积预算门禁**：每次构建自动统计并校验 13 项核心产物 gzip 体积，任一项超限即构建失败：
 
 | 产物 | gzip 预算上限 | 设计意图 |
 | --- | --- | --- |
@@ -204,6 +214,10 @@ ProTable
 | `@vebk/charts/dist/index.css` | `≤ 4 kB` | 轻量看板卡片样式 |
 | `@vebk/screen/es/index.mjs` | `≤ 25 kB` | 隔离 GIS / 3D / 视频等重型引擎 |
 | `@vebk/screen/dist/index.css` | `≤ 6 kB` | 精简大屏主题与边框视觉层 |
+| `@vebk/screen-geo/es/index.mjs` | `≤ 8 kB` | 轻量地图适配壳，GIS SDK 均为可选 peerDependency |
+| `@vebk/screen-video/es/index.mjs` | `≤ 8 kB` | 轻量视频流适配壳，流媒体 SDK 均为可选 peerDependency |
+| `@vebk/screen-designer/es/index.mjs` | `≤ 28 kB` | 零外部拖拽框架的轻量三栏低代码编排器 |
+| `@vebk/screen-designer/dist/index.css` | `≤ 6 kB` | 精简编排器舞台与面板样式 |
 
 ---
 
@@ -211,11 +225,12 @@ ProTable
 
 ### 内置安全基线
 
-- **原型污染防护**：`getByPath`、`setByPath`、`deepMerge` 与 `parseQuery` 统一拦截 `__proto__`、`constructor`、`prototype` 危险键名；
+- **原型污染防护**：`getByPath`、`setByPath`、`deepMerge`、`parseQuery` 与 `@vebk/screen-designer` 的 `clonePlainValue` / `validateScreenSchema` 统一拦截或剥离 `__proto__`、`constructor`、`prototype` 危险键名；
+- **金融计算指数限幅**：`finance.ts` 对输入长度、有效数字位数与科学计数法指数设硬上限，阻断极端科学计数法字符串触发巨量 `BigInt` 幂运算阻塞主线程；
 - **XSS 协议清洗**：`sanitizeUrl` 仅放行安全相对路径、`http:`、`https:`、`blob:`、`mailto:`、`tel:` 及白名单位图 Base64，阻断 `javascript:`、`vbscript:`、`data:text/html` 与 SVG Data URI，覆盖 `ProValueDisplay` 链接、`ProUpload` 预览与 `downloadByUrl`；
 - **CSV 公式注入防护**：`escapeCsvCell` 默认对以 `=`、`+`、`-`、`@`、Tab、CR 开头的单元格加注单引号前缀，避免导出文件在 Excel 中执行公式；
 - **文件名路径穿越剥离**：`parseContentDisposition` 与 `downloadBlob` 遵循 RFC 6266 仅提取基名并过滤控制字符与非法路径符；
-- **敏感字段脱敏**：`ProTable`、`ProDescriptions` 与 `ProForm` 只读态共享 `desensitizeValue`，默认脱敏展示且明文查看受权限控制。
+- **敏感字段脱敏**：`ProTable`、`ProDescriptions`、`ProForm` 只读态与 `ProDiff`（含剪贴板 Diff JSON 导出）共享 `desensitizeValue`，默认脱敏展示且明文查看受权限控制。
 
 ### 五层质量门禁
 

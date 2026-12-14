@@ -47,12 +47,21 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
     {
       title: 'List @vebk Components',
       description:
-        'List enterprise Vue 3 components across @vebk/ui, @vebk/charts, and @vebk/screen with optional package/category filters and pagination.',
+        'List enterprise Vue 3 components across @vebk/ui, @vebk/charts, @vebk/screen, @vebk/screen-geo, @vebk/screen-video, and @vebk/screen-designer with optional package/category filters and pagination.',
       inputSchema: {
         package: z
-          .enum(['@vebk/ui', '@vebk/charts', '@vebk/screen'])
+          .enum([
+            '@vebk/ui',
+            '@vebk/charts',
+            '@vebk/screen',
+            '@vebk/screen-geo',
+            '@vebk/screen-video',
+            '@vebk/screen-designer',
+          ])
           .optional()
-          .describe("Filter by package name: '@vebk/ui', '@vebk/charts', or '@vebk/screen'"),
+          .describe(
+            "Filter by package name: '@vebk/ui', '@vebk/charts', '@vebk/screen', '@vebk/screen-geo', '@vebk/screen-video', or '@vebk/screen-designer'",
+          ),
         category: z
           .string()
           .max(60)
@@ -298,14 +307,21 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
     {
       title: 'List @vebk Hooks & Business Utilities',
       description:
-        'List all headless Vue hooks (@vebk/ui and @vebk/screen) and zero-dependency enterprise utility groups (@vebk/ui/utils) along with utility boundary recommendations.',
+        'List all headless Vue hooks (@vebk/ui, @vebk/screen, @vebk/screen-designer) and enterprise utility/adapter groups (@vebk/ui, @vebk/ui/utils, @vebk/screen-geo, @vebk/screen-video, @vebk/screen-designer).',
       inputSchema: {
         section: z
           .enum(['all', 'hooks', 'utils'])
           .default('all')
           .describe("Section to return: 'all', 'hooks', or 'utils'"),
         package: z
-          .enum(['@vebk/ui', '@vebk/screen', '@vebk/ui/utils'])
+          .enum([
+            '@vebk/ui',
+            '@vebk/ui/utils',
+            '@vebk/screen',
+            '@vebk/screen-geo',
+            '@vebk/screen-video',
+            '@vebk/screen-designer',
+          ])
           .optional()
           .describe('Optional package filter'),
         response_format: RESPONSE_FORMAT_SCHEMA,
@@ -352,9 +368,9 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
         lines.push('')
       }
       if (utils.length > 0) {
-        lines.push(`## Enterprise Business Utilities (\`@vebk/ui/utils\`, ${utils.length} groups)`, '')
+        lines.push(`## Enterprise Business Utilities & Adapters (${utils.length} groups)`, '')
         for (const u of utils) {
-          lines.push(`- **${u.name}**: ${u.summary}`)
+          lines.push(`- **${u.name}** (\`${u.package}\`): ${u.summary}`)
         }
         lines.push('', '## Utility Boundary Rules', ...boundaryRules.map((r) => `- ${r}`))
       }
@@ -599,7 +615,7 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
       argsSchema: {
         domain: z.string().min(1).describe('Business domain, e.g. Cloud Ops, Smart Manufacturing, Logistics'),
         theme: z
-          .enum(['cyber-dark', 'command-blue', 'emerald-ops'])
+          .enum(['cyber-dark', 'ops-graphite', 'executive-light'])
           .optional()
           .describe('Built-in @vebk/screen theme preset'),
       },
@@ -628,5 +644,12 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
 }
 
 export function getSupportedPackages(): VebkPackageName[] {
-  return ['@vebk/ui', '@vebk/charts', '@vebk/screen']
+  return [
+    '@vebk/ui',
+    '@vebk/charts',
+    '@vebk/screen',
+    '@vebk/screen-geo',
+    '@vebk/screen-video',
+    '@vebk/screen-designer',
+  ]
 }

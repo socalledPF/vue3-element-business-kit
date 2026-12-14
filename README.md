@@ -23,10 +23,12 @@
 
 ## Architecture & Workspace
 
-采用四层无环 Monorepo 分层架构，内部基础包仅在构建期打包合并并重写 `.d.ts` 路径，对外仅发布 3 个零私有依赖泄漏的独立包（`@vebk/ui`、`@vebk/charts`、`@vebk/screen`）；完整架构设计（跨包 `Symbol.for` 上下文穿透、命令式浮层上下文继承、BFS 级联样式解析、大屏三层画布、安全基线与体积预算）请查看 **[架构设计文档](./docs/guide/architecture.md)**。
+采用四层无环 Monorepo 分层架构，内部基础包仅在构建期打包合并并重写 `.d.ts` 路径，对外发布 **8 个零私有依赖泄漏的独立 npm 包**（核心组件与可视化 3 包 `@vebk/ui` / `@vebk/charts` / `@vebk/screen` + 大屏生态扩展 3 包 `@vebk/screen-geo` / `@vebk/screen-video` / `@vebk/screen-designer` + 开发工程工具 2 包 `@vebk/create` / `@vebk/mcp`）；完整架构设计（跨包 `Symbol.for` 上下文穿透、命令式浮层上下文继承、BFS 级联样式解析、大屏三层画布、安全基线与 13 项体积预算）请查看 **[架构设计文档](./docs/guide/architecture.md)**。
 
 ```text
-L4 发布包与外部验证  @vebk/ui (主包 + ./utils + ./resolver) | @vebk/charts | @vebk/screen | examples/admin-demo
+L4 发布包与外部验证  @vebk/ui (主包 + ./utils + ./resolver) | @vebk/charts | @vebk/screen
+                     @vebk/screen-geo | @vebk/screen-video | @vebk/screen-designer
+                     @vebk/create | @vebk/mcp | examples/admin-demo
 L3 组件与解析层      @vebk/components (20 Pro* 组件 + v-permission) | @vebk/resolver (3 大 Resolver)
 L2 无头状态底座      @vebk/hooks (useGlobalConfig / useRequest / useTable / useDict / useTheme ...)
 L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM + --vebk-* Tokens)
