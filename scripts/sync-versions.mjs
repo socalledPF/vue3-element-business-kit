@@ -56,14 +56,4 @@ if (versionMap['@vebk/screen']) {
   )
 }
 writeIfChanged(createTemplatesPath, templatesContent)
-
-// Keep examples/admin-demo consumer versions aligned
-const adminDemoPkgPath = path.join(rootDir, 'examples/admin-demo/package.json')
-const adminDemoPkg = JSON.parse(readFileSync(adminDemoPkgPath, 'utf8'))
-for (const depName of ['@vebk/ui', '@vebk/charts', '@vebk/screen']) {
-  if (adminDemoPkg.dependencies?.[depName] && versionMap[depName]) {
-    adminDemoPkg.dependencies[depName] = `^${versionMap[depName]}`
-  }
-}
-writeIfChanged(adminDemoPkgPath, `${JSON.stringify(adminDemoPkg, null, 2)}\n`)
-console.log('[sync-versions] synced create-vebk templates.ts & examples/admin-demo/package.json')
+console.log('[sync-versions] synced create-vebk templates.ts')
