@@ -1,9 +1,9 @@
 import type { GeneratedFile, ScaffoldOptions } from './types'
 
 const PUBLISHED_VERSIONS = {
-  vebkUi: '^1.3.1',
+  vebkUi: '^1.3.2',
   vebkCharts: '^1.1.0',
-  vebkScreen: '^1.0.3',
+  vebkScreen: '^1.1.0',
   echarts: '^5.6.0',
   elementPlus: '^2.9.5',
   elementPlusIcons: '^2.3.1',

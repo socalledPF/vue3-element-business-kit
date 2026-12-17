@@ -1,5 +1,17 @@
 # @vebk/ui
 
+## 1.3.2
+
+### Patch Changes
+
+- Add pure-SVG vector header/panel borders, ScreenDecoration component, opt-in animated switch, and ScreenDesigner sync:
+
+  - `@vebk/screen`: Add 6 new `ScreenHeader` vector borders (`cyber-wing`, `arc-horizon`, `mecha-bracket`, `command-ribbon`, `pulse-wave`, `holo-crest`), 6 new `ScreenPanel` vector borders (`chamfer-hud`, `title-notch`, `scan-beam`, `cyber-corners`, `grid-blueprint`, `executive-ridge`), new `ScreenDecoration` component (6 atomic families: `section-title`, `divider`, `hud-reticle`, `accent-strip`, `kpi-pedestal`, `status-badge`), opt-in `animated` switch (default `false`, respects `prefers-reduced-motion`), `--vebk-screen-border-strong` / `--vebk-screen-accent-2` theme tokens, and `ScreenRenderer` schema-level `panelVariant` / `animated` propagation.
+  - `@vebk/screen-designer`: Sync all 9 header & 9 panel border selectors (screen default + node override), opt-in `animated` toggle, `decoration` palette category & quick inspector, schema validation/serialization, and new `hud-command` preset template.
+  - `@vebk/ui`: Register `ScreenDecoration` in `VebkScreenResolver` and refresh AI-Native `llms.txt` / `component-schema.json`.
+  - `@vebk/mcp`: Refresh bundled component catalog metadata (`llms.txt` & `component-schema.json`).
+  - `@vebk/create`: Align scaffolded template dependencies to `@vebk/ui@^1.3.2` and `@vebk/screen@^1.1.0`.
+
 ## 1.3.1
 
 ### Patch Changes

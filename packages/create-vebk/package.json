@@ -1,6 +1,6 @@
 {
   "name": "@vebk/create",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Interactive CLI scaffolder for Vue 3 + Element Plus + @vebk/ui enterprise admin & big-screen projects",
   "license": "MIT",
   "homepage": "https://socalledpf.github.io/vue3-element-business-kit/",
