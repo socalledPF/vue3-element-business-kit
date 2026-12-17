@@ -9,6 +9,7 @@ import VebkScreen, {
   registerScreenWidget,
   ScreenChartCard,
   ScreenContainer,
+  ScreenDecoration,
   ScreenGrid,
   ScreenHeader,
   ScreenMapStage,
@@ -25,7 +26,14 @@ import VebkScreen, {
   useScreenScale,
   useScreenTheme,
 } from '../index'
-import type { ScreenSchema, ScreenStageAdapter, ScreenVideoAdapter } from '../index'
+import type {
+  ScreenDecorationType,
+  ScreenHeaderVariant,
+  ScreenPanelVariant,
+  ScreenSchema,
+  ScreenStageAdapter,
+  ScreenVideoAdapter,
+} from '../index'
 
 function createMockECharts(): { mod: EChartsLikeModule; instance: EChartsLikeInstance; triggerClick: (p: any) => void } {
   let clickCb: ((p: any) => void) | null = null
@@ -581,5 +589,165 @@ describe('@vebk/screen runtime & components', () => {
     await nextTick()
     expect(renderer.text()).toContain('动态注册成功')
     unregisterScreenWidget('late-widget')
+  })
+
+  it('renders all 9 ScreenHeader variants, 9 ScreenPanel variants, ScreenDecoration families, opt-in animated switch, and renderer propagation', async () => {
+    const headerVariants: ScreenHeaderVariant[] = [
+      'tech',
+      'bordered',
+      'minimal',
+      'cyber-wing',
+      'arc-horizon',
+      'mecha-bracket',
+      'command-ribbon',
+      'pulse-wave',
+      'holo-crest',
+    ]
+    const header = mount(ScreenHeader, {
+      props: { title: '矢量大屏顶栏', subtitle: 'HUD', showClock: false },
+    })
+    // Motion is OFF by default
+    expect(header.classes()).not.toContain('is-animated')
+    for (const v of headerVariants) {
+      await header.setProps({ variant: v })
+      expect(header.classes()).toContain(`vebk-screen-header--${v}`)
+      if (v !== 'tech' && v !== 'bordered' && v !== 'minimal') {
+        expect(header.find('.vebk-screen-header__frame').exists()).toBe(true)
+      }
+    }
+    await header.setProps({ animated: true })
+    expect(header.classes()).toContain('is-animated')
+    header.unmount()
+
+    // Unique useId() SVG gradient IDs across sibling ScreenHeader instances
+    const headerPair = mount({
+      render: () =>
+        h('div', [
+          h(ScreenHeader, { title: 'A', variant: 'cyber-wing', showClock: false }),
+          h(ScreenHeader, { title: 'B', variant: 'cyber-wing', showClock: false }),
+        ]),
+    })
+    const headerGrads = headerPair.findAll('linearGradient')
+    expect(headerGrads.length).toBeGreaterThanOrEqual(4)
+    expect(headerGrads[0].attributes('id')).not.toBe(headerGrads[2].attributes('id'))
+    headerPair.unmount()
+
+    const panelVariants: ScreenPanelVariant[] = [
+      'tech',
+      'glass',
+      'clean',
+      'chamfer-hud',
+      'title-notch',
+      'scan-beam',
+      'cyber-corners',
+      'grid-blueprint',
+      'executive-ridge',
+    ]
+    const panel = mount(ScreenPanel, {
+      props: { title: '矢量容器面板' },
+      slots: { default: '<div>内容</div>' },
+    })
+    expect(panel.classes()).not.toContain('is-animated')
+    for (const v of panelVariants) {
+      await panel.setProps({ variant: v })
+      expect(panel.classes()).toContain(`vebk-screen-panel--${v}`)
+      if (
+        v === 'chamfer-hud' ||
+        v === 'title-notch' ||
+        v === 'scan-beam' ||
+        v === 'cyber-corners' ||
+        v === 'grid-blueprint'
+      ) {
+        expect(panel.find('.vebk-screen-panel__frame').exists()).toBe(true)
+      }
+    }
+    expect(panel.findAll('.vebk-screen-panel__rivet')).toHaveLength(4)
+    await panel.setProps({ animated: true })
+    expect(panel.classes()).toContain('is-animated')
+    panel.unmount()
+
+    // ScreenDecoration all 6 families + sub-variants + default animated=false
+    const decTypes: ScreenDecorationType[] = [
+      'section-title',
+      'divider',
+      'hud-reticle',
+      'accent-strip',
+      'kpi-pedestal',
+      'status-badge',
+    ]
+    const dec = mount(ScreenDecoration, {
+      props: { type: 'section-title', variant: 'slash-flag', title: '区域态势', subtitle: '01' },
+    })
+    expect(dec.classes()).not.toContain('is-animated')
+    for (const t of decTypes) {
+      await dec.setProps({ type: t, variant: undefined })
+      expect(dec.attributes('data-decoration-type')).toBe(t)
+    }
+    await dec.setProps({ type: 'section-title', variant: 'chevron', title: '脉冲分节' })
+    expect(dec.classes()).toContain('vebk-screen-decoration--chevron')
+    await dec.setProps({ type: 'section-title', variant: 'badge', title: '徽章分节', subtitle: 'A-02' })
+    expect(dec.text()).toContain('A-02')
+    await dec.setProps({ type: 'divider', variant: 'pulse' })
+    expect(dec.find('.vebk-screen-flow').exists()).toBe(true)
+    await dec.setProps({ type: 'divider', variant: 'ruler' })
+    expect(dec.classes()).toContain('vebk-screen-decoration--ruler')
+    await dec.setProps({ type: 'accent-strip', variant: 'blocks' })
+    expect(dec.findAll('.vebk-screen-decoration__block')).toHaveLength(11)
+    await dec.setProps({ type: 'kpi-pedestal', value: '99.8', unit: '%', title: '可用率' })
+    expect(dec.text()).toContain('99.8')
+    await dec.setProps({ type: 'status-badge', variant: 'fps', title: '4K 60FPS', animated: true })
+    expect(dec.classes()).toContain('is-animated')
+    expect(dec.find('.vebk-screen-decoration__signal-bars').exists()).toBe(true)
+    dec.unmount()
+
+    // ScreenRenderer propagates headerVariant, panelVariant, node.panelVariant, and animated
+    const { mod } = createMockECharts()
+    const renderer = mount(ScreenRenderer, {
+      props: {
+        echarts: mod,
+        schema: {
+          id: 'rich-chrome-screen',
+          title: '矢量边框联动大屏',
+          headerVariant: 'mecha-bracket',
+          panelVariant: 'title-notch',
+          animated: true,
+          nodes: [
+            {
+              id: 'dec-1',
+              type: 'decoration',
+              props: { type: 'divider', variant: 'pulse' },
+            },
+            {
+              id: 'rank-default-panel',
+              type: 'rank-bar',
+              title: '默认跟随画布面板',
+              panel: true,
+              props: { items: [{ label: '华东', value: 100 }] },
+            },
+            {
+              id: 'rank-override-panel',
+              type: 'rank-bar',
+              title: '单节点覆写切角面板',
+              panel: true,
+              panelVariant: 'chamfer-hud',
+              props: { items: [{ label: '华南', value: 80 }] },
+            },
+            {
+              id: 'chart-override',
+              type: 'chart-card',
+              title: '图表卡流光边框',
+              panelVariant: 'scan-beam',
+              props: { option: { xAxis: { type: 'category', data: ['A'] }, yAxis: {}, series: [] } },
+            },
+          ],
+        },
+      },
+    })
+    expect(renderer.find('.vebk-screen-header--mecha-bracket.is-animated').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-decoration--divider.is-animated').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-panel--title-notch.is-animated').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-panel--chamfer-hud.is-animated').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-panel--scan-beam.is-animated').exists()).toBe(true)
+    renderer.unmount()
   })
 })

@@ -4,6 +4,7 @@ import { setEChartsProvider } from '@vebk/charts'
 import {
   ScreenChartCard,
   ScreenContainer,
+  ScreenDecoration,
   ScreenGrid,
   ScreenHeader,
   ScreenMapStage,
@@ -38,6 +39,7 @@ const components: Plugin[] = [
   ScreenChartCard,
   ScreenMapStage,
   ScreenVideoWall,
+  ScreenDecoration,
   ScreenRenderer,
 ]
 

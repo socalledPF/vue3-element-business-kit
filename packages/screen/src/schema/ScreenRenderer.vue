@@ -68,6 +68,19 @@ function resolveNodeProps(node: ScreenNodeSchema): Recordable {
   if (!merged.sourceId && componentAcceptsProp(comp, 'sourceId')) {
     merged.sourceId = node.id
   }
+  const inheritedPanelVariant = node.panelVariant ?? props.schema.panelVariant
+  if (node.type === 'chart-card' && merged.variant === undefined && inheritedPanelVariant) {
+    merged.variant = inheritedPanelVariant
+  }
+  if (
+    merged.animated === undefined &&
+    props.schema.animated !== undefined &&
+    (node.type === 'chart-card' ||
+      node.type === 'decoration' ||
+      componentAcceptsProp(comp, 'animated'))
+  ) {
+    merged.animated = props.schema.animated
+  }
   return merged
 }
 
@@ -135,6 +148,7 @@ defineExpose({
         :title="props.schema.title"
         :subtitle="props.schema.subtitle"
         :variant="props.schema.headerVariant ?? 'tech'"
+        :animated="props.schema.animated ?? false"
         @fullscreen="toggleFullscreen"
       >
         <template v-if="$slots['header-left']" #left>
@@ -164,7 +178,12 @@ defineExpose({
             :linkage="linkage"
             :theme="theme"
           />
-          <ScreenPanel v-else-if="shouldWrapPanel(node)" :title="node.title">
+          <ScreenPanel
+            v-else-if="shouldWrapPanel(node)"
+            :title="node.title"
+            :variant="node.panelVariant ?? props.schema.panelVariant ?? 'tech'"
+            :animated="props.schema.animated ?? false"
+          >
             <component
               :is="getScreenWidget(node.type)?.component"
               v-if="getScreenWidget(node.type)"

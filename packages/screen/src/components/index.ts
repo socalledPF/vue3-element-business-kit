@@ -1,6 +1,7 @@
 import { withInstall } from '@vebk/utils'
 import ScreenChartCardComp from './ScreenChartCard.vue'
 import ScreenContainerComp from './ScreenContainer.vue'
+import ScreenDecorationComp from './ScreenDecoration.vue'
 import ScreenGridComp from './ScreenGrid.vue'
 import ScreenHeaderComp from './ScreenHeader.vue'
 import ScreenMapStageComp from './ScreenMapStage.vue'
@@ -22,5 +23,6 @@ export const ScreenRankBar = withInstall(ScreenRankBarComp)
 export const ScreenChartCard = withInstall(ScreenChartCardComp)
 export const ScreenMapStage = withInstall(ScreenMapStageComp)
 export const ScreenVideoWall = withInstall(ScreenVideoWallComp)
+export const ScreenDecoration = withInstall(ScreenDecorationComp)
 
 export * from './types'

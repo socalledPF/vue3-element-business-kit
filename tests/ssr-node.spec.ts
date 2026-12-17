@@ -41,6 +41,7 @@ import {
 import VebkCharts, { ProChart, ProStatCard } from '@vebk/charts'
 import VebkScreen, {
   ScreenContainer,
+  ScreenDecoration,
   ScreenGrid,
   ScreenHeader,
   ScreenMapStage,
@@ -168,9 +169,15 @@ describe('True Node.js SSR safety (no window / no document)', () => {
                     option: { xAxis: { type: 'category', data: ['A'] }, yAxis: {}, series: [] },
                   }),
                   h(ScreenContainer, { width: 1920, height: 1080, mode: 'fit' }, () => [
-                    h(ScreenHeader, { title: 'SSR 指挥大屏', showClock: true }),
+                    h(ScreenHeader, { title: 'SSR 指挥大屏', variant: 'cyber-wing', showClock: true }),
                     h(ScreenGrid, { columns: 24 }, () => [
-                      h(ScreenPanel, { title: '核心指标' }, () => [
+                      h(ScreenPanel, { title: '核心指标', variant: 'title-notch' }, () => [
+                        h(ScreenDecoration, {
+                          type: 'section-title',
+                          variant: 'slash-flag',
+                          title: 'SSR 装饰分节',
+                          subtitle: '01',
+                        }),
                         h(ScreenMetricCard, { title: '实时营收', value: 528000 }),
                         h(ScreenNumberFlip, { value: 1024 }),
                         h(ScreenRankBar, { items: [{ label: '华东', value: 100 }] }),

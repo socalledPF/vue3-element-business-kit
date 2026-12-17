@@ -15,10 +15,13 @@ import type {
   DesignerRect,
   DesignerResizeHandle,
   SchemaValidationResult,
+  ScreenDecorationType,
+  ScreenDecorationVariant,
   ScreenDesignerExpose,
   ScreenDesignerProps,
   ScreenHeaderVariant,
   ScreenNodeSchema,
+  ScreenPanelVariant,
   ScreenScaleMode,
   ScreenSchema,
   ScreenThemeKey,
@@ -242,6 +245,19 @@ function resolveNodePreviewProps(node: ScreenNodeSchema): Record<string, any> {
   }
   if (!merged.sourceId && componentAcceptsProp(comp, 'sourceId')) {
     merged.sourceId = node.id
+  }
+  const inheritedPanelVariant = node.panelVariant ?? schema.value.panelVariant
+  if (node.type === 'chart-card' && merged.variant === undefined && inheritedPanelVariant) {
+    merged.variant = inheritedPanelVariant
+  }
+  if (
+    merged.animated === undefined &&
+    schema.value.animated !== undefined &&
+    (node.type === 'chart-card' ||
+      node.type === 'decoration' ||
+      componentAcceptsProp(comp, 'animated'))
+  ) {
+    merged.animated = schema.value.animated
   }
   return merged
 }
@@ -503,6 +519,98 @@ function handleNodePanelSelect(event: Event) {
   updateNode(node.id, { panel })
 }
 
+function handleNodePanelVariantSelect(event: Event) {
+  const node = selectedNode.value
+  if (!node) return
+  const val = (event.target as HTMLSelectElement).value as ScreenPanelVariant | ''
+  updateNode(node.id, { panelVariant: val || undefined })
+}
+
+const HEADER_VARIANT_OPTIONS: Array<[ScreenHeaderVariant, string]> = [
+  ['tech', 'tech 科技光翼'],
+  ['bordered', 'bordered 框线指挥'],
+  ['minimal', 'minimal 极简'],
+  ['cyber-wing', 'cyber-wing 星舰飞翼'],
+  ['arc-horizon', 'arc-horizon 弧光穹顶'],
+  ['mecha-bracket', 'mecha-bracket 机甲双轨'],
+  ['command-ribbon', 'command-ribbon 政企飘带'],
+  ['pulse-wave', 'pulse-wave 脉冲频谱'],
+  ['holo-crest', 'holo-crest 全息冠顶'],
+]
+
+const PANEL_VARIANT_OPTIONS: Array<[ScreenPanelVariant, string]> = [
+  ['tech', 'tech 科技光角'],
+  ['glass', 'glass 毛玻璃'],
+  ['clean', 'clean 极简卡片'],
+  ['chamfer-hud', 'chamfer-hud 八角切角'],
+  ['title-notch', 'title-notch 斜切标题槽'],
+  ['scan-beam', 'scan-beam 流光巡检'],
+  ['cyber-corners', 'cyber-corners 双层光角'],
+  ['grid-blueprint', 'grid-blueprint 蓝图准星'],
+  ['executive-ridge', 'executive-ridge 政企浮雕'],
+]
+
+const DECORATION_TYPE_OPTIONS: Array<[ScreenDecorationType, string]> = [
+  ['section-title', '分节小标题'],
+  ['divider', '对称分割线'],
+  ['hud-reticle', 'HUD 准星框'],
+  ['accent-strip', '能量脉冲条'],
+  ['kpi-pedestal', 'KPI 全息底座'],
+  ['status-badge', '遥测状态徽章'],
+]
+
+const DECORATION_SUB_VARIANT_MAP: Partial<
+  Record<ScreenDecorationType, Array<[ScreenDecorationVariant, string]>>
+> = {
+  'section-title': [
+    ['slash-flag', '斜切旗标'],
+    ['chevron', '脉冲箭头'],
+    ['badge', '编号标尺'],
+  ],
+  divider: [
+    ['diamond', '菱形准星'],
+    ['pulse', '流光扫描'],
+    ['ruler', '对称标尺'],
+  ],
+  'accent-strip': [
+    ['chevrons', '脉冲箭头'],
+    ['blocks', '能量色块'],
+  ],
+  'status-badge': [
+    ['live', 'live 实时'],
+    ['stale', 'stale 延迟'],
+    ['fps', 'fps 信号'],
+  ],
+}
+
+const activeDecorationSubOptions = computed(() => {
+  const decType = (selectedNode.value?.props?.type as ScreenDecorationType | undefined) ?? 'section-title'
+  return DECORATION_SUB_VARIANT_MAP[decType] ?? []
+})
+
+function handleDecorationTypeChange(event: Event) {
+  const node = selectedNode.value
+  if (!node) return
+  const nextType = (event.target as HTMLSelectElement).value as ScreenDecorationType
+  updateNodeProps(node.id, {
+    type: nextType,
+    variant: DECORATION_SUB_VARIANT_MAP[nextType]?.[0]?.[0],
+  })
+}
+
+function handleNodeAnimatedSelect(event: Event) {
+  const node = selectedNode.value
+  if (!node) return
+  const val = (event.target as HTMLSelectElement).value
+  const nextProps = { ...(node.props ?? {}) }
+  if (val === 'inherit') {
+    delete nextProps.animated
+    updateNodeProps(node.id, nextProps, true)
+  } else {
+    updateNodeProps(node.id, { animated: val === 'true' })
+  }
+}
+
 function applyPropsJson() {
   const node = selectedNode.value
   if (!node) return
@@ -692,6 +800,17 @@ defineExpose<ScreenDesignerExpose>({
             {{ t.name }}
           </button>
         </div>
+
+        <button
+          type="button"
+          class="vebk-screen-designer__btn"
+          :class="{ 'is-active': Boolean(schema.animated) }"
+          :disabled="props.readonly"
+          data-designer-action="toggle-animated"
+          @click="updateScreenMeta({ animated: !schema.animated })"
+        >
+          动效: {{ schema.animated ? '开' : '关' }}
+        </button>
 
         <button
           type="button"
@@ -947,6 +1066,7 @@ defineExpose<ScreenDesignerExpose>({
             :title="schema.title"
             :subtitle="schema.subtitle"
             :variant="schema.headerVariant ?? 'tech'"
+            :animated="schema.animated ?? false"
             :show-fullscreen="false"
             :show-demo-badge="false"
           />
@@ -1007,7 +1127,12 @@ defineExpose<ScreenDesignerExpose>({
               </div>
 
               <div class="vebk-screen-designer__node-preview">
-                <ScreenPanel v-if="shouldWrapPanel(node)" :title="node.title">
+                <ScreenPanel
+                  v-if="shouldWrapPanel(node)"
+                  :title="node.title"
+                  :variant="node.panelVariant ?? schema.panelVariant ?? 'tech'"
+                  :animated="schema.animated ?? false"
+                >
                   <component
                     :is="getScreenWidget(node.type)?.component"
                     v-if="getScreenWidget(node.type)"
@@ -1039,6 +1164,7 @@ defineExpose<ScreenDesignerExpose>({
               :title="schema.title"
               :subtitle="schema.subtitle"
               :variant="schema.headerVariant ?? 'tech'"
+              :animated="schema.animated ?? false"
               :show-fullscreen="false"
               :show-demo-badge="false"
             />
@@ -1091,7 +1217,12 @@ defineExpose<ScreenDesignerExpose>({
                 </div>
 
                 <div class="vebk-screen-designer__node-preview">
-                  <ScreenPanel v-if="shouldWrapPanel(node)" :title="node.title">
+                  <ScreenPanel
+                    v-if="shouldWrapPanel(node)"
+                    :title="node.title"
+                    :variant="node.panelVariant ?? schema.panelVariant ?? 'tech'"
+                    :animated="schema.animated ?? false"
+                  >
                     <component
                       :is="getScreenWidget(node.type)?.component"
                       v-if="getScreenWidget(node.type)"
@@ -1202,6 +1333,20 @@ defineExpose<ScreenDesignerExpose>({
               <option value="auto">自动（与 ScreenRenderer 一致）</option>
               <option value="true">强制开启 Panel</option>
               <option value="false">关闭 Panel</option>
+            </select>
+          </div>
+
+          <div class="vebk-screen-designer__field">
+            <label>节点面板边框风格</label>
+            <select
+              class="vebk-screen-designer__select vebk-screen-designer__select--full"
+              :disabled="props.readonly"
+              :value="selectedNode.panelVariant ?? ''"
+              data-inspector-node-panel-variant
+              @change="handleNodePanelVariantSelect"
+            >
+              <option value="">跟随画布默认 ({{ schema.panelVariant ?? 'tech' }})</option>
+              <option v-for="[v, l] in PANEL_VARIANT_OPTIONS" :key="v" :value="v">{{ l }}</option>
             </select>
           </div>
 
@@ -1411,6 +1556,122 @@ defineExpose<ScreenDesignerExpose>({
             </select>
           </div>
 
+          <!-- Context quick props for decoration -->
+          <template v-if="selectedNode.type === 'decoration'">
+            <div class="vebk-screen-designer__field-row">
+              <div class="vebk-screen-designer__field">
+                <label>装饰类型</label>
+                <select
+                  class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.type ?? 'section-title'"
+                  data-inspector-decoration-type
+                  @change="handleDecorationTypeChange"
+                >
+                  <option v-for="[v, l] in DECORATION_TYPE_OPTIONS" :key="v" :value="v">{{ l }}</option>
+                </select>
+              </div>
+              <div v-if="activeDecorationSubOptions.length > 0" class="vebk-screen-designer__field">
+                <label>子样式</label>
+                <select
+                  class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.variant ?? activeDecorationSubOptions[0][0]"
+                  data-inspector-decoration-variant
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      variant: ($event.target as HTMLSelectElement).value,
+                    })
+                  "
+                >
+                  <option v-for="[v, l] in activeDecorationSubOptions" :key="v" :value="v">{{ l }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="vebk-screen-designer__field-row">
+              <div class="vebk-screen-designer__field">
+                <label>装饰文案</label>
+                <input
+                  type="text"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.title ?? ''"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      title: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                />
+              </div>
+              <div class="vebk-screen-designer__field">
+                <label>编码 / 副文案</label>
+                <input
+                  type="text"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.subtitle ?? ''"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      subtitle: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                />
+              </div>
+            </div>
+            <div
+              v-if="selectedNode.props?.type === 'kpi-pedestal'"
+              class="vebk-screen-designer__field-row"
+            >
+              <div class="vebk-screen-designer__field">
+                <label>核心数值</label>
+                <input
+                  type="text"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.value ?? '99.4'"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      value: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                />
+              </div>
+              <div class="vebk-screen-designer__field">
+                <label>单位</label>
+                <input
+                  type="text"
+                  class="vebk-screen-designer__input"
+                  :disabled="props.readonly"
+                  :value="selectedNode.props?.unit ?? '%'"
+                  @change="
+                    updateNodeProps(selectedNode.id, {
+                      unit: ($event.target as HTMLInputElement).value,
+                    })
+                  "
+                />
+              </div>
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>节点动效覆写</label>
+              <select
+                class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                :disabled="props.readonly"
+                :value="
+                  selectedNode.props?.animated === undefined
+                    ? 'inherit'
+                    : selectedNode.props.animated
+                      ? 'true'
+                      : 'false'
+                "
+                @change="handleNodeAnimatedSelect"
+              >
+                <option value="inherit">跟随画布全局 ({{ schema.animated ? '开' : '关' }})</option>
+                <option value="true">强制开启</option>
+                <option value="false">强制关闭</option>
+              </select>
+            </div>
+          </template>
+
           <!-- Raw Props JSON Editor -->
           <div class="vebk-screen-designer__field">
             <label>组件 Props (JSON)</label>
@@ -1478,17 +1739,34 @@ defineExpose<ScreenDesignerExpose>({
                 class="vebk-screen-designer__select vebk-screen-designer__select--full"
                 :disabled="props.readonly"
                 :value="schema.headerVariant ?? 'tech'"
+                data-inspector-header-variant
                 @change="
                   updateScreenMeta({
                     headerVariant: ($event.target as HTMLSelectElement).value as ScreenHeaderVariant,
                   })
                 "
               >
-                <option value="tech">tech 科技光翼</option>
-                <option value="bordered">bordered 框线指挥</option>
-                <option value="minimal">minimal 极简</option>
+                <option v-for="[v, l] in HEADER_VARIANT_OPTIONS" :key="v" :value="v">{{ l }}</option>
               </select>
             </div>
+            <div class="vebk-screen-designer__field">
+              <label>默认面板边框</label>
+              <select
+                class="vebk-screen-designer__select vebk-screen-designer__select--full"
+                :disabled="props.readonly"
+                :value="schema.panelVariant ?? 'tech'"
+                data-inspector-panel-variant
+                @change="
+                  updateScreenMeta({
+                    panelVariant: ($event.target as HTMLSelectElement).value as ScreenPanelVariant,
+                  })
+                "
+              >
+                <option v-for="[v, l] in PANEL_VARIANT_OPTIONS" :key="v" :value="v">{{ l }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="vebk-screen-designer__field-row">
             <div class="vebk-screen-designer__field">
               <label>缩放模式</label>
               <select
@@ -1506,6 +1784,19 @@ defineExpose<ScreenDesignerExpose>({
                 <option value="fill">fill 铺满拉伸</option>
                 <option value="scroll-y">scroll-y 纵向滚动</option>
               </select>
+            </div>
+            <div class="vebk-screen-designer__field">
+              <label>装饰流光动效</label>
+              <button
+                type="button"
+                class="vebk-screen-designer__btn"
+                :class="{ 'is-active': Boolean(schema.animated) }"
+                :disabled="props.readonly"
+                data-inspector-screen-animated
+                @click="updateScreenMeta({ animated: !schema.animated })"
+              >
+                {{ schema.animated ? '已开启 (animated)' : '已关闭 (默认静音)' }}
+              </button>
             </div>
           </div>
           <div class="vebk-screen-designer__field-row">

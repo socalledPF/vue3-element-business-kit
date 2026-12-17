@@ -1,6 +1,10 @@
 import type {
+  ScreenDecorationProps,
+  ScreenDecorationType,
+  ScreenDecorationVariant,
   ScreenHeaderVariant,
   ScreenNodeSchema,
+  ScreenPanelVariant,
   ScreenRendererProps,
   ScreenScaleMode,
   ScreenSchema,
@@ -11,8 +15,12 @@ import type {
 } from '@vebk/screen'
 
 export type {
+  ScreenDecorationProps,
+  ScreenDecorationType,
+  ScreenDecorationVariant,
   ScreenHeaderVariant,
   ScreenNodeSchema,
+  ScreenPanelVariant,
   ScreenScaleMode,
   ScreenSchema,
   ScreenThemeKey,
@@ -68,6 +76,7 @@ export interface AddWidgetOptions {
   rowSpan?: number
   props?: Record<string, any>
   panel?: boolean
+  panelVariant?: ScreenPanelVariant
 }
 
 export interface UseScreenDesignerOptions {

@@ -13,7 +13,7 @@ import VebkUI, {
   useTheme,
 } from '@vebk/ui'
 import VebkCharts, { ProStatCard } from '@vebk/charts'
-import VebkScreen, { ScreenHeader, ScreenMapStage } from '@vebk/screen'
+import VebkScreen, { ScreenDecoration, ScreenHeader, ScreenMapStage, ScreenPanel } from '@vebk/screen'
 
 afterEach(() => {
   window.localStorage.clear()
@@ -87,7 +87,18 @@ describe('SSR -> Client Hydration zero-mismatch verification', () => {
                     data: [{ id: 1, name: '林婉清', amount: 8800 }],
                   }),
                   h(ProStatCard, { title: '水合 KPI', value: 1200 }),
-                  h(ScreenHeader, { title: '水合大屏顶栏', showClock: true }),
+                  h(ScreenHeader, { title: '水合大屏顶栏', variant: 'cyber-wing', showClock: true }),
+                  h(
+                    ScreenPanel,
+                    { title: '水合流光面板', variant: 'scan-beam' },
+                    () =>
+                      h(ScreenDecoration, {
+                        type: 'kpi-pedestal',
+                        title: '在线率',
+                        value: '99.4',
+                        unit: '%',
+                      }),
+                  ),
                   h(ScreenMapStage, {
                     title: '水合地理舞台',
                     points: [{ id: 'p1', label: '华东节点', x: 52, y: 48 }],

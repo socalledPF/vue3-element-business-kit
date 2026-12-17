@@ -14,6 +14,7 @@ defineOptions({
 
 const props = withDefaults(defineProps<ScreenChartCardProps>(), {
   variant: 'tech',
+  animated: false,
   height: 220,
   expandable: true,
   sourceId: 'screen-chart-card',
@@ -103,6 +104,7 @@ defineExpose({
     :title="props.title"
     :subtitle="props.subtitle"
     :variant="props.variant"
+    :animated="props.animated"
     :status="panelStatus"
     :updated-at="panelUpdatedAt"
     :expandable="props.expandable"

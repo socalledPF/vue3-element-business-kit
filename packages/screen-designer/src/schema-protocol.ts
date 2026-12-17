@@ -5,6 +5,7 @@ import type {
   SchemaValidationResult,
   ScreenHeaderVariant,
   ScreenNodeSchema,
+  ScreenPanelVariant,
   ScreenScaleMode,
   ScreenSchema,
   ScreenThemeKey,
@@ -13,7 +14,28 @@ import type {
 
 const VALID_THEMES: readonly ScreenThemeKey[] = ['cyber-dark', 'ops-graphite', 'executive-light']
 const VALID_SCALE_MODES: readonly ScreenScaleMode[] = ['fit', 'fill', 'scroll-y', 'responsive']
-const VALID_HEADER_VARIANTS: readonly ScreenHeaderVariant[] = ['tech', 'bordered', 'minimal']
+const VALID_HEADER_VARIANTS: readonly ScreenHeaderVariant[] = [
+  'tech',
+  'bordered',
+  'minimal',
+  'cyber-wing',
+  'arc-horizon',
+  'mecha-bracket',
+  'command-ribbon',
+  'pulse-wave',
+  'holo-crest',
+]
+const VALID_PANEL_VARIANTS: readonly ScreenPanelVariant[] = [
+  'tech',
+  'glass',
+  'clean',
+  'chamfer-hud',
+  'title-notch',
+  'scan-beam',
+  'cyber-corners',
+  'grid-blueprint',
+  'executive-ridge',
+]
 const VALID_LAYOUT_MODES: readonly DesignerLayoutMode[] = ['grid', 'canvas']
 const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
@@ -177,6 +199,13 @@ export function createDefaultNodeProps(type: string, meta?: ScreenWidgetMeta): R
           { id: 'cam-3', title: '核心机房冷道', location: 'C区 3F', status: 'online' },
           { id: 'cam-4', title: '屋顶光伏阵列', location: 'D区 顶层', status: 'reconnecting' },
         ],
+      }
+    case 'decoration':
+      return {
+        type: 'section-title',
+        variant: 'slash-flag',
+        title: '核心运行指标分区',
+        subtitle: '01',
       }
     default:
       return {}
@@ -365,6 +394,94 @@ export const DESIGNER_PRESET_TEMPLATES: DesignerPresetTemplate[] = [
       ],
     },
   },
+  {
+    id: 'hud-command',
+    name: '星舰 HUD 矢量边框指挥舱',
+    description: '集成星舰飞翼标题框、嵌入式凹槽面板、切角装甲框与 HUD 装饰元素（默认静态，可一键开启动效）',
+    schema: {
+      id: 'vebk-hud-command',
+      title: '智慧园区全域运营指挥中心',
+      subtitle: 'IOC VECTOR HUD STUDIO',
+      designWidth: 1920,
+      designHeight: 1080,
+      scaleMode: 'responsive',
+      theme: 'cyber-dark',
+      headerVariant: 'cyber-wing',
+      panelVariant: 'title-notch',
+      animated: false,
+      layoutMode: 'grid',
+      gridColumns: 24,
+      gridGap: 14,
+      nodes: [
+        {
+          id: 'hud-sec-title',
+          type: 'decoration',
+          title: '分节标题',
+          grid: { colSpan: 18, rowSpan: 1 },
+          rect: { x: 20, y: 16, w: 1380, h: 64, zIndex: 1 },
+          props: {
+            type: 'section-title',
+            variant: 'slash-flag',
+            title: '核心算力与低碳能效全景态势',
+            subtitle: 'SEC-01',
+          },
+        },
+        {
+          id: 'hud-live-badge',
+          type: 'decoration',
+          title: '遥测状态',
+          grid: { colSpan: 6, rowSpan: 1 },
+          rect: { x: 1420, y: 16, w: 480, h: 64, zIndex: 2 },
+          props: {
+            type: 'status-badge',
+            variant: 'live',
+            title: 'WS 实时遥测',
+            subtitle: '12ms',
+          },
+        },
+        {
+          id: 'hud-pedestal',
+          type: 'decoration',
+          title: '核心在线率',
+          panel: true,
+          panelVariant: 'chamfer-hud',
+          grid: { colSpan: 6, rowSpan: 2 },
+          rect: { x: 20, y: 96, w: 452, h: 320, zIndex: 3 },
+          props: {
+            type: 'kpi-pedestal',
+            title: '全网在线率',
+            subtitle: '双活集群稳定运行',
+            value: '99.94',
+            unit: '%',
+          },
+        },
+        {
+          id: 'hud-rank',
+          type: 'rank-bar',
+          title: '智算中心负荷排行',
+          panel: true,
+          panelVariant: 'title-notch',
+          grid: { colSpan: 9, rowSpan: 2 },
+          rect: { x: 492, y: 96, w: 690, h: 320, zIndex: 4 },
+          props: createDefaultNodeProps('rank-bar'),
+        },
+        {
+          id: 'hud-reticle',
+          type: 'decoration',
+          title: '重点区域目标锁定',
+          panel: true,
+          panelVariant: 'scan-beam',
+          grid: { colSpan: 9, rowSpan: 2 },
+          rect: { x: 1202, y: 96, w: 698, h: 320, zIndex: 5 },
+          props: {
+            type: 'hud-reticle',
+            title: 'CAM-04 | LOCK',
+            subtitle: '121.47E / 31.23N',
+          },
+        },
+      ],
+    },
+  },
 ]
 
 function sanitizeNodeForJson(node: ScreenNodeSchema): ScreenNodeSchema {
@@ -398,6 +515,7 @@ function sanitizeNodeForJson(node: ScreenNodeSchema): ScreenNodeSchema {
   }
   if (node.dataSourceKey) clean.dataSourceKey = node.dataSourceKey
   if (node.panel !== undefined) clean.panel = node.panel
+  if (node.panelVariant) clean.panelVariant = node.panelVariant
   if (node.slot) clean.slot = node.slot
   return clean
 }
@@ -412,6 +530,8 @@ export function serializeScreenSchema(schema: ScreenSchema, pretty = true): stri
     scaleMode: schema.scaleMode ?? 'responsive',
     theme: schema.theme ?? 'cyber-dark',
     headerVariant: schema.headerVariant ?? 'tech',
+    ...(schema.panelVariant ? { panelVariant: schema.panelVariant } : {}),
+    ...(schema.animated !== undefined ? { animated: schema.animated } : {}),
     layoutMode: schema.layoutMode ?? 'grid',
     gridColumns: schema.gridColumns ?? 24,
     gridGap: schema.gridGap ?? 14,
@@ -467,6 +587,17 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
     errors.push(
       `headerVariant 值无效：${String(input.headerVariant)}，可选值为 ${VALID_HEADER_VARIANTS.join(' / ')}`,
     )
+  }
+  if (
+    input.panelVariant !== undefined &&
+    !VALID_PANEL_VARIANTS.includes(input.panelVariant as ScreenPanelVariant)
+  ) {
+    errors.push(
+      `panelVariant 值无效：${String(input.panelVariant)}，可选值为 ${VALID_PANEL_VARIANTS.join(' / ')}`,
+    )
+  }
+  if (input.animated !== undefined && typeof input.animated !== 'boolean') {
+    errors.push('animated 必须是布尔值 (true / false)')
   }
   if (
     input.layoutMode !== undefined &&
@@ -541,6 +672,14 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
       if (rawNode.props !== undefined && !isRecord(rawNode.props)) {
         errors.push(`nodes[${index}].props 必须是普通对象`)
       }
+      if (
+        rawNode.panelVariant !== undefined &&
+        !VALID_PANEL_VARIANTS.includes(rawNode.panelVariant as ScreenPanelVariant)
+      ) {
+        errors.push(
+          `nodes[${index}].panelVariant 值无效：${String(rawNode.panelVariant)}，可选值为 ${VALID_PANEL_VARIANTS.join(' / ')}`,
+        )
+      }
 
       normalizedNodes.push(sanitizeNodeForJson(rawNode as ScreenNodeSchema))
     })
@@ -559,6 +698,8 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
     scaleMode: (input.scaleMode as ScreenScaleMode | undefined) ?? 'responsive',
     theme: (input.theme as ScreenThemeKey | undefined) ?? 'cyber-dark',
     headerVariant: (input.headerVariant as ScreenHeaderVariant | undefined) ?? 'tech',
+    ...(input.panelVariant ? { panelVariant: input.panelVariant as ScreenPanelVariant } : {}),
+    ...(typeof input.animated === 'boolean' ? { animated: input.animated } : {}),
     layoutMode: (input.layoutMode as DesignerLayoutMode | undefined) ?? 'grid',
     gridColumns: (input.gridColumns as number | undefined) ?? 24,
     gridGap: (input.gridGap as number | undefined) ?? 14,

@@ -31,7 +31,15 @@ import type {
   UseScreenDesignerOptions,
 } from './types'
 
-const CATEGORY_ORDER: ScreenWidgetCategory[] = ['metric', 'chart', 'list', 'stage', 'media', 'custom']
+const CATEGORY_ORDER: ScreenWidgetCategory[] = [
+  'metric',
+  'chart',
+  'list',
+  'stage',
+  'media',
+  'decoration',
+  'custom',
+]
 
 export const WIDGET_CATEGORY_LABELS: Record<ScreenWidgetCategory, string> = {
   metric: '核心指标',
@@ -39,6 +47,7 @@ export const WIDGET_CATEGORY_LABELS: Record<ScreenWidgetCategory, string> = {
   list: '榜单与告警',
   stage: '地理 / 3D 舞台',
   media: '视频监控',
+  decoration: '装饰与 HUD',
   custom: '宿主自定义',
 }
 
@@ -189,6 +198,7 @@ export function useScreenDesigner(options: UseScreenDesignerOptions = {}) {
         ...(addOptions.props ? clonePlainValue(addOptions.props) : {}),
       },
       ...(addOptions.panel !== undefined ? { panel: addOptions.panel } : {}),
+      ...(addOptions.panelVariant !== undefined ? { panelVariant: addOptions.panelVariant } : {}),
     }
 
     schema.value = {

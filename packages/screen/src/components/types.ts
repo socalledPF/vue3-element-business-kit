@@ -10,8 +10,49 @@ import type {
   UseScreenDataOptions,
 } from '../runtime'
 
-export type ScreenPanelVariant = 'tech' | 'glass' | 'clean'
-export type ScreenHeaderVariant = 'tech' | 'bordered' | 'minimal'
+export type ScreenPanelVariant =
+  | 'tech'
+  | 'glass'
+  | 'clean'
+  | 'chamfer-hud'
+  | 'title-notch'
+  | 'scan-beam'
+  | 'cyber-corners'
+  | 'grid-blueprint'
+  | 'executive-ridge'
+
+export type ScreenHeaderVariant =
+  | 'tech'
+  | 'bordered'
+  | 'minimal'
+  | 'cyber-wing'
+  | 'arc-horizon'
+  | 'mecha-bracket'
+  | 'command-ribbon'
+  | 'pulse-wave'
+  | 'holo-crest'
+
+export type ScreenDecorationType =
+  | 'section-title'
+  | 'divider'
+  | 'hud-reticle'
+  | 'accent-strip'
+  | 'kpi-pedestal'
+  | 'status-badge'
+
+export type ScreenDecorationVariant =
+  | 'slash-flag'
+  | 'chevron'
+  | 'badge'
+  | 'diamond'
+  | 'pulse'
+  | 'ruler'
+  | 'chevrons'
+  | 'blocks'
+  | 'live'
+  | 'stale'
+  | 'fps'
+
 export type ScreenSeverity = 'normal' | 'success' | 'warning' | 'danger'
 
 export interface ScreenContainerProps {
@@ -30,6 +71,8 @@ export interface ScreenHeaderProps {
   title: string
   subtitle?: string
   variant?: ScreenHeaderVariant
+  /** Enable decorative SVG/CSS motion effects (default false) */
+  animated?: boolean
   showClock?: boolean
   showFullscreen?: boolean
   showDemoBadge?: boolean
@@ -47,6 +90,8 @@ export interface ScreenPanelProps {
   title?: string
   subtitle?: string
   variant?: ScreenPanelVariant
+  /** Enable decorative border/scan motion effects (default false) */
+  animated?: boolean
   status?: ScreenDataStatus
   updatedAt?: number | null
   expandable?: boolean
@@ -123,6 +168,8 @@ export interface ScreenChartCardProps {
   title?: string
   subtitle?: string
   variant?: ScreenPanelVariant
+  /** Forwarded to inner ScreenPanel border motion toggle (default false) */
+  animated?: boolean
   option?: Recordable | null
   buildOption?: (data: any, theme: ScreenThemeConfig) => Recordable | null
   dataSource?: UseScreenDataOptions<any>
@@ -186,4 +233,21 @@ export interface ScreenVideoWallProps {
   adapter?: ScreenVideoAdapter
   muted?: boolean
   showLayoutSwitch?: boolean
+}
+
+export interface ScreenDecorationProps {
+  /** Atomic decoration family */
+  type?: ScreenDecorationType
+  /** Sub-style variant depending on `type` */
+  variant?: ScreenDecorationVariant
+  /** Primary label (section title, HUD tag, badge text, or KPI caption) */
+  title?: string
+  /** Secondary label (section code, coordinates, or telemetry meta) */
+  subtitle?: string
+  /** Highlight metric value for `kpi-pedestal` */
+  value?: number | string
+  /** Value unit suffix for `kpi-pedestal` */
+  unit?: string
+  /** Enable decorative SVG/CSS motion effects (default false) */
+  animated?: boolean
 }

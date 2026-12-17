@@ -1,12 +1,45 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import type { EChartsLikeModule } from '@vebk/charts'
-import type { ScreenSchema, ScreenThemeKey, UseScreenDataOptions } from '@vebk/screen'
+import type {
+  ScreenHeaderVariant,
+  ScreenPanelVariant,
+  ScreenSchema,
+  ScreenThemeKey,
+  UseScreenDataOptions,
+} from '@vebk/screen'
 import { ScreenRenderer } from '@vebk/screen'
 
 const echartsMod = shallowRef<EChartsLikeModule>()
 const activeTheme = ref<ScreenThemeKey>('cyber-dark')
+const headerVariant = ref<ScreenHeaderVariant>('cyber-wing')
+const panelVariant = ref<ScreenPanelVariant>('title-notch')
+const animated = ref(false)
 const demoMode = ref(false)
+
+const headerVariants: ScreenHeaderVariant[] = [
+  'cyber-wing',
+  'arc-horizon',
+  'mecha-bracket',
+  'command-ribbon',
+  'pulse-wave',
+  'holo-crest',
+  'tech',
+  'bordered',
+  'minimal',
+]
+
+const panelVariants: ScreenPanelVariant[] = [
+  'title-notch',
+  'chamfer-hud',
+  'scan-beam',
+  'cyber-corners',
+  'grid-blueprint',
+  'executive-ridge',
+  'tech',
+  'glass',
+  'clean',
+]
 
 onMounted(async () => {
   const mod = await import('echarts')
@@ -18,6 +51,9 @@ const schema = computed<ScreenSchema>(() => ({
   title: '集团经营指挥舱',
   subtitle: 'Schema JSON 渲染 + 点击排行下钻联动',
   theme: activeTheme.value,
+  headerVariant: headerVariant.value,
+  panelVariant: panelVariant.value,
+  animated: animated.value,
   scaleMode: 'responsive',
   gridColumns: 12,
   gridGap: 12,
@@ -130,9 +166,26 @@ const dataSources: Record<string, UseScreenDataOptions> = {
       >
         {{ key }}
       </ElButton>
+      <ElButton size="small" @click="animated = !animated">
+        {{ animated ? '动效流光: 开' : '动效流光: 关' }}
+      </ElButton>
       <ElButton size="small" @click="demoMode = !demoMode">
         {{ demoMode ? '退出汇报演示态' : '开启汇报演示态' }}
       </ElButton>
+      <select
+        v-model="headerVariant"
+        aria-label="页眉风格"
+        style="height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px"
+      >
+        <option v-for="v in headerVariants" :key="v" :value="v">页眉: {{ v }}</option>
+      </select>
+      <select
+        v-model="panelVariant"
+        aria-label="面板边框"
+        style="height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px"
+      >
+        <option v-for="v in panelVariants" :key="v" :value="v">面板: {{ v }}</option>
+      </select>
     </div>
 
     <ScreenRenderer

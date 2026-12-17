@@ -53,9 +53,10 @@ pro-screen/basic
 | 组件 | 定位与关键能力 |
 | --- | --- |
 | `ScreenContainer` | 双模舞台容器（`fit` / `fill` / `scroll-y` / `responsive`），提供非缩放 `#backdrop`（GIS/3D 底层）与 `#overlay`（高清弹窗层） |
-| `ScreenHeader` | 大屏顶栏，支持 `tech`（中央倒梯形冠座 + 无形变斜边与双翼导轨）、`bordered`（全景精密边框 + 顶部高光与底部锚线）与 `minimal`（极简渐隐底线）三种形态，内置实时时钟、`demoMode` 徽标、两侧扩展槽与全屏切换 |
+| `ScreenHeader` | 大屏顶栏，提供 9 款纯矢量 SVG/CSS 标题边框（基础 3 款：`tech` / `bordered` / `minimal`；进阶 6 款：`cyber-wing` 星舰飞翼 / `arc-horizon` 弧光穹顶 / `mecha-bracket` 机甲双轨 / `command-ribbon` 政企飘带 / `pulse-wave` 脉冲频谱 / `holo-crest` 全息冠顶），支持 `animated` 动效开关（默认 `false`）、实时时钟、`demoMode` 徽标与全屏切换 |
 | `ScreenGrid` | 12/24 列 Bento 大屏网格编排器 |
-| `ScreenPanel` | 科技切角 (`tech`) / 玻璃拟态 (`glass`) / 极简 (`clean`) 卡片框，内置 `live`/`stale`/`demo` 状态呼吸灯、更新时间与局部放大 (`Esc` 退出) |
+| `ScreenPanel` | 9 款纯矢量容器边框卡片（基础 3 款：`tech` / `glass` / `clean`；进阶 6 款：`chamfer-hud` 八角切角装甲 / `title-notch` 嵌入式斜切标题凹槽 / `scan-beam` 流光巡检呼吸框 / `cyber-corners` 双层嵌套光角 / `grid-blueprint` 工程蓝图准星 / `executive-ridge` 政企浮雕双线），支持 `animated` 开关（默认 `false`）、状态灯与局部放大 (`Esc` 退出) |
+| `ScreenDecoration` | 零图片纯 SVG/CSS 大屏原子装饰组件，覆盖 6 类高频页面元素：`section-title`（`slash-flag` / `chevron` / `badge`）、`divider`（`diamond` / `pulse` / `ruler`）、`hud-reticle`、`accent-strip`（`chevrons` / `blocks`）、`kpi-pedestal` 与 `status-badge`（`live` / `stale` / `fps`），默认静态展示、通过 `:animated="true"` 按需开启动效 |
 | `ScreenNumberFlip` | `tabular-nums` 平滑翻牌计数器，支持电子翻牌格 (`tileMode`) |
 | `ScreenMetricCard` | 大屏 KPI 指标卡：翻牌数字 + 同比趋势 + SVG 迷你图 + 阈值告警色 |
 | `ScreenScrollBoard` | 7×24 自动循环滚动告警/榜单流，支持鼠标悬停暂停、告警等级徽章与行点击下钻 |

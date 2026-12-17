@@ -154,6 +154,7 @@ export const VEBK_SCREEN_COMPONENTS = new Set([
   'ScreenChartCard',
   'ScreenMapStage',
   'ScreenVideoWall',
+  'ScreenDecoration',
   'ScreenRenderer',
 ])
 

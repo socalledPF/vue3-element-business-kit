@@ -212,11 +212,11 @@ ProTable
 | `@vebk/ui/dist/index.css` | `≤ 10 kB` | 复用 Element Plus Token，避免样式冗余 |
 | `@vebk/charts/es/index.mjs` | `≤ 15 kB` | `echarts` 仅作为可选 peerDependency |
 | `@vebk/charts/dist/index.css` | `≤ 4 kB` | 轻量看板卡片样式 |
-| `@vebk/screen/es/index.mjs` | `≤ 25 kB` | 隔离 GIS / 3D / 视频等重型引擎 |
+| `@vebk/screen/es/index.mjs` | `≤ 32 kB` | 含 13 个组件（9 款标题/面板矢量边框 + `ScreenDecoration`），隔离 GIS / 3D / 视频等重型引擎 |
 | `@vebk/screen/dist/index.css` | `≤ 6 kB` | 精简大屏主题与边框视觉层 |
 | `@vebk/screen-geo/es/index.mjs` | `≤ 8 kB` | 轻量地图适配壳，GIS SDK 均为可选 peerDependency |
 | `@vebk/screen-video/es/index.mjs` | `≤ 8 kB` | 轻量视频流适配壳，流媒体 SDK 均为可选 peerDependency |
-| `@vebk/screen-designer/es/index.mjs` | `≤ 28 kB` | 零外部拖拽框架的轻量三栏低代码编排器 |
+| `@vebk/screen-designer/es/index.mjs` | `≤ 32 kB` | 零外部拖拽框架的三栏低代码编排器（含 9 款页眉/面板边框、HUD 装饰面板与 3 套预置模板） |
 | `@vebk/screen-designer/dist/index.css` | `≤ 6 kB` | 精简编排器舞台与面板样式 |
 
 ---

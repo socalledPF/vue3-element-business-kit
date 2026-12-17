@@ -421,11 +421,11 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.css', maxGzipKb: 10 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'es/index.mjs', maxGzipKb: 15 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'dist/index.css', maxGzipKb: 4 },
-  { baseDir: screenDir, label: '@vebk/screen', relPath: 'es/index.mjs', maxGzipKb: 25 },
+  { baseDir: screenDir, label: '@vebk/screen', relPath: 'es/index.mjs', maxGzipKb: 32 },
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 6 },
   { baseDir: screenGeoDir, label: '@vebk/screen-geo', relPath: 'es/index.mjs', maxGzipKb: 8 },
   { baseDir: screenVideoDir, label: '@vebk/screen-video', relPath: 'es/index.mjs', maxGzipKb: 8 },
-  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 28 },
+  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 32 },
   { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'dist/index.css', maxGzipKb: 6 },
 ]
 
@@ -540,6 +540,7 @@ const SCREEN_COMPONENT_NAMES = [
   'ScreenChartCard',
   'ScreenMapStage',
   'ScreenVideoWall',
+  'ScreenDecoration',
   'ScreenRenderer',
 ]
 

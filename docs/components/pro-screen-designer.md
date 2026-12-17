@@ -12,6 +12,7 @@
 - **实时响应宿主自定义物料**：内部订阅 `@vebk/screen` 的 `listScreenWidgets()` 响应式注册表，宿主在任意时机调用 `registerScreenWidget()` 注册业务组件后，新组件会实时出现在左侧物料库并支持拖入与导出。
 - **双模式布局编排**：同时支持 **24 列响应式栅格模式（`grid`）** 与 **1:1 绝对坐标自由画布模式（`canvas`）**；自由画布模式内置反缩放拖拽、角/边缩放手柄、栅格步长吸附与兄弟组件磁吸参考线。
 - **图层树、属性面板与撤销重做**：支持图层上下移动、复制/删除、6 向画布快捷对齐、组件 Props JSON 校验编辑以及最多 50 步撤销/重做与键盘快捷键（`Ctrl+Z` / `Ctrl+Y` / `Delete` / 方向键微调）。
+- **9 款标题边框、9 款容器边框与 HUD 装饰同步编排**：画布设置与节点属性面板原生支持 `ScreenHeader` 全部 9 款矢量边框、`ScreenPanel` 全部 9 款容器边框（画布默认 + 单节点覆写）、`装饰与 HUD` 物料分类（`ScreenDecoration` 6 类元素快捷配置）以及默认关闭、按需开启的 `animated` 流光动效开关，并内置 3 套预置模板（含「星舰 HUD 矢量边框指挥舱」）。
 - **三套主题实时预览与 `ScreenRenderer` 一键还原**：顶栏可一键切换 `cyber-dark` / `ops-graphite` / `executive-light` 并即时预览，点击「实时预览」直接挂载 `@vebk/screen` 的 `ScreenRenderer` 验证生产级渲染效果。
 - **零重依赖与微前端安全**：内置 Schema JSON 校验导入/导出弹窗渲染在设计器根节点内部，无 `body` 级浮层逃逸，天然兼容 `qiankun` / `Wujie` / Shadow DOM 与 Node SSR。
 
@@ -133,7 +134,7 @@ const exported = designer.exportJson()
 | `height` | `string \| number` | `'720px'` | 编排工作台容器高度 |
 | `gridSnap` | `number` | `16` | 自由画布模式下的栅格对齐步长（px） |
 | `maxHistory` | `number` | `50` | 撤销/重做历史栈最大深度 |
-| `templates` | `DesignerPresetTemplate[]` | 2 套预置模板 | 自定义预置模板列表 |
+| `templates` | `DesignerPresetTemplate[]` | 3 套预置模板 | 自定义预置模板列表 |
 | `demoMode` | `boolean` | `true` | 是否以演示态传递给 `ScreenRenderer` 实时预览 |
 | `readonly` | `boolean` | `false` | 只读审阅模式（禁用增删改与拖拽） |
 

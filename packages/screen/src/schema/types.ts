@@ -1,10 +1,17 @@
 import type { Component } from 'vue'
 import type { EChartsLikeModule } from '@vebk/charts'
 import type { Recordable } from '@vebk/utils'
-import type { ScreenHeaderVariant } from '../components/types'
+import type { ScreenHeaderVariant, ScreenPanelVariant } from '../components/types'
 import type { ScreenScaleMode, ScreenThemeKey, UseScreenDataOptions } from '../runtime'
 
-export type ScreenWidgetCategory = 'metric' | 'chart' | 'list' | 'stage' | 'media' | 'custom'
+export type ScreenWidgetCategory =
+  | 'metric'
+  | 'chart'
+  | 'list'
+  | 'stage'
+  | 'media'
+  | 'decoration'
+  | 'custom'
 
 export interface ScreenWidgetMeta {
   type: string
@@ -32,6 +39,8 @@ export interface ScreenNodeSchema {
   dataSourceKey?: string
   /** Wrap widget inside ScreenPanel automatically when true */
   panel?: boolean
+  /** Per-node ScreenPanel / ScreenChartCard frame variant override */
+  panelVariant?: ScreenPanelVariant
   /** Named slot override (`#widget-<id>` or explicit `slot`) for hybrid Pro-Code escape hatch */
   slot?: string
 }
@@ -45,6 +54,10 @@ export interface ScreenSchema {
   scaleMode?: ScreenScaleMode
   theme?: ScreenThemeKey
   headerVariant?: ScreenHeaderVariant
+  /** Default ScreenPanel / ScreenChartCard frame variant for the whole screen */
+  panelVariant?: ScreenPanelVariant
+  /** Enable decorative vector/CSS motion across header, panels, and decorations (default false) */
+  animated?: boolean
   layoutMode?: 'grid' | 'canvas'
   gridColumns?: number
   gridGap?: number

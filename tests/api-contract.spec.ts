@@ -101,6 +101,7 @@ const FROZEN_SCREEN_COMPONENTS = [
   'ScreenChartCard',
   'ScreenMapStage',
   'ScreenVideoWall',
+  'ScreenDecoration',
   'ScreenRenderer',
 ] as const
 

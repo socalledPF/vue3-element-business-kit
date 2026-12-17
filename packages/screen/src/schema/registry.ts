@@ -2,6 +2,7 @@ import type { Component } from 'vue'
 import { shallowRef } from 'vue'
 import {
   ScreenChartCard,
+  ScreenDecoration,
   ScreenMapStage,
   ScreenMetricCard,
   ScreenNumberFlip,
@@ -53,6 +54,21 @@ function ensureBuiltins(): void {
       'video-wall',
       ScreenVideoWall,
       { label: '多宫格视频墙', category: 'media', defaultSize: { colSpan: 8, rowSpan: 2 } },
+    ],
+    [
+      'decoration',
+      ScreenDecoration,
+      {
+        label: '装饰元素 / HUD',
+        category: 'decoration',
+        defaultSize: { colSpan: 6, rowSpan: 1 },
+        defaultProps: {
+          type: 'section-title',
+          variant: 'slash-flag',
+          title: '核心运行指标分区',
+          subtitle: '01',
+        },
+      },
     ],
   ]
 

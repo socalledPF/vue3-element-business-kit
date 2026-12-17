@@ -145,10 +145,45 @@ describe('@vebk/screen-designer Schema JSON protocol validation', () => {
       'rank-bar',
       'map-stage',
       'video-wall',
+      'decoration',
       'other',
     ]) {
       expect(() => JSON.stringify(createDefaultNodeProps(type))).not.toThrow()
     }
+
+    // Validates extended headerVariant, panelVariant (screen & node), and animated boolean
+    const invalidChrome = validateScreenSchema({
+      id: 'bad-chrome',
+      title: '无效边框',
+      panelVariant: 'unknown-frame',
+      animated: 'yes',
+      nodes: [{ id: 'n1', type: 'rank-bar', panelVariant: 'bad-node-frame' }],
+    })
+    expect(invalidChrome.valid).toBe(false)
+    expect(invalidChrome.errors.length).toBeGreaterThanOrEqual(3)
+
+    const richSchema = createDefaultScreenSchema({
+      headerVariant: 'cyber-wing',
+      panelVariant: 'title-notch',
+      animated: true,
+      nodes: [
+        {
+          id: 'd1',
+          type: 'decoration',
+          title: '分节标题',
+          panel: true,
+          panelVariant: 'chamfer-hud',
+          grid: { colSpan: 12, rowSpan: 1 },
+          props: { type: 'section-title', variant: 'chevron', title: '核心监测' },
+        },
+      ],
+    })
+    const richParsed = parseScreenSchema(serializeScreenSchema(richSchema))
+    expect(richParsed.valid).toBe(true)
+    expect(richParsed.schema?.headerVariant).toBe('cyber-wing')
+    expect(richParsed.schema?.panelVariant).toBe('title-notch')
+    expect(richParsed.schema?.animated).toBe(true)
+    expect(richParsed.schema?.nodes[0].panelVariant).toBe('chamfer-hud')
   })
 
   it('round-trips serialized ScreenSchema JSON cleanly through parseScreenSchema', () => {
@@ -457,5 +492,57 @@ describe('@vebk/screen-designer composable & studio component', () => {
     await nextTick()
     expect(host.text()).toContain('外部实时注入标题')
     host.unmount()
+  })
+
+  it('syncs extended header/panel border selectors, opt-in animated toggle, decoration palette/inspector, and hud-command preset into ScreenRenderer', async () => {
+    const wrapper = mount(ScreenDesigner, { props: { height: 700 } })
+
+    // Default motion switch is OFF
+    const animBtn = wrapper.find('[data-designer-action="toggle-animated"]')
+    expect(animBtn.exists()).toBe(true)
+    expect(animBtn.classes()).not.toContain('is-active')
+    expect(wrapper.find('.vebk-screen-header.is-animated').exists()).toBe(false)
+
+    // Built-in decoration widget is listed in palette
+    const decPaletteBtn = wrapper.find('[data-palette-widget="decoration"]')
+    expect(decPaletteBtn.exists()).toBe(true)
+    await decPaletteBtn.trigger('click')
+    await nextTick()
+
+    // Change decoration type via quick inspector & node panelVariant
+    await wrapper.find('[data-inspector-decoration-type]').setValue('kpi-pedestal')
+    await wrapper.find('[data-inspector-node-panel-variant]').setValue('chamfer-hud')
+
+    // Switch to Screen settings tab -> pick cyber-wing header + scan-beam default panel + enable animated
+    await wrapper.find('[data-inspector-tab="screen"]').trigger('click')
+    await wrapper.find('[data-inspector-header-variant]').setValue('cyber-wing')
+    await wrapper.find('[data-inspector-panel-variant]').setValue('scan-beam')
+    await wrapper.find('[data-inspector-screen-animated]').trigger('click')
+    await nextTick()
+
+    expect(animBtn.classes()).toContain('is-active')
+    expect(wrapper.find('.vebk-screen-header--cyber-wing.is-animated').exists()).toBe(true)
+
+    const vm = wrapper.vm as unknown as { exportJson: () => string }
+    const exported = JSON.parse(vm.exportJson()) as ScreenSchema
+    expect(exported.headerVariant).toBe('cyber-wing')
+    expect(exported.panelVariant).toBe('scan-beam')
+    expect(exported.animated).toBe(true)
+
+    // Switch to built-in 'hud-command' preset template and verify zero-edit render in ScreenRenderer
+    await wrapper.find('[data-designer-action="template-select"]').setValue('hud-command')
+    await nextTick()
+    const hudSchema = JSON.parse(vm.exportJson()) as ScreenSchema
+    expect(hudSchema.id).toBe('vebk-hud-command')
+    expect(hudSchema.headerVariant).toBe('cyber-wing')
+    expect(hudSchema.animated).toBe(false)
+
+    const renderer = mount(ScreenRenderer, { props: { schema: hudSchema, height: 680 } })
+    expect(renderer.find('.vebk-screen-header--cyber-wing').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-header.is-animated').exists()).toBe(false)
+    expect(renderer.find('.vebk-screen-panel--chamfer-hud').exists()).toBe(true)
+    expect(renderer.find('.vebk-screen-decoration--kpi-pedestal').exists()).toBe(true)
+    renderer.unmount()
+    wrapper.unmount()
   })
 })
