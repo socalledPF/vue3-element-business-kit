@@ -11,6 +11,17 @@ export {
 } from './catalog'
 export { generatePageScaffold } from './scaffold'
 export type { GeneratedScaffold, GenerateScaffoldParams } from './scaffold'
+export {
+  generateScreenSchemaFromPrompt,
+  validateScreenSchemaForMcp,
+} from './screen-schema'
+export type {
+  GeneratedScreenSchemaResult,
+  GenerateScreenSchemaParams,
+  McpScreenIndustry,
+  McpScreenSchema,
+  McpScreenSchemaValidationResult,
+} from './screen-schema'
 export { auditVebkCode } from './auditor'
 export type {
   AuditFinding,

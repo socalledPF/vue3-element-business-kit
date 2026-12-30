@@ -39,14 +39,14 @@
        ├──▶ [优先副轨：大屏与可视化低代码 (Phase 4 -> Phase 5)]
        │      Phase 4A (已完成): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
        │        ──▶ Phase 4B (已完成): Screen 1.2 (ScreenCarousel / ScreenTabStage / 告警播报 / 截图汇报导出 / 3 套行业整屏模板)
-       │        ──▶ Phase 5:  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
+       │        ──▶ Phase 5 (Next Up):  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
        ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
        │      v1.6.0 (已完成 | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
        │        ──▶ [条件触发地平线] v2.0 (仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发)
        │
        └──▶ [横切赋能轨：AI-Native 3.0]
-              @vebk/mcp 1.1.0 (Next Up): 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
+              @vebk/mcp 1.1.0 (已完成): 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
 ```
 
 ---
@@ -58,8 +58,8 @@
 | **Phase 4A** | ✅ **已完成** | **`@vebk/screen-designer`** & **`/screen-studio`**（编排生产力、Vue 出码与主题工坊） | 自由画布框选多选、成组/解组、图层锁定、Ctrl+C/V 复制粘贴与可视化标尺；纯函数 `generateScreenSfc(schema)` 一键导出可独立运行的 Vue 3 `<script setup lang="ts">` 代码；属性面板可视化绑定 `linkageDimension` / `dataSourceKey` 与 Mock 预览；本地草稿自动保存（`draftKey`）；`/screen-studio` 内置 **Screen Theme Studio**（可视化调配 `--vebk-screen-*` 令牌、实时预览 9 款矢量边框并一键导出主题 JSON / CSS） | `generateScreenSfc()` 双模式产出代码通过 `vue/compiler-sfc` 零错误编译；框选/成组/锁定/草稿恢复与撤销重做单测全绿（`137/137`）；`@vebk/screen-designer` 体积受控且对 `@vebk/screen` 零反向依赖 |
 | **Phase 4B** | ✅ **已完成** | **`@vebk/screen`**（高级业务舞台、告警与行业整屏模板） | 新增多屏轮播/页签切换舞台 `ScreenCarousel` / `ScreenTabStage`（定时轮播、息屏/悬停暂停、键盘与遥控器导航）；新增 `useScreenAlert()` 实时分级告警队列与默认静音的可控语音播报钩子；提供零重依赖高清截图 / PDF 汇报导出适配器协议（`exportScreenReport` / `useScreenExport`）；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套行业整屏模板并同步至 `/screen-studio` | 新组件与 Hooks 通过 Node SSR + 水合零告警单测、`api-contract.spec.ts` 契约冻结与 `VebkScreenResolver` 自动解析；3 套行业模板在 3 套官方主题下均零溢出与重叠，且 SFC 出码零错误编译 |
 | **`v1.6.0`** | ✅ **已完成** | **`@vebk/ui`**（中后台 CRUD 数据能力深化） | `ProTable` 进阶：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头与列设置面板拖拽列排序，并与列宽/分组子列宽/左中右固定态统一写入 `persistenceKey` 持久化与一键重置；新增零重依赖 **`ProQueryBuilder`**（AND/OR/NOT 嵌套规则树条件构造器，可控最大深度，复用字典/选择/数值/日期/布尔控件，提供原型链安全纯函数求值与 `flattenQueryGroupToParams` 直通 `ProTable` 与 `ProFilterViews`） | `@vebk/ui` 核心覆盖率持续 **≥ 85%**；Node SSR 与水合零告警；`api-contract.spec.ts` 与 `VebkResolver` 契约锁定；`@vebk/ui` 体积维持预算内 |
-| **AI-Native 3.0** | 🔜 **Next Up** | **`@vebk/mcp@1.1.0`** & **`skills/`**（自然语言直通大屏编排） | 新增 `generate_screen_schema` 与 `validate_screen_schema` 两个只读 MCP Tools，复用 `@vebk/screen-designer` 原型链安全校验协议，将自然语言业务需求直接转为带 24 列栅格/坐标、9 款矢量边框与 `ScreenDecoration` 的标准 `ScreenSchema` JSON，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`；同步扩充组件目录、Agent Skills 与 15 题 MCP 评估集 | MCP `InMemoryTransport` 与真实 `stdio` 子进程回归全绿；工具产出的 `ScreenSchema` 100% 通过 `parseScreenSchema()` 且零原型链污染 |
-| **Phase 5** | 📋 规划中 | **`@vebk/screen-3d@1.0.0`** & 实时流调试器（3D 数字孪生独立生态包） | 独立发布 **`@vebk/screen-3d`**，将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，实现 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换与无 WebGL / Node SSR 优雅降级；补充开发态可插拔 WebSocket/SSE 断线补帧与回放调试浮窗 | `@vebk/screen` 核心包零 3D 依赖增长；WebGL 资源（Geometry / Material / Texture / Renderer）卸载释放单测覆盖；无 WebGL 环境自动回退静态舞台 |
+| **AI-Native 3.0** | ✅ **已完成** | **`@vebk/mcp`** & **`skills/`**（自然语言直通大屏编排） | 新增 `vebk_generate_screen_schema` 与 `vebk_validate_screen_schema` 两个只读 MCP Tools（共 8 Tools），内置同源原型链安全校验协议，将自然语言业务需求直接转为带 24 列栅格/1920x1080 坐标、9 款矢量边框与 `ScreenDecoration` 的标准 `ScreenSchema` JSON，零改动导入 `/screen-studio` 与 `ScreenRenderer`；同步扩充组件目录、Agent Skills 与 15 题 MCP 评估集 | MCP `InMemoryTransport` 与真实 `stdio` 子进程回归全绿；工具产出的 `ScreenSchema` 100% 通过 `parseScreenSchema()` 且零原型链污染 |
+| **Phase 5** | 🔜 **Next Up** | **`@vebk/screen-3d@1.0.0`** & 实时流调试器（3D 数字孪生独立生态包） | 独立发布 **`@vebk/screen-3d`**，将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，实现 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换与无 WebGL / Node SSR 优雅降级；补充开发态可插拔 WebSocket/SSE 断线补帧与回放调试浮窗 | `@vebk/screen` 核心包零 3D 依赖增长；WebGL 资源（Geometry / Material / Texture / Renderer）卸载释放单测覆盖；无 WebGL 环境自动回退静态舞台 |
 | **`v2.0 Horizon`** | ⏸ 条件触发 | 全生态架构代际升级（非本周期强制项） | 仅在 Vue 3.6 Vapor Mode 或 Element Plus v3 正式稳定且存在上游破坏性变更时启动，用于评估无虚拟 DOM 编译路径、移除历史 `@deprecated` 兼容层与统一导出规范 | 触发前保持 `v1.x` 100% 向后兼容；若启动需提前 2 个 Minor 公告并配套 `codemod-v2` |
 
 ---

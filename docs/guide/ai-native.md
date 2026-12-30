@@ -27,13 +27,15 @@ claude mcp add vebk -- npx -y @vebk/mcp
 
 ### 内置能力一览
 
-- **6 个只读只检 Tools**：
-  - `vebk_list_components`：按包名（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）或分类分页浏览全部 34 个组件
+- **8 个只读只检 Tools**：
+  - `vebk_list_components`：按包名或分类分页浏览全生态全部组件
   - `vebk_get_component`：查询精确 Props / Slots / Expose / 按需 Resolver 配置及反模式提示（支持别名与拼写纠错建议）
   - `vebk_search_catalog`：跨组件、Hooks、`@vebk/ui/utils` 与防坑守则的全文排序检索
-  - `vebk_list_hooks_and_utils`：检索 12 个无头 Hooks 与 5 大 `@vebk/ui/utils` 工具分组及选型边界
+  - `vebk_list_hooks_and_utils`：检索全部无头 Hooks 与企业级工具/适配器分组及选型边界
   - `vebk_generate_page_scaffold`：一键生成 7 类企业标准页 SFC 脚手架（`crud-table`、`split-org-crud`、`step-wizard`、`tab-settings`、`analytics-dashboard`、`big-screen-command`、`batch-import`）
   - `vebk_audit_code`：静态审计 Vue / TS 代码片段，自动识别包边界违规、命令式浮层上下文丢失、浮点金额汇总漂移等问题并给出修复建议
+  - `vebk_generate_screen_schema`（AI-Native 3.0）：根据自然语言业务需求直接生成带 24 列栅格 + 1920x1080 绝对坐标、9 款纯矢量边框与 `ScreenDecoration` 的标准 `ScreenSchema` JSON，零改动直通 `/screen-studio` 与 `<ScreenRenderer>`
+  - `vebk_validate_screen_schema`（AI-Native 3.0）：按 `@vebk/screen-designer` 安全协议校验 `ScreenSchema` JSON，自动剥离 `__proto__`/`constructor`/`prototype` 并校验 `--vebk-screen-*` 令牌白名单与节点坐标
 - **3 个 Resources**：`vebk://llms.txt`、`vebk://component-schema.json`、`vebk://anti-patterns`
 - **2 个 Prompts**：`create_crud_page`、`create_big_screen`
 

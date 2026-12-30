@@ -25,14 +25,14 @@
        ├──▶ [优先副轨：大屏与可视化低代码 (Phase 4 -> Phase 5)]
        │      Phase 4A (已完成): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
        │        ──▶ Phase 4B (已完成): Screen 1.2 (ScreenCarousel / ScreenTabStage / 告警播报 / 截图汇报导出 / 3 套行业整屏模板)
-       │        ──▶ Phase 5:  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
+       │        ──▶ Phase 5 (Next Up):  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
        ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
        │      v1.6.0 (已完成 | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
        │        ──▶ [条件触发地平线] v2.0 (仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发)
        │
        └──▶ [横切赋能轨：AI-Native 3.0]
-              @vebk/mcp 1.1.0 (Next Up): 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
+              @vebk/mcp 1.1.0 (已完成): 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
 ```
 
 ---
@@ -61,12 +61,12 @@
 - **`ProTable` 进阶**：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头与列设置面板拖拽列排序，并与列宽/分组子列宽、左中右固定态统一写入 `persistenceKey` 持久化与一键重置。
 - **新增 [`ProQueryBuilder`](/components/pro-query-builder)**：零重依赖可视化 AND/OR/NOT 嵌套规则树条件构造器（可控最大嵌套深度，复用字典/选择/数值/日期/布尔控件），提供原型链安全 AST 引擎并直通 `ProTable` 查询参数与 `ProFilterViews` 视图持久化。
 
-### AI-Native 3.0（Next Up — `@vebk/mcp@1.1.0`）— 自然语言直通大屏编排
+### AI-Native 3.0（✅ 已完成）— `@vebk/mcp` 自然语言直通大屏编排
 
-- **自然语言生成与校验 `ScreenSchema`**：新增 `generate_screen_schema` 与 `validate_screen_schema` 只读 MCP Tools，复用 `@vebk/screen-designer` 原型链安全校验规则，输出含 24 列栅格/坐标、9 款矢量边框与 `ScreenDecoration` 的标准 JSON，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`。
-- **目录与评估集同步**：同步更新组件目录、`skills/vebk-ui` 与 `skills/vebk-screen`（覆盖 `ProQueryBuilder`、`ScreenDecoration`、`ScreenCarousel`），并将 MCP 评估集扩展至 15 题。
+- **自然语言生成与校验 `ScreenSchema`**：新增 `vebk_generate_screen_schema` 与 `vebk_validate_screen_schema` 只读 MCP Tools（共 8 Tools），输出含 24 列栅格/1920x1080 坐标、9 款矢量边框与 `ScreenDecoration` 的标准 JSON，100% 通过 `parseScreenSchema()` 且零原型链污染，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`。
+- **目录与评估集同步**：同步更新组件目录、`skills/vebk-ui` 与 `skills/vebk-screen`，并完成 `InMemoryTransport`、真实 `stdio` 子进程回归与 15 题 MCP 评估集验证。
 
-### Phase 5 — 独立 3D 数字孪生包 `@vebk/screen-3d@1.0.0` 与实时流调试器
+### Phase 5（Next Up）— 独立 3D 数字孪生包 `@vebk/screen-3d@1.0.0` 与实时流调试器
 
 - **独立可选包 `@vebk/screen-3d`**：将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，通过标准 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换、WebGL 资源释放与无 WebGL / Node SSR 优雅降级。
 - **实时流调试浮窗**：提供开发态按需开启的 WS/SSE 断线补帧与消息回放调试器（生产环境零开销）。

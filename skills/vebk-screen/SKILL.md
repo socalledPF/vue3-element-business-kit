@@ -18,8 +18,11 @@ Use this skill whenever building or modifying big-screen visualization pages wit
 3. **Wire Cross-Widget Drill-Down via `useScreenLinkage`**:
    - Set `linkage-dimension="region"` on `ScreenRankBar`, `ScreenChartCard`, or `ScreenMapStage`, and pass `watchLinkageKeys: ['region']` into dependent `useScreenData` options.
 4. **Choose Pro-Code vs `ScreenRenderer` Wisely**:
-   - Use **Pro-Code** (`ScreenContainer` + `ScreenHeader` + `ScreenGrid` + `ScreenPanel` + widgets) when custom animations or bespoke layouts are required.
-   - Use **`ScreenRenderer`** + `registerScreenWidget()` for standardized dashboards or when preparing screens for configuration-driven delivery / future drag-and-drop designers. Use `#widget-<id>` slots for targeted custom overrides.
+   - Use **Pro-Code** (`ScreenContainer` + `ScreenHeader` + `ScreenGrid` + `ScreenPanel` + widgets) when custom layouts are required. Both `ScreenHeader` and `ScreenPanel` offer **9 pure-SVG vector variants** and an opt-in `animated` toggle (`false` by default; always respect quiet 7x24 defaults).
+   - Use `ScreenDecoration` (6 atomic families: `section-title`, `divider`, `hud-reticle`, `accent-strip`, `kpi-pedestal`, `status-badge`) instead of external PNG borders.
+   - Use `ScreenCarousel` or `ScreenTabStage` for multi-screen timed rotation / tab switching with hover/visibility pause and keyboard/remote shortcuts.
+   - Use `useScreenAlert()` for priority-aware alert queues with deduplication and **default-muted** opt-in Web Speech broadcast; use `useScreenExport()` / `exportScreenReport()` with `createDomCanvasExportAdapter` / `createPdfExportAdapter` for HD screenshot & PDF reports without heavy core deps.
+   - Start fast from `SCREEN_INDUSTRY_TEMPLATES` (`smart-energy`, `smart-manufacturing`, `financial-risk`) or generate schemas via MCP tool `vebk_generate_screen_schema` + `vebk_validate_screen_schema`.
 
 ## Golden Recipe: Hybrid Schema + Live Linkage Screen
 
@@ -81,8 +84,9 @@ const dataSources: Record<string, UseScreenDataOptions<QpsSeriesPayload>> = {
 
 ### Visual Low-Code Screen Designer (`@vebk/screen-designer`)
 - Install `@vebk/screen-designer` alongside `@vebk/screen` when building visual big-screen studios or JSON schema editors (zero impact on `@vebk/screen` runtime bundle size).
+- Supports grid & 1920x1080 free-canvas drag, marquee multi-select, grouping (`groupId`), locking (`locked`), X/Y rulers, shortcuts, visual `linkageDimension`/`dataSourceKey` inspector, built-in **Screen Theme Studio** (`schema.themeTokens`), local `draftKey` recovery, and **Vue 3 SFC codegen** (`generateScreenSfc`).
 - Host custom components registered via `registerScreenWidget()` from `@vebk/screen` automatically appear in `<ScreenDesigner>`'s material palette in real time.
-- Exported `ScreenSchema` JSON (via `serializeScreenSchema` or `designerRef.exportJson()`) passes directly to `<ScreenRenderer :schema="parsed" />` with zero edits.
+- Exported `ScreenSchema` JSON (via `serializeScreenSchema` or `designerRef.exportJson()`) or MCP `vebk_generate_screen_schema` output passes directly to `<ScreenRenderer :schema="parsed" />` with zero edits.
 
 ```ts
 import { ScreenDesigner, createDefaultScreenSchema, parseScreenSchema } from '@vebk/screen-designer'

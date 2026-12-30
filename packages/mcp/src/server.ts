@@ -10,6 +10,10 @@ import {
   suggestSimilarComponents,
 } from './catalog'
 import { generatePageScaffold } from './scaffold'
+import {
+  generateScreenSchemaFromPrompt,
+  validateScreenSchemaForMcp,
+} from './screen-schema'
 import type { ScaffoldPatternKey, VebkPackageName, VebkSchemaCatalog } from './types'
 import { version } from './version'
 
@@ -511,6 +515,167 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
     },
   )
 
+  // 7. vebk_generate_screen_schema
+  server.registerTool(
+    'vebk_generate_screen_schema',
+    {
+      title: 'Generate Standard ScreenSchema JSON',
+      description:
+        'Generate a validated, prototype-safe @vebk/screen ScreenSchema JSON (with 24-col grid + 1920x1080 canvas coordinates, 9 vector header/panel variants, and ScreenDecoration) from a natural-language business requirement. Zero-edit compatible with /screen-studio and <ScreenRenderer>.',
+      inputSchema: {
+        prompt: z
+          .string()
+          .min(2, 'Describe the big-screen scenario (e.g. smart energy, manufacturing, risk, ops, BI)')
+          .max(1000)
+          .describe('Natural-language description of the target big-screen cockpit'),
+        title: z.string().max(80).optional().describe('Optional explicit screen title'),
+        industry: z
+          .enum([
+            'auto',
+            'smart-energy',
+            'smart-manufacturing',
+            'financial-risk',
+            'cloud-ops',
+            'executive-bi',
+            'smart-park',
+          ])
+          .default('auto')
+          .describe('Industry blueprint hint (auto-detected from prompt when set to auto)'),
+        theme: z
+          .enum(['cyber-dark', 'ops-graphite', 'executive-light'])
+          .optional()
+          .describe('Optional @vebk/screen theme preset'),
+        layout_mode: z
+          .enum(['grid', 'canvas'])
+          .optional()
+          .describe("Layout mode: 'grid' (24-col responsive) or 'canvas' (1920x1080 1:1 absolute coords)"),
+        header_variant: z
+          .enum([
+            'tech',
+            'bordered',
+            'minimal',
+            'cyber-wing',
+            'arc-horizon',
+            'mecha-bracket',
+            'command-ribbon',
+            'pulse-wave',
+            'holo-crest',
+          ])
+          .optional()
+          .describe('Optional ScreenHeader pure-SVG vector border variant'),
+        panel_variant: z
+          .enum([
+            'tech',
+            'glass',
+            'clean',
+            'chamfer-hud',
+            'title-notch',
+            'scan-beam',
+            'cyber-corners',
+            'grid-blueprint',
+            'executive-ridge',
+          ])
+          .optional()
+          .describe('Optional default ScreenPanel pure-SVG vector frame variant'),
+        animated: z
+          .boolean()
+          .default(false)
+          .describe('Opt-in vector/CSS motion toggle (defaults to false for 7x24 quiet screens)'),
+        include_decorations: z
+          .boolean()
+          .default(true)
+          .describe('Include ScreenDecoration section headers and telemetry status badges'),
+        response_format: RESPONSE_FORMAT_SCHEMA,
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async (params) => {
+      const generated = generateScreenSchemaFromPrompt({
+        prompt: params.prompt,
+        title: params.title,
+        industry: params.industry,
+        theme: params.theme,
+        layoutMode: params.layout_mode,
+        headerVariant: params.header_variant,
+        panelVariant: params.panel_variant,
+        animated: params.animated,
+        includeDecorations: params.include_decorations,
+      })
+
+      const structured = { ...generated }
+      if (params.response_format === 'json') {
+        return {
+          content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+          structuredContent: structured,
+        }
+      }
+
+      const text = [
+        `# Generated ScreenSchema (${generated.schema.title})`,
+        '',
+        `- **Detected industry**: \`${generated.industry}\``,
+        `- **Theme / Layout**: \`${generated.schema.theme}\` / \`${generated.schema.layoutMode}\` (\`${generated.schema.nodes.length}\` nodes)`,
+        `- **Chrome variants**: header=\`${generated.schema.headerVariant}\`, panel=\`${generated.schema.panelVariant}\`, animated=\`${String(generated.schema.animated)}\``,
+        `- **Direct import**: ${generated.studioImportTip}`,
+        '',
+        '```json',
+        generated.json,
+        '```',
+      ].join('\n')
+
+      return {
+        content: [{ type: 'text', text }],
+        structuredContent: structured,
+      }
+    },
+  )
+
+  // 8. vebk_validate_screen_schema
+  server.registerTool(
+    'vebk_validate_screen_schema',
+    {
+      title: 'Validate ScreenSchema JSON',
+      description:
+        'Validate a ScreenSchema JSON string or object against @vebk/screen-designer protocol rules, stripping prototype-pollution keys and checking variants, themeTokens (--vebk-screen-*), node coordinates, and widget types.',
+      inputSchema: {
+        schema: z
+          .union([z.string().min(1).max(200000), z.record(z.any())])
+          .describe('ScreenSchema JSON string or object to validate'),
+        response_format: RESPONSE_FORMAT_SCHEMA,
+      },
+      annotations: READ_ONLY_ANNOTATIONS,
+    },
+    async (params) => {
+      const report = validateScreenSchemaForMcp(params.schema)
+      const structured = { ...report }
+
+      if (params.response_format === 'json') {
+        return {
+          content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+          structuredContent: structured,
+        }
+      }
+
+      const lines = [
+        `# ScreenSchema Validation (${report.valid ? 'VALID' : 'INVALID'})`,
+        '',
+        `- **Errors**: ${report.errors.length}`,
+        `- **Warnings**: ${report.warnings.length}`,
+        `- **Stripped unsafe keys**: ${report.strippedUnsafeKeys.length}`,
+      ]
+      if (report.errors.length) {
+        lines.push('', '## Errors', ...report.errors.map((e) => `- ${e}`))
+      }
+      if (report.warnings.length) {
+        lines.push('', '## Warnings', ...report.warnings.map((w) => `- ${w}`))
+      }
+      return {
+        content: [{ type: 'text', text: lines.join('\n') }],
+        structuredContent: structured,
+      }
+    },
+  )
+
   // Resources
   server.registerResource(
     'vebk_llms_txt',
@@ -629,9 +794,9 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
             text: [
               `Design a 1920x1080 real-time big-screen cockpit for "${domain}" using @vebk/screen (theme: ${theme ?? 'cyber-dark'}).`,
               'Steps:',
-              '1. Call `vebk_list_components` with package="@vebk/screen" to inspect available big-screen widgets.',
-              '2. Call `vebk_generate_page_scaffold` with pattern="big-screen-command" for the base ScreenRenderer schema.',
-              '3. Configure `useScreenData` / `dataSources` with stale-data fallback and `demoMode` support.',
+              '1. Call `vebk_generate_screen_schema` to generate a standard ScreenSchema JSON (ready for /screen-studio and ScreenRenderer).',
+              '2. Call `vebk_validate_screen_schema` to guarantee zero schema errors and zero prototype pollution.',
+              '3. Call `vebk_generate_page_scaffold` with pattern="big-screen-command" for full Vue SFC wiring with useScreenData / stale-data fallback.',
               '4. Verify the code with `vebk_audit_code`.',
             ].join('\n'),
           },

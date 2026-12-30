@@ -11,9 +11,10 @@ Follow these conventions to generate idiomatic, concise, zero-boilerplate Vue 3 
 
 | Business Need | Always Use | Avoid Reinventing |
 | --- | --- | --- |
-| List page (search + toolbar + table + pagination + export) | `ProTable` | Manual `ElForm` + `ElTable` + `ElPagination` glue |
+| List page (search + toolbar + table + pagination + export) | `ProTable` (supports grouped `children` headers, `columnDraggable`, `columnResizable`, `persistenceKey`, `syncUrl`) | Manual `ElForm` + `ElTable` + `ElPagination` glue |
 | 10,000+ row large list | `ProTable` with `virtual` prop (`virtualHeight`, `rowHeight`) | Raw `ElTable` DOM rendering |
 | Standalone collapsible filter bar | `ProSearch` (container-responsive Grid) | Viewport `ElRow`/`ElCol` hacks |
+| Nested AND / OR / NOT advanced query rules | `ProQueryBuilder` (`fields`, `maxDepth`, `flattenQueryGroupToParams`, `evaluateQueryGroup`) | Custom recursive rule forms |
 | Saved filter presets / user views | `ProFilterViews` (or `ProTable :filter-views`) | Custom tag bars + `localStorage` code |
 | Config-driven create/edit form | `ProForm` (`SchemaForm`) + `ProFormList` (`valueType: 'list'`) | Hand-written 20+ `<ElFormItem>` blocks |
 | Remote paginated / 1000+ item select | `ProSelect` (`request`, `resolveSelected`, `virtual`) | Raw `ElSelect` without backfill |
@@ -36,6 +37,7 @@ Follow these conventions to generate idiomatic, concise, zero-boilerplate Vue 3 
 3. **Never write separate column arrays for Search and Table**: define `search: true` or `search: { ... }` directly on `ProTableColumn`.
 4. **Use `valueType` formatting consistently**: `'dict'`, `'money'`, `'percent'`, `'date'`, `'datetime'`, `'tag'`, `'link'`, `'action'`, plus `copyable` and `desensitize` (`'phone' | 'idCard' | 'email' | 'bankCard' | 'name'`).
 5. **Keep `@vebk/charts` isolated**: install `echarts` only in apps that render `ProChart`. For lightweight KPI cards with sparklines, `ProStatCard` requires zero ECharts dependency.
+6. **Use `@vebk/ui/utils` for shared enterprise helpers**: tree conversions (`listToTree` / `filterTree`), Chinese national-standard validators (`createBusinessValidators`), safe downloads (`downloadBlob`), and exact BigInt financial arithmetic (`safeSum` / `moneyToChinese`).
 
 ## 3. Golden Reference Pattern: Complete CRUD Module
 

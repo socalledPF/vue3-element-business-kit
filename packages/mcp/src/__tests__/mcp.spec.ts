@@ -1,10 +1,19 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { parseScreenSchema } from '@vebk/screen-designer'
 import { generateAiArtifacts } from '../../../../internal/build/src/ai-gen'
-import { auditVebkCode, createVebkMcpServer, loadVebkCatalog } from '../index'
+import {
+  auditVebkCode,
+  createVebkMcpServer,
+  generateScreenSchemaFromPrompt,
+  loadVebkCatalog,
+  validateScreenSchemaForMcp,
+} from '../index'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 const cleanupFns: Array<() => Promise<void>> = []
@@ -35,7 +44,7 @@ afterEach(async () => {
 })
 
 describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
-  it('exposes all 6 tools, 3 resources, and 2 prompts over MCP JSON-RPC', async () => {
+  it('exposes all 8 tools, 3 resources, and 2 prompts over MCP JSON-RPC', async () => {
     const client = await createConnectedClient()
 
     const toolsRes = await client.listTools()
@@ -43,10 +52,12 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
     expect(toolNames).toEqual([
       'vebk_audit_code',
       'vebk_generate_page_scaffold',
+      'vebk_generate_screen_schema',
       'vebk_get_component',
       'vebk_list_components',
       'vebk_list_hooks_and_utils',
       'vebk_search_catalog',
+      'vebk_validate_screen_schema',
     ])
     for (const tool of toolsRes.tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true)
@@ -264,4 +275,251 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
     })
     expect((screenPrompt.messages[0].content as { text: string }).text).toContain('ops-graphite')
   })
+
+  it('AI-Native 3.0: generates prototype-safe ScreenSchemas passing @vebk/screen-designer parseScreenSchema() and validates untrusted JSON', async () => {
+    const client = await createConnectedClient()
+
+    const prompts = [
+      { prompt: '搭建智慧能源光伏与储能零碳微网调度大屏', expectedIndustry: 'smart-energy', expectedTheme: 'cyber-dark' },
+      { prompt: '智能制造产线 OEE 与安灯告警监控大屏，带车间视频巡检', expectedIndustry: 'smart-manufacturing', expectedTheme: 'ops-graphite' },
+      { prompt: '金融风控与反欺诈实时交易监控大厅，亮色政企主题', expectedIndustry: 'financial-risk', expectedTheme: 'executive-light' },
+      { prompt: '云原生 SRE 集群 QPS 监控指挥舱，自由画布 1:1 绝对坐标', expectedIndustry: 'cloud-ops', expectedLayout: 'canvas' },
+      { prompt: '智慧园区 IOC 安防综合运营指挥大屏', expectedIndustry: 'smart-park' },
+      { prompt: '企业集团经营决策 BI 营收大屏', expectedIndustry: 'executive-bi' },
+    ]
+
+    for (const item of prompts) {
+      const res = await client.callTool({
+        name: 'vebk_generate_screen_schema',
+        arguments: {
+          prompt: item.prompt,
+          response_format: 'json',
+        },
+      })
+      const payload = JSON.parse((res.content as Array<{ text: string }>)[0].text)
+      expect(payload.industry).toBe(item.expectedIndustry)
+      if (item.expectedTheme) expect(payload.schema.theme).toBe(item.expectedTheme)
+      if (item.expectedLayout) expect(payload.schema.layoutMode).toBe(item.expectedLayout)
+      expect(payload.schema.animated).toBe(false)
+      expect(payload.validationSummary.valid).toBe(true)
+
+      // Cross-package check: 100% compatible with @vebk/screen-designer parseScreenSchema()
+      const designerParsed = parseScreenSchema(payload.json)
+      expect(designerParsed.valid, `Generated schema for ${item.expectedIndustry} failed parseScreenSchema`).toBe(true)
+      expect(designerParsed.errors).toEqual([])
+      expect(designerParsed.warnings).toEqual([])
+    }
+
+    // Prototype pollution & non-screen token stripping via vebk_validate_screen_schema
+    const hostileJson = JSON.stringify({
+      id: 'hostile-screen',
+      title: '恶意注入检测',
+      themeTokens: {
+        '--vebk-screen-accent': '#00e5ff',
+        background: 'url(javascript:alert(1))',
+      },
+      nodes: [
+        {
+          id: 'n1',
+          type: 'metric-card',
+          props: JSON.parse('{"title":"营收","__proto__":{"polluted":true}}'),
+        },
+      ],
+    })
+    const valRes = await client.callTool({
+      name: 'vebk_validate_screen_schema',
+      arguments: { schema: hostileJson, response_format: 'json' },
+    })
+    const valPayload = JSON.parse((valRes.content as Array<{ text: string }>)[0].text)
+    expect(valPayload.valid).toBe(true)
+    expect(valPayload.strippedUnsafeKeys).toContain('nodes[0].props.__proto__')
+    expect(valPayload.warnings.some((w: string) => w.includes('background'))).toBe(true)
+    expect(({} as any).polluted).toBeUndefined()
+
+    // Direct helper exports work identically
+    const direct = generateScreenSchemaFromPrompt({ prompt: '光伏微网调度' })
+    expect(validateScreenSchemaForMcp(direct.json).valid).toBe(true)
+  })
+
+  it('AI-Native 3.0: passes 15-question MCP developer & big-screen evaluation suite', async () => {
+    const client = await createConnectedClient()
+
+    const evalChecks: Array<{ id: string; run: () => Promise<void> }> = [
+      {
+        id: 'Q01-pro-query-builder-contract',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ProQueryBuilder', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.found).toBe(true)
+          expect(d.component.keyProps).toContain('maxDepth')
+        },
+      },
+      {
+        id: 'Q02-pro-table-v16-props',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ProTable', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.component.keyProps).toContain('columnDraggable')
+          expect(d.component.keyExpose).toContain('reorderColumns')
+        },
+      },
+      {
+        id: 'Q03-screen-carousel-contract',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ScreenCarousel', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.found).toBe(true)
+          expect(d.component.package).toBe('@vebk/screen')
+        },
+      },
+      {
+        id: 'Q04-screen-tab-stage-contract',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ScreenTabStage', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.found).toBe(true)
+          expect(d.component.keyProps).toContain('tabPosition')
+        },
+      },
+      {
+        id: 'Q05-screen-decoration-contract',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ScreenDecoration', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.found).toBe(true)
+          expect(d.component.keyProps).toContain('animated')
+        },
+      },
+      {
+        id: 'Q06-screen-designer-phase4a',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_get_component', arguments: { name: 'ScreenDesigner', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.component.keyExpose).toContain('generateSfc')
+          expect(d.component.keyProps).toContain('draftKey')
+        },
+      },
+      {
+        id: 'Q07-search-alert-hook',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_search_catalog', arguments: { query: 'useScreenAlert', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.total).toBeGreaterThanOrEqual(1)
+        },
+      },
+      {
+        id: 'Q08-search-pdf-export',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_search_catalog', arguments: { query: 'exportScreenReport', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.total).toBeGreaterThanOrEqual(1)
+        },
+      },
+      {
+        id: 'Q09-search-bigint-finance',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_search_catalog', arguments: { query: 'safeSum', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.results[0].package).toBe('@vebk/ui/utils')
+        },
+      },
+      {
+        id: 'Q10-generate-energy-schema',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_generate_screen_schema', arguments: { prompt: '零碳能源光伏微网调度', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(parseScreenSchema(d.json).valid).toBe(true)
+        },
+      },
+      {
+        id: 'Q11-generate-canvas-header-variant',
+        run: async () => {
+          const r = await client.callTool({
+            name: 'vebk_generate_screen_schema',
+            arguments: { prompt: '制造产线指挥舱', layout_mode: 'canvas', header_variant: 'holo-crest', panel_variant: 'cyber-corners', response_format: 'json' },
+          })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.schema.headerVariant).toBe('holo-crest')
+          expect(d.schema.panelVariant).toBe('cyber-corners')
+          expect(d.schema.layoutMode).toBe('canvas')
+        },
+      },
+      {
+        id: 'Q12-validate-rejects-duplicate-ids',
+        run: async () => {
+          const r = await client.callTool({
+            name: 'vebk_validate_screen_schema',
+            arguments: {
+              schema: { id: 'dup', title: '重复', nodes: [{ id: 'a', type: 'metric-card' }, { id: 'a', type: 'rank-bar' }] },
+              response_format: 'json',
+            },
+          })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.valid).toBe(false)
+          expect(d.errors.some((e: string) => e.includes('Duplicate'))).toBe(true)
+        },
+      },
+      {
+        id: 'Q13-generate-crud-scaffold-clean-audit',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_generate_page_scaffold', arguments: { pattern: 'split-org-crud', entity_name: 'Department', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(auditVebkCode(d.code).passed).toBe(true)
+        },
+      },
+      {
+        id: 'Q14-list-screen-components-count',
+        run: async () => {
+          const r = await client.callTool({ name: 'vebk_list_components', arguments: { package: '@vebk/screen', response_format: 'json' } })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.total).toBeGreaterThanOrEqual(15)
+        },
+      },
+      {
+        id: 'Q15-audit-catches-boundary-violations',
+        run: async () => {
+          const r = await client.callTool({
+            name: 'vebk_audit_code',
+            arguments: { code: "import { ProChart } from '@vebk/ui'\nopenProDialog({ title: 'x' })", response_format: 'json' },
+          })
+          const d = JSON.parse((r.content as Array<{ text: string }>)[0].text)
+          expect(d.passed).toBe(false)
+        },
+      },
+    ]
+
+    expect(evalChecks).toHaveLength(15)
+    for (const check of evalChecks) {
+      await check.run()
+    }
+  })
+
+  it('AI-Native 3.0: verifies real stdio child-process CLI execution over MCP JSON-RPC', async () => {
+    const cliPath = path.join(rootDir, 'packages/mcp/dist/cli.mjs')
+    expect(existsSync(cliPath), 'Built packages/mcp/dist/cli.mjs must exist').toBe(true)
+
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: [cliPath],
+      cwd: rootDir,
+    })
+    const client = new Client({ name: 'vebk-mcp-stdio-smoke', version: '1.0.0' })
+
+    try {
+      await client.connect(transport)
+      const tools = await client.listTools()
+      expect(tools.tools.map((t) => t.name)).toContain('vebk_generate_screen_schema')
+      expect(tools.tools.map((t) => t.name)).toContain('vebk_validate_screen_schema')
+
+      const genRes = await client.callTool({
+        name: 'vebk_generate_screen_schema',
+        arguments: { prompt: '金融反欺诈风控监控大屏', response_format: 'json' },
+      })
+      const parsed = JSON.parse((genRes.content as Array<{ text: string }>)[0].text)
+      expect(parsed.industry).toBe('financial-risk')
+      expect(parseScreenSchema(parsed.json).valid).toBe(true)
+    } finally {
+      await client.close()
+    }
+  }, 20000)
 })
