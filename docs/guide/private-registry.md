@@ -19,11 +19,9 @@
    ```
    选择需要发布的包（`@vebk/ui` / `@vebk/charts` / `@vebk/screen`）及语义化版本级别（`patch` / `minor` / `major`）并填写面向业务线的升级说明。
 2. PR 合并至 `main` 后，`.github/workflows/release.yml` 自动检测 `.changeset/*.md` 并创建/更新 `chore(release): version packages` 发版 PR（自动递增版本号并更新 `CHANGELOG.md`）。
-3. 评审合并该 Release PR 后，CI 自动执行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 并通过 `pnpm changeset publish` 推送变更包至私有源：
-   - 在仓库 **Variables** 中配置：
-     - `NPM_REGISTRY_URL`：私有源地址（如 `https://npm.internal.company.com/`，留空默认官方 npm 源）
-   - 在仓库 **Secrets** 中配置：
-     - `NPM_TOKEN`：具备 `@vebk` 发布权限的 CI Token
+3. 评审合并该 Release PR 后，CI 自动执行 `pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 并通过 `pnpm changeset publish` 推送变更包：
+   - **官方公网 npm（默认）**：未配置 `NPM_REGISTRY_URL` 时自动启用 **npm Trusted Publishing（OIDC 免密钥发布 + Provenance 签名）**，无需维护长期 `NPM_TOKEN`（只需在 npmjs.com 为对应包绑定 GitHub Actions Trusted Publisher：`release.yml`）。
+   - **企业私有源（自定义）**：在仓库 **Variables** 中配置 `NPM_REGISTRY_URL`（如 `https://npm.internal.company.com/`），并在 **Secrets** 中配置 `NPM_TOKEN` 即可自动切换为私有源 Token 认证模式。
 
 ## 3. 本地手动应急发版（可选）
 
