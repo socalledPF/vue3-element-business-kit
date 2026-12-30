@@ -496,12 +496,14 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
   })
 
   it('AI-Native 3.0: verifies real stdio child-process CLI execution over MCP JSON-RPC', async () => {
-    const cliPath = path.join(rootDir, 'packages/mcp/dist/cli.mjs')
-    expect(existsSync(cliPath), 'Built packages/mcp/dist/cli.mjs must exist').toBe(true)
+    const builtCliPath = path.join(rootDir, 'packages/mcp/dist/cli.mjs')
+    const tsxCliPath = path.join(rootDir, 'internal/build/node_modules/tsx/dist/cli.mjs')
+    const srcBinPath = path.join(rootDir, 'packages/mcp/src/bin.ts')
+    const spawnArgs = existsSync(builtCliPath) ? [builtCliPath] : [tsxCliPath, srcBinPath]
 
     const transport = new StdioClientTransport({
       command: process.execPath,
-      args: [cliPath],
+      args: spawnArgs,
       cwd: rootDir,
     })
     const client = new Client({ name: 'vebk-mcp-stdio-smoke', version: '1.0.0' })

@@ -1,5 +1,18 @@
 # @vebk/mcp
 
+## 1.1.0
+
+### Minor Changes
+
+- Complete Next-Horizon Roadmap milestones (Phase 4A, Phase 4B, v1.6.0, AI-Native 3.0, and Phase 5 companion release):
+
+  - `@vebk/ui@1.4.0`: Added `ProTable` multi-level grouped `children` headers, `columnDraggable` header and column-setting drag-reorder with unified `persistenceKey` persistence (order, fixed, widths, nested leaf widths, reset), and new zero-heavy-dep `ProQueryBuilder` nested AND/OR/NOT rule tree builder with prototype-safe AST helpers; updated `VebkScreenResolver` for `ScreenCarousel` and `ScreenTabStage`.
+  - `@vebk/screen@1.2.0`: Added `ScreenCarousel` and `ScreenTabStage` multi-screen rotation/tab stages, `useScreenAlert` priority alert queue with default-muted opt-in voice broadcast, zero-heavy-dep HD screenshot/PDF export protocol (`exportScreenReport` / `useScreenExport`), 3 industry full-screen templates (`smart-energy`, `smart-manufacturing`, `financial-risk`), and `ScreenContainer`/`ScreenRenderer` `themeTokens` override support.
+  - `@vebk/screen-designer@1.2.0`: Added canvas marquee multi-selection, grouping (`groupId`), locking (`locked`), copy/paste, batch alignment, X/Y pixel rulers, shortcuts overlay, dual-mode compilable Vue 3 SFC codegen (`generateScreenSfc`), visual `linkageDimension`/`dataSourceKey` controls, built-in Screen Theme Studio with WCAG contrast checks, `draftKey` local draft persistence, and 3 industry template presets.
+  - `@vebk/mcp@1.1.0`: Added read-only `vebk_generate_screen_schema` and `vebk_validate_screen_schema` MCP tools (8 tools total), `@vebk/screen-3d` catalog support, Skills sync, real stdio CLI verification, and a 15-task evaluation suite.
+  - `@vebk/create@1.0.3`: Synced scaffold dependency versions to `@vebk/ui@^1.4.0` and `@vebk/screen@^1.2.0`.
+  - Companion initial package release: `@vebk/screen-3d@1.0.0` (Three.js / `@tresjs/core` optional `peerDependencies`, `ScreenStageAdapter` 3D digital-twin stage, anti-scale 3D-to-2D hotspot projection, deep WebGL resource disposal, offline wireframe fallback, and dev-mode WS/SSE gap-backfill/replay debugger).
+
 ## 1.0.4
 
 ### Patch Changes

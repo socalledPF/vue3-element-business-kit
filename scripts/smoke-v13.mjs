@@ -63,8 +63,17 @@ async function smokeMcpStdio() {
 
   try {
     const tools = await client.listTools()
-    if (tools.tools.length < 6) {
-      throw new Error(`Expected >= 6 MCP tools, received ${tools.tools.length}`)
+    if (tools.tools.length < 8) {
+      throw new Error(`Expected >= 8 MCP tools, received ${tools.tools.length}`)
+    }
+
+    const genRes = await client.callTool({
+      name: 'vebk_generate_screen_schema',
+      arguments: { prompt: '智慧能源光伏调度大屏', response_format: 'json' },
+    })
+    const genJson = JSON.parse(genRes.content[0].text)
+    if (!genJson.validationSummary?.valid) {
+      throw new Error('MCP vebk_generate_screen_schema failed validation')
     }
 
     const compRes = await client.callTool({
