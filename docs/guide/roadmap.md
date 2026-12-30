@@ -1,106 +1,119 @@
 # 迭代路线图 (Roadmap)
 
-`@vebk/ui`（与官方扩展套件 `@vebk/charts`、`@vebk/screen`）定位为**开源企业级 Vue 3 + Element Plus 中后台与大屏可视化业务组件生态**，围绕「10 秒在线可体验 → 1 分钟脚手架跑通 → 生产零风险接入 → AI-Native 协同提效」的目标持续演进。
+`@vebk/ui`（与官方扩展套件 `@vebk/charts`、`@vebk/screen`、`@vebk/screen-designer` 等 8 个独立 npm 包）定位为**开源企业级 Vue 3 + Element Plus 中后台与大屏可视化业务组件生态**，围绕「10 秒在线可体验 → 1 分钟脚手架跑通 → 生产零风险接入 → AI-Native 协同提效」持续演进。
 
 ::: tip 架构与多包边界原则
-- **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图或视频引擎；图表与大屏独立发布为 `@vebk/charts` 与 `@vebk/screen`。
-- **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下呈现稳定排版。
-- **五层质量与稳定契约**：核心包单元测试覆盖率强门禁 **≥ 85%**，配合 5 档视口 Playwright E2E + 视觉回归防线、Nuxt 3 SSR 零水合冒烟、13 项 gzip 体积预算与公开 API 契约测试；任何废弃 API 至少保留 2 个 Minor 版本兼容期。
-- **业务工具与生态分包克制**：高频业务工具保持 `@vebk/ui/utils` 子路径按需 Tree-Shaking（拒绝做成另一个 `lodash-es` 或 `dayjs`）；新生态按需独立发布为 `@vebk/create`、`@vebk/mcp`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`。
+- **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图、3D 引擎或视频播放器；图表、大屏与垂直适配器均独立分包并严格将重型引擎列为可选 `peerDependencies`。
+- **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下排版稳定。
+- **五层质量与 `v1.x` 零破坏契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `24` 文件、`134/134` 用例全绿），配合 5 档视口 Playwright E2E + 视觉回归、Nuxt 3 SSR 零水合冒烟、13 项 gzip 体积预算与公开 API 契约冻结；下一周期坚持 **`v1.x` 零破坏演进**，`v2.0` 仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发。
+- **动效默认静音**：`@vebk/screen` 全部矢量边框与 `ScreenDecoration` 装饰动效默认关闭（`animated = false`），按需开启并遵循 `prefers-reduced-motion`。
 :::
 
-> 深入了解整体分层、跨包上下文穿透与构建预算机制，请参阅 [架构设计 (Architecture)](/guide/architecture)。
+> 深入了解整体分层、跨包上下文穿透与 13 项构建预算机制，请参阅 [架构设计 (Architecture)](/guide/architecture)。
 
 ---
 
-## 双轨演进总览
+## 三轨协同演进总览（Next Horizon）
 
-依托 Changesets 独立版本治理，**核心社区主轨（`v1.2` → `v1.5`）**与**大屏垂直副轨（`@vebk/screen` Phase 2 → Phase 3）**并行推进、互不阻塞发版：
+原定双轨规划（`v1.2–v1.5` 与 `@vebk/screen` Phase 1–3）以及 `@vebk/screen@1.1.0` 矢量边框与 `ScreenDecoration` 升级均已交付发布。依托 Changesets 独立版本治理，下一阶段沿着**大屏低代码优先副轨**、**中后台高阶主轨**与 **AI-Native 3.0 横切轨**并行推进：
 
 ```text
-已交付基线 (v0.1 -> v1.1，已发布 npm)
-  @vebk/ui@1.1.0 | @vebk/charts@1.0.0 | @vebk/screen@1.0.1 | CloudPulse Demo | 架构设计文档
+已交付基线 (v0.1 -> v1.5 + @vebk/screen 1.1.0 + @vebk/screen-designer 1.1.0，8 包已发布 npm)
+  @vebk/ui@1.3.2 | @vebk/charts@1.1.0 | @vebk/screen@1.1.0 | @vebk/screen-geo@1.0.1
+  @vebk/screen-video@1.0.1 | @vebk/screen-designer@1.1.0 | @vebk/create@1.0.2 | @vebk/mcp@1.0.4
        │
-       ├──▶ [主轨：开源社区与中后台核心演进]
-       │      v1.2.0 在线门户与社区治理 ──▶ v1.3.0 @vebk/create + @vebk/mcp + Playground
-       │                                      ──▶ v1.4.0 Nuxt 3 SSR + 微前端兼容矩阵
-       │                                      ──▶ v1.5.0 ProTimeline / ProDiff / 表格与上传深化
+       ├──▶ [优先副轨：大屏与可视化低代码 (Phase 4 -> Phase 5)]
+       │      Phase 4A (Next Up): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
+       │        ──▶ Phase 4B: Screen 1.2 (ScreenCarousel / 告警播报 / 截图汇报导出 / 行业整屏模板)
+       │        ──▶ Phase 5:  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
-       └──▶ [独立副轨：@vebk/screen 垂直生态]
-              Phase 2 IOC 引擎适配器 (@vebk/screen-geo & @vebk/screen-video)
-                 ──▶ Phase 3 可视化低代码编排器 (@vebk/screen-designer)
+       ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
+       │      v1.6.0 (@vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
+       │        ──▶ [条件触发地平线] v2.0 (仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发)
+       │
+       └──▶ [横切赋能轨：AI-Native 3.0]
+              @vebk/mcp 1.1.0: 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
 ```
 
 ---
 
-## 主轨里程碑规划（`v1.2.0` → `v1.5.0`）
+## 下一阶段里程碑规划
 
-### `v1.2.0` — 在线门户与开源社区治理闭环（✅ 已完成）
+### Phase 4A（Next Up）— `@vebk/screen-designer@1.2.0` 编排生产力、Vue 出码与主题工坊
 
-打通外部开发者零门槛体验与社区贡献闭环：
+::: info 下一优先启动项
+承接 `@vebk/screen@1.1.0` 与 `@vebk/screen-designer@1.1.0` 矢量边框升级，进一步打通从在线编排到源码落地的最后一公里（可先前往 [在线编排工作台 (/screen-studio)](/screen-studio) 体验当前版本）。
+:::
 
-- **GitHub Pages 门户自动化部署**：通过 `.github/workflows/deploy-pages.yml` 自动部署 VitePress 文档站（根路径 `/` 含 `/llms.txt`）与独立企业后台 Demo **CloudPulse Console**（子路径 `/demo/`），并在首页与顶栏提供直达入口。
-- **开源社区治理与双语门面**：补齐 `LICENSE`、`CONTRIBUTING.md`、`SECURITY.md`、`CODE_OF_CONDUCT.md`、英文 `README.en-US.md`、[Quick Start (EN)](/guide/getting-started-en) 以及 npm/CI/License 徽章。
-- **外部消费验证闭环**：将 `examples/admin-demo` 升级至线上 `@vebk/ui@1.1.0`，实战接入 `@vebk/ui/utils` 的 `safeSum`、`createBusinessValidators` 与 `moneyToChinese`，并纳入 CI `admin-demo` 回归任务（同时在源码中修复了 `BusinessFormRule` 与 `FormItemRule` 的逆变兼容）。
+- **画布编排生产力**：支持自由画布框选多选、成组/解组、图层锁定（`locked` / `groupId`）、多节点批量对齐、`Ctrl+C/V` 复制粘贴、像素标尺与快捷键速查浮层。
+- **Vue 3 SFC 一键出码**：提供纯函数 `generateScreenSfc(schema)` 并在 JSON 弹窗新增「Vue SFC 代码」面板，一键复制/下载含 `<script setup lang="ts">` 与数据占位的独立可运行 `.vue` 源码。
+- **联动与数据源可视化绑定**：右侧属性面板支持可视化配置 `linkageDimension`、`dataSourceKey` 与演示 Mock 数据切换，免手写 Props JSON。
+- **本地草稿恢复与 Screen Theme Studio**：支持 `draftKey` 本地草稿防抖保存与刷新恢复；在 `/screen-studio` 内置可视化主题工坊，实时调配 `--vebk-screen-*` 全部大屏令牌、联调预览 9 款标题/面板矢量边框与 `ScreenDecoration` 并一键导出主题 JSON / CSS。
 
-### `v1.3.0` — 极速上手脚手架与 AI-Native 2.0（✅ 已完成）
+### Phase 4B — `@vebk/screen@1.2.0` 高级业务舞台、告警与行业整屏模板
 
-- **交互式脚手架 `@vebk/create`**：零运行时依赖的 `pnpm create @vebk` 模板生成器，支持交互勾选 RBAC 权限、5 套品牌主题预设、`@vebk/charts`、`@vebk/screen` 与中英文 i18n，并内置非交互 `--yes` / `--minimal` 模式与生成产物冒烟验证。
-- **AI IDE MCP Server (`@vebk/mcp`)**：离线自包含本地 MCP Server，内置构建期自动同步的 `component-schema.json` 与 `llms.txt`，提供 6 个只读 Tools（含 7 类标准页代码生成与反模式静态审计）、3 个 Resources、2 个 Prompts 及 10 题 MCP 评估集。
-- **零 CDN 在线 SFC Playground**：集成于官方文档站（`/playground`），支持 5 套官方示例、浏览器端毫秒级实时编译 `<script setup lang="ts">`、4 档容器宽度预览、URL Hash 分享链接以及文档内一键「在 Playground 中演练」。
+- **多屏轮播与页签舞台**：新增 `ScreenCarousel` / `ScreenTabStage`，支持定时轮播、息屏与悬停自动暂停、键盘与大屏遥控器切换。
+- **实时告警与可控播报**：新增 `useScreenAlert()`，托管分级告警浮层队列、静默防抖与默认关闭的可选 Web Speech 语音播报开关。
+- **汇报导出与行业模板**：提供轻量高清截图 / PDF 汇报导出适配器协议；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套高完成度行业整屏模板并同步至 `/screen-studio`。
 
-### `v1.4.0` — 企业运行时生态兼容矩阵（✅ 已完成）
+### `v1.6.0`（`@vebk/ui@1.4.0`）— 中后台 CRUD 数据能力深化
 
-- **Nuxt 3 SSR 零水合适配**：全面硬化 `ProTable`、`ProFilterViews`、`useTable`、`useTheme({ ssrSafe: true })`、`ProChart` 与 `useScreenData` 的服务端水合与副作用边界；新增真实无 `window` 的 Node SSR 单测、水合零警告单测以及独立 Nuxt 3 冒烟工程 `examples/nuxt-ssr-smoke`（接入 CI `nuxt-ssr-smoke` 门禁，实测 Nitro SSR `HTTP 200` + 浏览器 `0 Hydration Warning`），详见 [Nuxt 3 / SSR 零水合指南](/guide/ssr-nuxt)。
-- **微前端沙箱兼容（`qiankun` / `Wujie` / Shadow DOM）**：新增 `useTheme({ target })` / `applyTheme(state, { target })` 容器级主题隔离、`ProConfigProvider :overlay="{ appendTo }"` 与 `ProDialog` / `ProDrawer` / `useProDialog` / `useProDrawer` 作用域浮层挂载及 Shadow DOM 自动探测、`ProChart` 多容器暗黑观测与 `:host` / `[data-vebk-scope]` 主题 Token，详见 [微前端沙箱兼容指南](/guide/micro-frontend)。
-- **Playwright 视觉回归防线**：新增 `e2e/visual-regression.spec.ts` 与 `pnpm test:visual` / `pnpm test:visual:update`，覆盖亮/暗主题亮度对比度、多品牌主色计算样式、零横向溢出、卡片等高对齐与 8 张核心界面截图产物，并支持 `VISUAL_SNAPSHOT=1` 像素级快照比对。
+- **`ProTable` 进阶**：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头列拖拽排序，并与列宽、左中右固定态统一写入 `persistenceKey` 持久化与一键重置。
+- **新增 `ProQueryBuilder`**：零重依赖可视化 AND/OR 嵌套规则树条件构造器（可控最大嵌套深度，复用 `ProForm` / `ProSelect` / 字典与日期控件），输出标准规则 AST 并直通 `ProTable` 查询参数与 `ProFilterViews` 视图持久化。
 
-### `v1.5.0` — 中后台高频业务组件深化（✅ 已完成）
+### AI-Native 3.0（`@vebk/mcp@1.1.0`）— 自然语言直通大屏编排
 
-- **审批与协作流组件**：新增 [ProTimeline](/components/pro-timeline)（状态胶囊筛选、角色与操作人元数据、安全附件、详情 JSON 折叠、`maxVisible` 展开与键盘激活）与 [ProDiff](/components/pro-diff) + `computeStructuredDiff`（Schema 格式化/脱敏对比或递归深度 Diff、双栏/行内切换、仅看变更与复制 Diff JSON）。
-- **`ProTable` 进阶能力**：新增 `columnResizable` 拖拽列宽持久化（写入 `persistenceKey` `localStorage` 并支持重置复原）与 SSR 安全 `syncUrl`（联动 `parseQuery` / `stringifyQuery` 同步查询、分页与排序态并保留无关 URL 参数与 Hash）。
-- **`ProUpload` 大文件与多媒体协议**：新增零重依赖 `chunked` 分片/断点续传/秒传标准上传适配器协议（并发池、重试、聚合进度与卸载中止）以及 `compressImage` 前端图片压缩钩子（内置 Canvas 2D 压缩兜底）。
+- **自然语言生成与校验 `ScreenSchema`**：新增 `generate_screen_schema` 与 `validate_screen_schema` 只读 MCP Tools，复用 `@vebk/screen-designer` 原型链安全校验规则，输出含 24 列栅格/坐标、9 款矢量边框与 `ScreenDecoration` 的标准 JSON，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`。
+- **目录与评估集同步**：同步更新组件目录、`skills/vebk-ui` 与 `skills/vebk-screen`（覆盖 `ProQueryBuilder`、`ScreenDecoration`、`ScreenCarousel`），并将 MCP 评估集扩展至 15 题。
 
----
+### Phase 5 — 独立 3D 数字孪生包 `@vebk/screen-3d@1.0.0` 与实时流调试器
 
-## 独立副轨规划：`@vebk/screen` 垂直生态
-
-### Phase 2 — IOC 垂直引擎适配器包（✅ 已完成）
-
-- **`@vebk/screen-geo`**（gzip `6.62 / 8 kB`）：提供 `createEChartsGeoAdapter`、`createMapLibreAdapter`、`createAMapAdapter`、`createOfflineGeoAdapter` 与 `createAntiScaleCoordinatePicker` 反缩放坐标拾取器，未安装重型引擎或离线内网环境自动平滑回退至交互式矢量 SVG 舞台，详见 [IOC 适配器文档](/components/pro-screen-adapters)。
-- **`@vebk/screen-video`**（gzip `4.02 / 8 kB`）：提供 `createHlsVideoAdapter`、`createFlvVideoAdapter`、`createWebRtcVideoAdapter`（WHEP）、`createAutoVideoAdapter` 与 `createReconnectScheduler` 指数退避断流重连。
-- 所有重型引擎（`echarts`、`maplibre-gl`、`@amap/amap-jsapi-loader`、`hls.js`、`flv.js`）严格列为各自可选 `peerDependencies`，`@vebk/screen` 核心包体积零增长。
-
-### Phase 3 — 可视化低代码编排器（✅ 已完成）
-
-- **`@vebk/screen-designer`**：直接消费 Phase 1 既有 `ScreenSchema` 与 `registerScreenWidget()` 响应式注册表，提供 24 列栅格 + 1:1 自由画布拖拽/缩放与磁吸对齐、图层树、属性与 Props JSON 面板、三套主题实时预览、撤销重做以及零改动直通 `ScreenRenderer` 的 Schema JSON 校验导入导出，详见 [可视化大屏编排器文档](/components/pro-screen-designer)。
-- 严格遵循多包零污染原则：`@vebk/screen` 核心包体积零增长（`23.11 / 25 kB`），宿主自定义注册组件实时出现在设计器物料栏。
+- **独立可选包 `@vebk/screen-3d`**：将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，通过标准 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换、WebGL 资源释放与无 WebGL / Node SSR 优雅降级。
+- **实时流调试浮窗**：提供开发态按需开启的 WS/SSE 断线补帧与消息回放调试器（生产环境零开销）。
 
 ---
 
-## 已交付基线归档（`v0.1.0` → `v1.1.0`）
+## 当前 8 包发布现状
+
+| 包名 / 子路径 | 现行版本 | 核心职责 |
+| --- | --- | --- |
+| **`@vebk/ui`**（含 `./utils`、`./resolver`） | `1.3.2` | 20 个 `Pro*` 组件、10 组无头 Hooks、5 大业务工具子路径、三大按需解析器与 AI 契约 |
+| **`@vebk/charts`** | `1.1.0` | `ProStatCard` 与 `ProChart`（`echarts` 为可选 `peerDependencies`） |
+| **`@vebk/screen`** | `1.1.0` | 13 个 `Screen*` 组件（含 9 款标题/面板矢量边框、`ScreenDecoration` 与默认静音 `animated` 开关）、4 大运行时 Hooks 与 `ScreenRenderer` |
+| **`@vebk/screen-geo`** | `1.0.1` | IOC GIS 地图舞台适配器（ECharts Geo / MapLibre / AMap / Offline SVG + 反缩放坐标拾取） |
+| **`@vebk/screen-video`** | `1.0.1` | IOC 多协议监控视频流适配器（HLS / FLV / WebRTC WHEP / 自动路由 + 断流重连与解码器释放） |
+| **`@vebk/screen-designer`** | `1.1.0` | 可视化低代码大屏编排器（栅格/自由画布磁吸对齐、9 款边框与 HUD 装饰面板、3 套模板与在线 `/screen-studio`） |
+| **`@vebk/create`** | `1.0.2` | 零运行时依赖交互式脚手架（`pnpm create @vebk`） |
+| **`@vebk/mcp`** | `1.0.4` | 离线自包含本地 AI IDE MCP Server（6 Tools / 3 Resources / 2 Prompts / 代码审计） |
+
+---
+
+## 已交付基线归档（`v0.1.0` → `v1.5.0` & `@vebk/screen` Phase 1–3 / `1.1.0`）
 
 | 里程碑 | 状态 | 核心交付摘要 |
 | --- | --- | --- |
-| **`v0.1.0`** | ✅ 已完成 | 10 大核心 `Pro*` 组件、8 个无头 Hooks、`v-permission`、容器响应式 `ProSearch`、ESM/CJS/UMD/CSS/`.d.ts`/Volar 构建与 `VebkResolver` |
-| **`v0.2.0`** | ✅ 已完成 | Playwright 五档视口 E2E、覆盖率与体积预算门禁；`ProTable` 行内编辑/树表展开/跨页多选/汇总行/CSV 导出；`ProFormList`、字段脱敏与 `useFormDraft` |
-| **`v0.3.0`** | ✅ 已完成 | `ProSelect`、`ProPageLayout`、`ProSplitLayout`、`ProFilterViews`、`ProStepForm`、`ProTabForm`、`ProImport` 与 [私有源发布指南](/guide/private-registry) |
-| **`v0.4.0`** | ✅ 已完成 | 独立子包 `@vebk/charts`、`ProTable` 万级虚拟滚动、[多品牌主题预设](/guide/theme-presets) 与 [AI-Native 研发套件](/guide/ai-native) |
-| **`v1.0.0 GA`** | ✅ 已完成 | 全量公开 API 契约冻结、A11y 键盘/ARIA 增强、85%+ 覆盖率门禁、`pnpm bench`、CI Element Plus 兼容矩阵与 [v1.0 升级迁移指南](/guide/migration-v1) |
-| **`@vebk/screen` Phase 1** | ✅ 已完成 | 独立包 `@vebk/screen@1.0.1`：4 大运行时 Hooks、三层画布 `ScreenContainer`、11 大屏组件与 `ScreenRenderer`（详见 [@vebk/screen 文档](/components/pro-screen)） |
-| **`v1.1.0`** | ✅ 已完成 | 独立子路径 [`@vebk/ui/utils`](/guide/utils)（5 大业务工具模块，gzip `6.92 kB`、`utils` 覆盖率 `92.73%`）、`ProTable` 精准 `safeSum` 汇总、CloudPulse 独立后台 Demo 与 [架构设计文档](/guide/architecture) |
+| **`v0.1.0` – `v0.4.0`** | ✅ 已完成 | 18 个核心与复合 `Pro*` 组件、10 组 Hooks、`VebkResolver`、`@vebk/charts`、万级虚拟滚动、[多品牌主题预设](/guide/theme-presets) 与 [AI-Native 1.0](/guide/ai-native) |
+| **`v1.0.0 GA`** | ✅ 已完成 | 全量公开 API 契约冻结、A11y 键盘/ARIA、85%+ 覆盖率门禁、`pnpm bench`、Element Plus 兼容矩阵与 [v1.0 迁移指南](/guide/migration-v1) |
+| **`v1.1.0`** | ✅ 已完成 | 独立子路径 [`@vebk/ui/utils`](/guide/utils)、`ProTable` 精准 `safeSum` 汇总、CloudPulse 独立后台 Demo 与 [架构设计文档](/guide/architecture) |
+| **`v1.2.0`** | ✅ 已完成 | GitHub Pages 自动部署文档站 `/` 与在线 Demo `/demo/`、社区治理文档、中英双语门面与 `admin-demo` CI 门禁 |
+| **`v1.3.0`** | ✅ 已完成 | 独立发布 `@vebk/create` 脚手架、`@vebk/mcp` 本地 MCP Server 与零 CDN 在线 [SFC Playground](/playground) |
+| **`v1.4.0`** | ✅ 已完成 | [Nuxt 3 / SSR 零水合适配](/guide/ssr-nuxt)（含 CI 真实 Nitro 冒烟）、[微前端沙箱兼容](/guide/micro-frontend)（`qiankun` / `Wujie` / Shadow DOM）与 Playwright 视觉回归防线 |
+| **`v1.5.0`** | ✅ 已完成 | 新增 [ProTimeline](/components/pro-timeline)、[ProDiff](/components/pro-diff) + `computeStructuredDiff`、`ProTable` 列宽拖拽持久化与 `syncUrl`、`ProUpload` 分片续传协议与前端图片压缩 |
+| **`@vebk/screen` Phase 1–3** | ✅ 已完成 | 独立发布 [`@vebk/screen`](/components/pro-screen)、[`@vebk/screen-geo` & `@vebk/screen-video`](/components/pro-screen-adapters) 与 [`@vebk/screen-designer`](/components/pro-screen-designer)（含在线 [`/screen-studio`](/screen-studio)） |
+| **全仓安全加固 & `screen@1.1.0`** | ✅ 已完成 | 15 项全仓 Code Review 安全/SSR/性能加固；发布 `@vebk/screen@1.1.0` & `@vebk/screen-designer@1.1.0`（9 款纯 SVG 标题/面板边框、`ScreenDecoration` 6 类原子装饰与默认静音 `animated` 开关） |
 
-::: warning 刻意不纳入 `@vebk/ui/utils` 的工具边界
-以下能力与专业生态库重叠或强耦合宿主协议，原则上**不进入** `@vebk/ui/utils`：
+::: warning 刻意不纳入核心包的克制边界（Non-Goals）
+以下能力与专业生态库重叠或强耦合宿主协议，原则上**不进入**核心主包：
 - 通用集合/函数工具（`debounce`/`throttle`/`groupBy`/`uniqBy`/`omit`/`pick` 等）→ 建议使用 `es-toolkit` 或 `lodash-es`；
-- 复杂日期与时区计算（农历、跨月加减、时区）→ 建议使用 `dayjs`；
+- 复杂日期与时区计算 → 建议使用 `dayjs`；
 - HTTP / Axios 拦截器与登录鉴权封装 → 属于业务脚手架层；
-- 对称/非对称/国密加解密算法（AES / RSA / SM2 / SM4）→ 应由独立安全 SDK 负责。
+- 对称/非对称/国密加解密算法（AES / RSA / SM2 / SM4）→ 应由独立安全 SDK 负责；
+- 重型 Excel 编解码与低代码后端持久化平台 → 继续通过适配器与标准 Schema JSON 协议解耦接入。
 :::
 
 ---
 
 ## 开源共建与需求反馈
 
-- `v1.2.0` 细粒度任务勾选与最新进度请查看仓库根目录 `ROADMAP.md`。
+- **Phase 4A (Next Up)** 细粒度任务勾选清单与最新进度请查看仓库根目录 `ROADMAP.md`。
 - 欢迎通过仓库 `.github/ISSUE_TEMPLATE/component-request.yml` 提报新组件或跨场景通用能力建议，或通过 `bug-report.yml` 反馈缺陷。

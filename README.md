@@ -36,7 +36,7 @@ L1 零重依赖基础层    @vebk/utils | @vebk/locale | @vebk/theme (SCSS BEM +
 
 - `packages/ui` (`@vebk/ui`): 主发布入口（ESM / CJS / UMD / CSS / `.d.ts` / Volar `global.d.ts` / `@vebk/ui/utils` / `@vebk/ui/resolver` / `llms.txt` / `component-schema.json`）
 - `packages/charts` (`@vebk/charts`): 可选数据分析扩展包（`ProStatCard` + `ProChart`，`echarts` 为可选 peerDependency，零污染主包）
-- `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（12 个 `Screen*` 组件 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
+- `packages/screen` (`@vebk/screen`): 企业级大屏可视化套件（13 个 `Screen*` 组件，含 9 款纯矢量标题/面板边框、`ScreenDecoration` 6 类装饰与默认静音 `animated` 开关 + `ScreenRenderer` Schema JSON 引擎 + 4 个大屏运行时 Hooks）
 - `packages/screen-geo` (`@vebk/screen-geo`): IOC GIS 与地图舞台适配器（ECharts Geo / MapLibre / 高德 AMap / 离线矢量 SVG + 反缩放坐标拾取）
 - `packages/screen-video` (`@vebk/screen-video`): IOC 多协议监控视频流适配器（HLS.js / flv.js / WebRTC WHEP / 自动路由 + 指数退避断流重连）
 - `packages/screen-designer` (`@vebk/screen-designer`): 可视化低代码大屏编排器（双模式栅格/自由画布磁吸对齐、图层树、属性面板、主题实时预览与零改动直通 `ScreenRenderer` 的 Schema JSON 协议）
@@ -82,7 +82,7 @@ pnpm playground:build
 
 ## Roadmap & Governance
 
-- 迭代路线图与双轨演进规划（主轨 `v1.0`–`v1.5` 与 `@vebk/screen` Phase 1–3 全量里程碑均已交付）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
+- 迭代路线图与三轨协同规划（已交付 `v1.0`–`v1.5` 与 `@vebk/screen` Phase 1–3 / `1.1.0`；下一周期聚焦 **Phase 4–5 大屏低代码出码 / Theme Studio / `@vebk/screen-3d`**、**`v1.6.0` `ProTable` 进阶 + `ProQueryBuilder`** 与 **AI-Native 3.0**）：查看 [ROADMAP.md](./ROADMAP.md) 或文档站 `/guide/roadmap`
 - 开源社区治理：[贡献指南 (CONTRIBUTING.md)](./CONTRIBUTING.md) | [行为准则 (CODE_OF_CONDUCT.md)](./CODE_OF_CONDUCT.md) | [安全策略 (SECURITY.md)](./SECURITY.md) | [MIT License](./LICENSE)
 - CI / 发版 / 门户部署工作流：`.github/workflows/ci.yml`、`.github/workflows/release.yml`、`.github/workflows/deploy-pages.yml`
 - 需求与缺陷模板：`.github/ISSUE_TEMPLATE/` 与 `.github/pull_request_template.md`
