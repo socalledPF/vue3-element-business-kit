@@ -4,6 +4,7 @@ export type VebkPackageName =
   | '@vebk/screen'
   | '@vebk/screen-geo'
   | '@vebk/screen-video'
+  | '@vebk/screen-3d'
   | '@vebk/screen-designer'
 
 export interface VebkComponentEntry {
@@ -23,7 +24,14 @@ export interface VebkHookEntry {
 }
 
 export interface VebkUtilEntry {
-  package: '@vebk/ui' | '@vebk/ui/utils' | '@vebk/screen-geo' | '@vebk/screen-video' | '@vebk/screen-designer'
+  package:
+    | '@vebk/ui'
+    | '@vebk/ui/utils'
+    | '@vebk/screen'
+    | '@vebk/screen-geo'
+    | '@vebk/screen-video'
+    | '@vebk/screen-3d'
+    | '@vebk/screen-designer'
   name: string
   summary: string
 }

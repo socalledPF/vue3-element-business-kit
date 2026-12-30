@@ -60,11 +60,12 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
             '@vebk/screen',
             '@vebk/screen-geo',
             '@vebk/screen-video',
+            '@vebk/screen-3d',
             '@vebk/screen-designer',
           ])
           .optional()
           .describe(
-            "Filter by package name: '@vebk/ui', '@vebk/charts', '@vebk/screen', '@vebk/screen-geo', '@vebk/screen-video', or '@vebk/screen-designer'",
+            "Filter by package name: '@vebk/ui', '@vebk/charts', '@vebk/screen', '@vebk/screen-geo', '@vebk/screen-video', '@vebk/screen-3d', or '@vebk/screen-designer'",
           ),
         category: z
           .string()
@@ -324,6 +325,7 @@ export function createVebkMcpServer(options: CreateServerOptions = {}): McpServe
             '@vebk/screen',
             '@vebk/screen-geo',
             '@vebk/screen-video',
+            '@vebk/screen-3d',
             '@vebk/screen-designer',
           ])
           .optional()
@@ -815,6 +817,7 @@ export function getSupportedPackages(): VebkPackageName[] {
     '@vebk/screen',
     '@vebk/screen-geo',
     '@vebk/screen-video',
+    '@vebk/screen-3d',
     '@vebk/screen-designer',
   ]
 }

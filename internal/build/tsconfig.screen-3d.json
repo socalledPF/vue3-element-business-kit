@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../packages/screen-3d/src",
+    "outDir": "../../packages/screen-3d/es",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["../../packages/screen-3d/src/**/*.ts"],
+  "exclude": ["../../packages/screen-3d/src/__tests__/**"]
+}

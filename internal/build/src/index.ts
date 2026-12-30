@@ -20,6 +20,7 @@ const chartsDir = resolve(packagesDir, 'charts')
 const screenDir = resolve(packagesDir, 'screen')
 const screenGeoDir = resolve(packagesDir, 'screen-geo')
 const screenVideoDir = resolve(packagesDir, 'screen-video')
+const screen3dDir = resolve(packagesDir, 'screen-3d')
 const screenDesignerDir = resolve(packagesDir, 'screen-designer')
 const createVebkDir = resolve(packagesDir, 'create-vebk')
 const mcpDir = resolve(packagesDir, 'mcp')
@@ -35,6 +36,7 @@ const workspaceAliases = [
   { find: /^@vebk\/screen\/(.+)$/, replacement: resolve(packagesDir, 'screen/src/$1') },
   { find: /^@vebk\/screen-geo$/, replacement: resolve(packagesDir, 'screen-geo/src/index.ts') },
   { find: /^@vebk\/screen-video$/, replacement: resolve(packagesDir, 'screen-video/src/index.ts') },
+  { find: /^@vebk\/screen-3d$/, replacement: resolve(packagesDir, 'screen-3d/src/index.ts') },
   { find: /^@vebk\/screen-designer$/, replacement: resolve(packagesDir, 'screen-designer/src/index.ts') },
   { find: /^@vebk\/screen-designer\/(.+)$/, replacement: resolve(packagesDir, 'screen-designer/src/$1') },
   { find: /^@vebk\/components$/, replacement: resolve(packagesDir, 'components/src/index.ts') },
@@ -103,6 +105,8 @@ async function cleanOutputs() {
     rm(resolve(screenGeoDir, 'lib'), { recursive: true, force: true }),
     rm(resolve(screenVideoDir, 'es'), { recursive: true, force: true }),
     rm(resolve(screenVideoDir, 'lib'), { recursive: true, force: true }),
+    rm(resolve(screen3dDir, 'es'), { recursive: true, force: true }),
+    rm(resolve(screen3dDir, 'lib'), { recursive: true, force: true }),
     rm(resolve(screenDesignerDir, 'es'), { recursive: true, force: true }),
     rm(resolve(screenDesignerDir, 'lib'), { recursive: true, force: true }),
     rm(resolve(screenDesignerDir, 'dist'), { recursive: true, force: true }),
@@ -426,6 +430,7 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 8 },
   { baseDir: screenGeoDir, label: '@vebk/screen-geo', relPath: 'es/index.mjs', maxGzipKb: 8 },
   { baseDir: screenVideoDir, label: '@vebk/screen-video', relPath: 'es/index.mjs', maxGzipKb: 8 },
+  { baseDir: screen3dDir, label: '@vebk/screen-3d', relPath: 'es/index.mjs', maxGzipKb: 12 },
   { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 45 },
   { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'dist/index.css', maxGzipKb: 6 },
 ]
@@ -912,7 +917,7 @@ async function run() {
   console.log('[vebk/build] Building independent @vebk/screen package...')
   await buildScreenPackage()
 
-  console.log('[vebk/build] Building @vebk/screen-geo & @vebk/screen-video adapter packages...')
+  console.log('[vebk/build] Building @vebk/screen-geo, @vebk/screen-video & @vebk/screen-3d adapter packages...')
   await buildScreenAdapterPackage(screenGeoDir, 'tsconfig.screen-geo.json', [
     'maplibre-gl',
     '@amap/amap-jsapi-loader',
@@ -920,6 +925,10 @@ async function run() {
   await buildScreenAdapterPackage(screenVideoDir, 'tsconfig.screen-video.json', [
     'hls.js',
     'flv.js',
+  ])
+  await buildScreenAdapterPackage(screen3dDir, 'tsconfig.screen-3d.json', [
+    'three',
+    '@tresjs/core',
   ])
 
   console.log('[vebk/build] Building independent @vebk/screen-designer studio package...')

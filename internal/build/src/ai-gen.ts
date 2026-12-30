@@ -7,6 +7,7 @@ export type AiCatalogPackageName =
   | '@vebk/screen'
   | '@vebk/screen-geo'
   | '@vebk/screen-video'
+  | '@vebk/screen-3d'
   | '@vebk/screen-designer'
 
 export interface ComponentSchemaCatalogEntry {
@@ -392,6 +393,11 @@ export const UTILS_CATALOG = [
     summary: 'Pluggable IOC multi-protocol live stream adapters (HLS.js, flv.js, zero-dep WebRTC/WHEP, native HTML5) for ScreenVideoWall with exponential backoff reconnect and 7x24 track/decoder release.',
   },
   {
+    package: '@vebk/screen-3d' as const,
+    name: '3D stage adapters & stream debugger (createThreeStageAdapter / createOffline3dStageAdapter / project3dHotspots / disposeThreeResources / detectWebGLSupport / createStreamDebugger / mountStreamDebuggerOverlay)',
+    summary: 'Zero-heavy-dep IOC Three.js/TresJS 3D digital-twin ScreenStageAdapter with anti-scale 3D-to-2D hotspot projection, camera presets, deep WebGL resource disposal, offline wireframe fallback, and dev-mode WS/SSE gap-backfill/replay stream debugger.',
+  },
+  {
     package: '@vebk/screen-designer' as const,
     name: 'schema protocol, SFC codegen & Theme Studio (validateScreenSchema / parseScreenSchema / serializeScreenSchema / generateScreenSfc / exportScreenThemeCss / computeContrastRatio / computeBatchAlignedRects)',
     summary: 'Prototype-safe ScreenSchema JSON validation/serialization, compilable Vue 3 SFC code generator (renderer & Pro-Code modes), WCAG Screen Theme Studio token utilities, and magnetic grid/canvas geometry helpers.',
@@ -423,7 +429,7 @@ function buildLlmsTxt(): string {
     '> Core package: `@vebk/ui` (21 Pro* components including ProQueryBuilder, 10 headless hook families, computeStructuredDiff, v-permission directive, VebkResolver, @vebk/ui/utils).',
     '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
     '> Optional big-screen package: `@vebk/screen` (15 Screen* components including 9-variant ScreenHeader/ScreenPanel, ScreenDecoration, ScreenCarousel, ScreenTabStage, ScreenRenderer JSON engine, 3 industry templates + 6 realtime/scale/linkage/theme/alert/export hooks).',
-    '> Optional IOC adapters & low-code studio: `@vebk/screen-geo` (ECharts Geo / MapLibre / AMap / Offline SVG), `@vebk/screen-video` (HLS / FLV / WebRTC / Auto router), `@vebk/screen-designer` (ScreenDesigner + useScreenDesigner + ScreenSchema protocol).',
+    '> Optional IOC adapters & low-code studio: `@vebk/screen-geo` (ECharts Geo / MapLibre / AMap / Offline SVG), `@vebk/screen-video` (HLS / FLV / WebRTC / Auto router), `@vebk/screen-3d` (Three.js/TresJS 3D digital-twin stage + anti-scale hotspots + stream replay debugger), `@vebk/screen-designer` (ScreenDesigner + useScreenDesigner + ScreenSchema protocol).',
     '> Engineering tooling: `@vebk/create` (`pnpm create @vebk`) & `@vebk/mcp` (`npx -y @vebk/mcp`).',
     '',
     '## Quick Install & Global Setup',
@@ -529,6 +535,7 @@ export async function generateAiArtifacts(rootDir: string): Promise<void> {
         '@vebk/screen',
         '@vebk/screen-geo',
         '@vebk/screen-video',
+        '@vebk/screen-3d',
         '@vebk/screen-designer',
       ],
       components: COMPONENT_CATALOG,

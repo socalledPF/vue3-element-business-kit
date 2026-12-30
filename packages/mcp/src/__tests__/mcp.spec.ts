@@ -155,7 +155,7 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
     })
     const hooksData = JSON.parse((hooksRes.content as Array<{ text: string }>)[0].text)
     expect(hooksData.hooksCount).toBeGreaterThanOrEqual(15)
-    expect(hooksData.utilsCount).toBe(10)
+    expect(hooksData.utilsCount).toBe(11)
 
     const diffSearch = await client.callTool({
       name: 'vebk_search_catalog',
@@ -256,6 +256,7 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
       '@vebk/screen',
       '@vebk/screen-geo',
       '@vebk/screen-video',
+      '@vebk/screen-3d',
       '@vebk/screen-designer',
     ])
 

@@ -13,6 +13,7 @@ import { version as createVebkVersion } from '../packages/create-vebk/src/versio
 import { version as mcpVersion } from '../packages/mcp/src/version'
 import * as ScreenGeoExports from '@vebk/screen-geo'
 import * as ScreenVideoExports from '@vebk/screen-video'
+import * as Screen3dExports from '@vebk/screen-3d'
 import VebkScreenDesigner, * as ScreenDesignerExports from '@vebk/screen-designer'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -165,6 +166,14 @@ describe('v1.x GA public API contract freeze', () => {
     expect(typeof ScreenVideoExports.createFlvVideoAdapter).toBe('function')
     expect(typeof ScreenVideoExports.createWebRtcVideoAdapter).toBe('function')
     expect(typeof ScreenVideoExports.createAutoVideoAdapter).toBe('function')
+    expect(Screen3dExports.version).toBe(readPkgVersion('packages/screen-3d'))
+    expect(typeof Screen3dExports.createThreeStageAdapter).toBe('function')
+    expect(typeof Screen3dExports.createOffline3dStageAdapter).toBe('function')
+    expect(typeof Screen3dExports.project3dHotspots).toBe('function')
+    expect(typeof Screen3dExports.disposeThreeResources).toBe('function')
+    expect(typeof Screen3dExports.detectWebGLSupport).toBe('function')
+    expect(typeof Screen3dExports.createStreamDebugger).toBe('function')
+    expect(typeof Screen3dExports.mountStreamDebuggerOverlay).toBe('function')
     expect(VebkScreenDesigner.version).toBe(readPkgVersion('packages/screen-designer'))
     expect(ScreenDesignerExports.version).toBe(readPkgVersion('packages/screen-designer'))
     expect(typeof VebkScreenDesigner.install).toBe('function')

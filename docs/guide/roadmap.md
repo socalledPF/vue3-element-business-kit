@@ -5,7 +5,7 @@
 ::: tip 架构与多包边界原则
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图、3D 引擎或视频播放器；图表、大屏与垂直适配器均独立分包并严格将重型引擎列为可选 `peerDependencies`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下排版稳定。
-- **五层质量与 `v1.x` 零破坏契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `24` 文件、`143/143` 用例全绿），配合 5 档视口 Playwright E2E + 视觉回归、Nuxt 3 SSR 零水合冒烟、13 项 gzip 体积预算与公开 API 契约冻结；下一周期坚持 **`v1.x` 零破坏演进**，`v2.0` 仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发。
+- **五层质量与 `v1.x` 零破坏契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `26` 文件、`154/154` 用例全绿），配合 5 档视口 Playwright E2E + 视觉回归、Nuxt 3 SSR 零水合冒烟、14 项 gzip 体积预算与公开 API 契约冻结；下一周期坚持 **`v1.x` 零破坏演进**，`v2.0` 仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发。
 - **动效默认静音**：`@vebk/screen` 全部矢量边框与 `ScreenDecoration` 装饰动效默认关闭（`animated = false`），按需开启并遵循 `prefers-reduced-motion`。
 :::
 
@@ -25,7 +25,7 @@
        ├──▶ [优先副轨：大屏与可视化低代码 (Phase 4 -> Phase 5)]
        │      Phase 4A (已完成): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
        │        ──▶ Phase 4B (已完成): Screen 1.2 (ScreenCarousel / ScreenTabStage / 告警播报 / 截图汇报导出 / 3 套行业整屏模板)
-       │        ──▶ Phase 5 (Next Up):  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
+       │        ──▶ Phase 5 (已完成):  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
        ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
        │      v1.6.0 (已完成 | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
@@ -66,10 +66,10 @@
 - **自然语言生成与校验 `ScreenSchema`**：新增 `vebk_generate_screen_schema` 与 `vebk_validate_screen_schema` 只读 MCP Tools（共 8 Tools），输出含 24 列栅格/1920x1080 坐标、9 款矢量边框与 `ScreenDecoration` 的标准 JSON，100% 通过 `parseScreenSchema()` 且零原型链污染，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`。
 - **目录与评估集同步**：同步更新组件目录、`skills/vebk-ui` 与 `skills/vebk-screen`，并完成 `InMemoryTransport`、真实 `stdio` 子进程回归与 15 题 MCP 评估集验证。
 
-### Phase 5（Next Up）— 独立 3D 数字孪生包 `@vebk/screen-3d@1.0.0` 与实时流调试器
+### Phase 5（✅ 已完成）— 独立 3D 数字孪生包 [`@vebk/screen-3d`](/components/pro-screen-3d) 与实时流调试器
 
-- **独立可选包 `@vebk/screen-3d`**：将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，通过标准 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换、WebGL 资源释放与无 WebGL / Node SSR 优雅降级。
-- **实时流调试浮窗**：提供开发态按需开启的 WS/SSE 断线补帧与消息回放调试器（生产环境零开销）。
+- **独立可选包 `@vebk/screen-3d@1.0.0`**：将 `three` 与 `@tresjs/core` 严格列为可选 `peerDependencies`，通过标准 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换、深度 WebGL 资源释放（`disposeThreeResources`）与无 WebGL / Node SSR 自动静态线框降级。
+- **实时流调试浮窗**：提供开发态按需开启的 WS/SSE 断线补帧与消息回放调试器（`createStreamDebugger` / `mountStreamDebuggerOverlay`，生产环境零开销）。
 
 ---
 

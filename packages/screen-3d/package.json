@@ -1,0 +1,63 @@
+{
+  "name": "@vebk/screen-3d",
+  "version": "1.0.0",
+  "description": "IOC 3D digital-twin stage adapters (Three.js / TresJS optional peerDependencies), anti-scale 3D-to-2D hotspot projection, WebGL disposal, and realtime stream gap-backfill/replay debugger for @vebk/screen",
+  "license": "MIT",
+  "homepage": "https://socalledpf.github.io/vue3-element-business-kit/components/pro-screen-3d",
+  "bugs": {
+    "url": "https://github.com/socalledPF/vue3-element-business-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/socalledPF/vue3-element-business-kit.git",
+    "directory": "packages/screen-3d"
+  },
+  "keywords": [
+    "vue3",
+    "big-screen",
+    "ioc",
+    "3d",
+    "digital-twin",
+    "threejs",
+    "tresjs",
+    "webgl",
+    "vebk"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./es/index.mjs",
+  "types": "./es/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./es/index.d.ts",
+      "import": "./es/index.mjs",
+      "require": "./lib/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "sideEffects": false,
+  "files": [
+    "es",
+    "lib",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@tresjs/core": ">=4.0.0",
+    "@vebk/screen": ">=1.1.0",
+    "three": ">=0.150.0"
+  },
+  "peerDependenciesMeta": {
+    "@tresjs/core": {
+      "optional": true
+    },
+    "@vebk/screen": {
+      "optional": true
+    },
+    "three": {
+      "optional": true
+    }
+  }
+}

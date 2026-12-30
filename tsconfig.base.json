@@ -35,6 +35,7 @@
       "@vebk/screen/*": ["packages/screen/src/*"],
       "@vebk/screen-geo": ["packages/screen-geo/src/index.ts"],
       "@vebk/screen-video": ["packages/screen-video/src/index.ts"],
+      "@vebk/screen-3d": ["packages/screen-3d/src/index.ts"],
       "@vebk/screen-designer": ["packages/screen-designer/src/index.ts"],
       "@vebk/screen-designer/*": ["packages/screen-designer/src/*"],
       "@vebk/ui": ["packages/ui/src/index.ts"],

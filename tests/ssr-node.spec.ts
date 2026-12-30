@@ -60,6 +60,12 @@ import VebkScreen, {
   useScreenData,
   useScreenExport,
 } from '@vebk/screen'
+import {
+  createStreamDebugger,
+  createThreeStageAdapter,
+  detectWebGLSupport,
+  project3dHotspots,
+} from '@vebk/screen-3d'
 
 describe('True Node.js SSR safety (no window / no document)', () => {
   it('verifies running in genuine Node environment without DOM globals', () => {
@@ -304,6 +310,15 @@ describe('True Node.js SSR safety (no window / no document)', () => {
     expect(safeSum([0.1, 0.2])).toBe(0.3)
     expect(moneyToChinese(128.5)).toBe('壹佰贰拾捌元伍角')
     expect(listToTree([{ id: '1', parentId: null, name: 'Root' }])).toHaveLength(1)
+
+    // @vebk/screen-3d Node SSR safety (no window / no document / no WebGL)
+    expect(detectWebGLSupport()).toBe(false)
+    const threeAdapter = createThreeStageAdapter()
+    expect(typeof threeAdapter.mount).toBe('function')
+    expect(project3dHotspots([{ id: 'n1', label: 'Node', position: [0, 0, 0] }], { viewportWidth: 800, viewportHeight: 450 })[0].visible).toBe(true)
+    const dbg = createStreamDebugger()
+    expect(dbg.getStats().frameCount).toBe(0)
+    dbg.dispose()
     expect(parseQuery('?page=2&tag=ssr')).toEqual({ page: '2', tag: 'ssr' })
 
     const v = createBusinessValidators()

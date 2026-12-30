@@ -18,7 +18,7 @@
 
 ## 二、Monorepo 分层与包依赖拓扑
 
-项目采用 pnpm Monorepo 管理，内部基础包仅在构建期打包合并进对外发布包，对外提供 **8 个零私有依赖泄漏的独立 npm 包**，形成严格无环的四层有向依赖图：
+项目采用 pnpm Monorepo 管理，内部基础包仅在构建期打包合并进对外发布包，对外提供 **9 个零私有依赖泄漏的独立 npm 包**，形成严格无环的四层有向依赖图：
 
 ```text
 +------------------------------------------------------------------------------+
@@ -32,9 +32,9 @@
 |   |- ./locale/* & ./theme/*                               |- ./global        |
 |   |- ./llms.txt & schema.json                                                |
 |                                                                              |
-|   大屏扩展与工具链 (5 包):                                                     |
-|   @vebk/screen-geo       @vebk/screen-video       @vebk/screen-designer      |
-|   @vebk/create (CLI)     @vebk/mcp (AI IDE MCP Server)                       |
+|   大屏扩展与工具链 (6 包):                                                     |
+|   @vebk/screen-geo       @vebk/screen-video       @vebk/screen-3d            |
+|   @vebk/screen-designer  @vebk/create (CLI)       @vebk/mcp (AI MCP Server)  |
 |                                                                              |
 |   [独立外部消费者校验: examples/admin-demo & examples/nuxt-ssr-smoke]         |
 +------------------------------------------------------------------------------+
@@ -70,6 +70,7 @@
 | `packages/screen` | 企业大屏套件与 Schema JSON 渲染引擎 | 是 (`@vebk/screen`) |
 | `packages/screen-geo` | IOC GIS 与地图舞台适配器（ECharts Geo / MapLibre / AMap / 离线 SVG） | 是 (`@vebk/screen-geo`) |
 | `packages/screen-video` | IOC 多协议视频流适配器（HLS / FLV / WebRTC / 自动路由） | 是 (`@vebk/screen-video`) |
+| `packages/screen-3d` | IOC 3D 数字孪生舞台适配器（Three.js / TresJS 可选 peerDep、反缩放热点、WebGL 释放与流回放调试器） | 是 (`@vebk/screen-3d`) |
 | `packages/screen-designer` | 可视化低代码大屏编排器与 Schema JSON 校验协议 | 是 (`@vebk/screen-designer`) |
 | `packages/create-vebk` | 零运行时依赖交互式项目脚手架 (`pnpm create @vebk`) | 是 (`@vebk/create`) |
 | `packages/mcp` | 本地离线 AI IDE MCP Server (`npx -y @vebk/mcp`) | 是 (`@vebk/mcp`) |
@@ -201,7 +202,7 @@ ProTable
 3. **样式分层编译**：输出全量 `dist/index.css`、`theme/base.css`、逐组件 `theme/components/*.css` 及原始 SCSS 源码；
 4. **声明生成与路径重写门禁**：通过 `vue-tsc` 生成类型声明后，由 `rewriteDtsSpecifiers()` 将内部 `@vebk/*` workspace 路径全部重写为相对路径，并执行正则扫描——**一旦检测到任何私有 workspace 包名泄漏即刻阻断构建**；同步生成三包 Volar `global.d.ts`；
 5. **独立子包与 AI 产物构建**：分别独立构建 `@vebk/charts`、`@vebk/screen`、`@vebk/screen-geo`、`@vebk/screen-video`、`@vebk/screen-designer`、`@vebk/create` 与 `@vebk/mcp`，再由 `ai-gen.ts` 生成覆盖全生态的 `llms.txt` 与 `component-schema.json`；
-6. **硬性 gzip 体积预算门禁**：每次构建自动统计并校验 13 项核心产物 gzip 体积，任一项超限即构建失败：
+6. **硬性 gzip 体积预算门禁**：每次构建自动统计并校验 14 项核心产物 gzip 体积，任一项超限即构建失败：
 
 | 产物 | gzip 预算上限 | 设计意图 |
 | --- | --- | --- |
@@ -216,6 +217,7 @@ ProTable
 | `@vebk/screen/dist/index.css` | `≤ 8 kB` | 精简大屏主题、矢量边框与多屏切换舞台样式 |
 | `@vebk/screen-geo/es/index.mjs` | `≤ 8 kB` | 轻量地图适配壳，GIS SDK 均为可选 peerDependency |
 | `@vebk/screen-video/es/index.mjs` | `≤ 8 kB` | 轻量视频流适配壳，流媒体 SDK 均为可选 peerDependency |
+| `@vebk/screen-3d/es/index.mjs` | `≤ 12 kB` | 轻量 3D 数字孪生与流回放调试包，`three` / `@tresjs/core` 为可选 peerDependency |
 | `@vebk/screen-designer/es/index.mjs` | `≤ 45 kB` | 零外部拖拽框架的三栏低代码编排器（含多选成组锁定、像素标尺、Vue SFC 出码、Screen Theme Studio 与草稿持久化） |
 | `@vebk/screen-designer/dist/index.css` | `≤ 6 kB` | 精简编排器舞台与面板样式 |
 
