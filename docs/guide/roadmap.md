@@ -28,11 +28,11 @@
        │        ──▶ Phase 5:  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
        ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
-       │      v1.6.0 (Next Up | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
+       │      v1.6.0 (已完成 | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
        │        ──▶ [条件触发地平线] v2.0 (仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发)
        │
        └──▶ [横切赋能轨：AI-Native 3.0]
-              @vebk/mcp 1.1.0: 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
+              @vebk/mcp 1.1.0 (Next Up): 自然语言生成与校验 ScreenSchema JSON (零改动直通 /screen-studio) + Skills 同步
 ```
 
 ---
@@ -56,12 +56,12 @@
 - **实时告警与可控播报**：新增 `useScreenAlert()`，托管分级告警队列、去重防抖与默认静音的可选 Web Speech 语音播报开关。
 - **汇报导出与行业模板**：提供零重依赖高清截图 / PDF 汇报导出适配器协议（`exportScreenReport` / `useScreenExport`）；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套全铺行业整屏模板并同步至 `/screen-studio`。
 
-### `v1.6.0`（Next Up — `@vebk/ui@1.4.0`）— 中后台 CRUD 数据能力深化
+### `v1.6.0`（✅ 已完成）— `@vebk/ui` 中后台 CRUD 数据能力深化
 
-- **`ProTable` 进阶**：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头列拖拽排序，并与列宽、左中右固定态统一写入 `persistenceKey` 持久化与一键重置。
-- **新增 `ProQueryBuilder`**：零重依赖可视化 AND/OR 嵌套规则树条件构造器（可控最大嵌套深度，复用 `ProForm` / `ProSelect` / 字典与日期控件），输出标准规则 AST 并直通 `ProTable` 查询参数与 `ProFilterViews` 视图持久化。
+- **`ProTable` 进阶**：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头与列设置面板拖拽列排序，并与列宽/分组子列宽、左中右固定态统一写入 `persistenceKey` 持久化与一键重置。
+- **新增 [`ProQueryBuilder`](/components/pro-query-builder)**：零重依赖可视化 AND/OR/NOT 嵌套规则树条件构造器（可控最大嵌套深度，复用字典/选择/数值/日期/布尔控件），提供原型链安全 AST 引擎并直通 `ProTable` 查询参数与 `ProFilterViews` 视图持久化。
 
-### AI-Native 3.0（`@vebk/mcp@1.1.0`）— 自然语言直通大屏编排
+### AI-Native 3.0（Next Up — `@vebk/mcp@1.1.0`）— 自然语言直通大屏编排
 
 - **自然语言生成与校验 `ScreenSchema`**：新增 `generate_screen_schema` 与 `validate_screen_schema` 只读 MCP Tools，复用 `@vebk/screen-designer` 原型链安全校验规则，输出含 24 列栅格/坐标、9 款矢量边框与 `ScreenDecoration` 的标准 JSON，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`。
 - **目录与评估集同步**：同步更新组件目录、`skills/vebk-ui` 与 `skills/vebk-screen`（覆盖 `ProQueryBuilder`、`ScreenDecoration`、`ScreenCarousel`），并将 MCP 评估集扩展至 15 题。

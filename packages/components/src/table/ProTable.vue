@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, defineComponent, h, onMounted, reactive, ref, triggerRef, watch } from 'vue'
-import type { VNodeChild } from 'vue'
+import { computed, h, onMounted, reactive, ref, triggerRef, useSlots, watch } from 'vue'
+import type { VNode } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
   ElAutoResizer,
@@ -59,21 +59,13 @@ import type {
   ProTableSyncUrlConfig,
 } from './types'
 
+interface ResolvedTableColumn extends ProTableColumn {
+  _key: string
+  _children?: ResolvedTableColumn[]
+}
+
 defineOptions({
   name: 'ProTable',
-})
-
-const RenderVNode = defineComponent({
-  name: 'ProTableCellRender',
-  props: {
-    render: {
-      type: Function,
-      required: true,
-    },
-  },
-  setup(props) {
-    return () => (props.render as () => VNodeChild)()
-  },
 })
 
 const props = withDefaults(defineProps<ProTableProps>(), {
@@ -101,6 +93,7 @@ const props = withDefaults(defineProps<ProTableProps>(), {
   virtualHeight: 480,
   rowHeight: 48,
   columnResizable: false,
+  columnDraggable: false,
   syncUrl: false,
 })
 
@@ -114,11 +107,16 @@ const emit = defineEmits<{
   (e: 'row-cancel-edit', row: any, index: number): void
   (e: 'export', payload: { rows: any[]; params: Recordable }): void
   (e: 'column-resize', key: string, newWidth: number, oldWidth: number): void
+  (e: 'column-reorder', orderedKeys: string[], fromKey: string, toKey: string): void
 }>()
 
 const ns = useNamespace('pro-table')
+const slots = useSlots()
 const { t } = useLocale()
 const globalConfig = useGlobalConfig()
+
+const draggingColKey = ref<string | null>(null)
+const dragOverColKey = ref<string | null>(null)
 
 const tableRef = ref<TableInstance>()
 const searchRef = ref<InstanceType<typeof ProSearch>>()
@@ -159,16 +157,30 @@ const resolvedReserveSelection = computed(() => {
   return true
 })
 
-const hasColumnSummary = computed(() => props.columns.some((col) => Boolean(col.summary)))
+function collectLeafColumns<T extends ProTableColumn>(cols: T[]): T[] {
+  const out: T[] = []
+  for (const col of cols) {
+    if (col.children?.length) {
+      out.push(...collectLeafColumns(col.children as T[]))
+    } else {
+      out.push(col)
+    }
+  }
+  return out
+}
+
+const allLeafColumns = computed(() => collectLeafColumns(props.columns))
+
+const hasColumnSummary = computed(() => allLeafColumns.value.some((col) => Boolean(col.summary)))
 const resolvedShowSummary = computed(() => Boolean(props.showSummary || hasColumnSummary.value))
 
-// Derive search schemas from columns or explicit searchSchemas prop
+// Derive search schemas from columns (including nested grouped leaf columns) or explicit searchSchemas prop
 const resolvedSearchSchemas = computed<ProFormSchema[]>(() => {
   if (props.search === false) return []
   if (props.searchSchemas?.length) return props.searchSchemas
 
   const items: Array<{ order: number; schema: ProFormSchema }> = []
-  props.columns.forEach((col, idx) => {
+  allLeafColumns.value.forEach((col, idx) => {
     if (!col.prop || col.hideInSearch || !col.search) return
     const cfg = typeof col.search === 'object' ? col.search : {}
     const { order, ...restCfg } = cfg
@@ -363,7 +375,7 @@ function validateEditRow(row: Recordable, index: number): boolean {
   if (!draft) return true
 
   const errors: Record<string, string> = {}
-  for (const col of visibleColumns.value) {
+  for (const col of visibleLeafColumns.value) {
     if (!col.prop || !isColumnEditable(col, draft, index)) continue
     const schema = buildEditFieldSchema(col)
     const val = getByPath(draft, col.prop)
@@ -451,7 +463,7 @@ async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
   }
 
   const changes: Recordable = {}
-  for (const col of visibleColumns.value) {
+  for (const col of visibleLeafColumns.value) {
     if (!col.prop || !isColumnEditable(col, draft, index)) continue
     const nextVal = getByPath(draft, col.prop)
     const prevVal = getByPath(row, col.prop)
@@ -481,16 +493,40 @@ async function saveEdit(row: Recordable, index = 0): Promise<boolean> {
   }
 }
 
-// Column settings with optional localStorage persistence (visibility, order, fixed, width)
+// Column settings with optional localStorage persistence (visibility, order, fixed, width, nested widths)
 interface ColumnStateItem {
   key: string
   visible: boolean
   fixed?: boolean | 'left' | 'right'
   width?: number
+  childWidths?: Record<string, number>
 }
 
-function getColumnKey(col: ProTableColumn, index: number): string {
-  return col.key ?? col.prop ?? col.type ?? `col-${index}`
+function getColumnKey(col: ProTableColumn, index: number, prefix = ''): string {
+  const base = col.key ?? col.prop ?? col.type ?? (col.label ? `group-${col.label}-${index}` : `col-${index}`)
+  return prefix ? `${prefix}.${base}` : base
+}
+
+function resolveColumnTree(
+  col: ProTableColumn,
+  key: string,
+  childWidths?: Record<string, number>,
+): ResolvedTableColumn {
+  const rawChildren = col.children?.filter((child) => !child.hideInTable)
+  if (!rawChildren?.length) {
+    return {
+      ...col,
+      _key: key,
+      width: childWidths?.[key] ?? col.width,
+    }
+  }
+  return {
+    ...col,
+    _key: key,
+    _children: rawChildren.map((child, idx) =>
+      resolveColumnTree(child, getColumnKey(child, idx, key), childWidths),
+    ),
+  }
 }
 
 function normalizeFixed(val: unknown): boolean | 'left' | 'right' | undefined {
@@ -498,6 +534,18 @@ function normalizeFixed(val: unknown): boolean | 'left' | 'right' | undefined {
   if (val === 'right') return 'right'
   if (val === false) return false
   return undefined
+}
+
+function sanitizeChildWidths(input: unknown): Record<string, number> | undefined {
+  if (!isPlainObject(input)) return undefined
+  const out: Record<string, number> = {}
+  for (const [k, v] of Object.entries(input)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 40) {
+      out[k] = Math.round(v)
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 const storageKey = computed(() =>
@@ -546,11 +594,13 @@ function loadColumnStates() {
           typeof item.width === 'number' && Number.isFinite(item.width) && item.width >= 40
             ? Math.round(item.width)
             : undefined
+        const childWidths = sanitizeChildWidths(item.childWidths)
         merged.push({
           key: item.key,
           visible: Boolean(item.visible),
           fixed: normalizeFixed(item.fixed),
           width: persistedWidth,
+          ...(childWidths ? { childWidths } : {}),
         })
         defaultMap.delete(item.key)
       }
@@ -745,26 +795,108 @@ const configurableColumns = computed(() =>
     .filter((item): item is { state: ColumnStateItem; col: ProTableColumn } => Boolean(item)),
 )
 
-const visibleColumns = computed(() =>
+const visibleColumns = computed<ResolvedTableColumn[]>(() =>
   configurableColumns.value
     .filter((item) => item.state.visible)
-    .map((item) => ({
-      ...item.col,
-      _key: item.state.key,
-      fixed: item.state.fixed,
-      width: item.state.width ?? item.col.width,
-    })),
+    .map((item) => {
+      const resolved = resolveColumnTree(item.col, item.state.key, item.state.childWidths)
+      return {
+        ...resolved,
+        fixed: item.state.fixed,
+        width: resolved._children?.length ? resolved.width : (item.state.width ?? resolved.width),
+      }
+    }),
+)
+
+function flattenResolvedLeaves(cols: ResolvedTableColumn[]): ResolvedTableColumn[] {
+  const out: ResolvedTableColumn[] = []
+  for (const col of cols) {
+    if (col._children?.length) {
+      out.push(...flattenResolvedLeaves(col._children))
+    } else {
+      out.push(col)
+    }
+  }
+  return out
+}
+
+const visibleLeafColumns = computed<ResolvedTableColumn[]>(() =>
+  flattenResolvedLeaves(visibleColumns.value),
 )
 
 function handleHeaderDragend(newWidth: number, oldWidth: number, column: Recordable) {
   const key = column?.columnKey || column?.property
   if (!key) return
-  const target = columnStates.value.find((item) => item.key === key)
-  if (!target) return
   const rounded = Math.max(40, Math.round(newWidth))
-  target.width = rounded
+  const directTarget = columnStates.value.find((item) => item.key === key)
+  if (directTarget) {
+    directTarget.width = rounded
+    saveColumnStates()
+    emit('column-resize', directTarget.key, rounded, Math.round(oldWidth))
+    return
+  }
+
+  // Handle nested grouped leaf column width persistence
+  const rootKey = String(key).split('.')[0]
+  const parentState = columnStates.value.find((item) => item.key === rootKey)
+  if (parentState) {
+    parentState.childWidths = {
+      ...(parentState.childWidths ?? {}),
+      [String(key)]: rounded,
+    }
+    saveColumnStates()
+    emit('column-resize', String(key), rounded, Math.round(oldWidth))
+  }
+}
+
+function reorderColumns(fromKey: string, toKey: string): boolean {
+  if (!fromKey || !toKey || fromKey === toKey) return false
+  const fromIdx = columnStates.value.findIndex((item) => item.key === fromKey)
+  const toIdx = columnStates.value.findIndex((item) => item.key === toKey)
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return false
+  const copy = [...columnStates.value]
+  const [moved] = copy.splice(fromIdx, 1)
+  copy.splice(toIdx, 0, moved)
+  columnStates.value = copy
   saveColumnStates()
-  emit('column-resize', target.key, rounded, Math.round(oldWidth))
+  emit(
+    'column-reorder',
+    copy.map((item) => item.key),
+    fromKey,
+    toKey,
+  )
+  return true
+}
+
+function handleColumnDragStart(key: string, event: DragEvent) {
+  draggingColKey.value = key
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', key)
+  }
+}
+
+function handleColumnDragOver(key: string, event: DragEvent) {
+  event.preventDefault()
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'move'
+  }
+  dragOverColKey.value = key
+}
+
+function handleColumnDrop(targetKey: string, event: DragEvent) {
+  event.preventDefault()
+  const sourceKey = draggingColKey.value || event.dataTransfer?.getData('text/plain') || ''
+  if (sourceKey && sourceKey !== targetKey) {
+    reorderColumns(sourceKey, targetKey)
+  }
+  draggingColKey.value = null
+  dragOverColKey.value = null
+}
+
+function handleColumnDragEnd() {
+  draggingColKey.value = null
+  dragOverColKey.value = null
 }
 
 const hasLeftFixedColumn = computed(() =>
@@ -781,7 +913,7 @@ function parsePixelWidth(raw: unknown): number {
 }
 
 const virtualColumns = computed(() =>
-  visibleColumns.value
+  visibleLeafColumns.value
     .filter((col) => col.type !== 'selection' && col.type !== 'expand')
     .map((col, idx) => ({
       key: col._key || col.prop || `vcol-${idx}`,
@@ -959,7 +1091,7 @@ function defaultSummaryMethod(param: { columns: any[]; data: Recordable[] }): st
       sums[idx] = ''
       return
     }
-    const schema = visibleColumns.value.find((c) => c.prop && c.prop === elCol.property)
+    const schema = visibleLeafColumns.value.find((c) => c.prop && c.prop === elCol.property)
     if (!labeled && !schema?.summary) {
       labeled = true
       sums[idx] = props.sumText ?? t('proTable.summary')
@@ -1057,7 +1189,7 @@ async function exportData(): Promise<void> {
       return
     }
 
-    const exportCols = visibleColumns.value.filter((col) => {
+    const exportCols = visibleLeafColumns.value.filter((col) => {
       if (col.hideInExport || col.valueType === 'action' || col.actions) return false
       if (col.type === 'selection' || col.type === 'index' || col.type === 'expand') return false
       if (!col.prop) return false
@@ -1097,6 +1229,201 @@ function handleDensityCommand(next: ComponentSize) {
   density.value = next
 }
 
+function renderColumnHeader(col: ResolvedTableColumn, isTopLevel: boolean, headerScope: Recordable) {
+  const headerSlotName = col.headerSlot ?? (col.prop ? `header-${col.prop}` : '')
+  const slotFn = headerSlotName ? slots[headerSlotName] : undefined
+  const inner = slotFn ? slotFn({ ...headerScope, columnSchema: col }) : col.label
+  if (isTopLevel && props.columnDraggable) {
+    return h(
+      'span',
+      {
+        class: [
+          ns.e('drag-header'),
+          {
+            'is-dragging': draggingColKey.value === col._key,
+            'is-drag-over': dragOverColKey.value === col._key && draggingColKey.value !== col._key,
+          },
+        ],
+        draggable: true,
+        'data-draggable-col': col._key,
+        onDragstart: (event: DragEvent) => handleColumnDragStart(col._key, event),
+        onDragover: (event: DragEvent) => handleColumnDragOver(col._key, event),
+        onDrop: (event: DragEvent) => handleColumnDrop(col._key, event),
+        onDragend: handleColumnDragEnd,
+      },
+      inner,
+    )
+  }
+  return inner
+}
+
+function renderColumnVNode(col: ResolvedTableColumn, isTopLevel: boolean): VNode {
+  if (col.type === 'expand') {
+    return h(
+      ElTableColumn,
+      {
+        key: col._key,
+        type: 'expand',
+        width: col.width ?? 44,
+        fixed: col.fixed,
+        ...(col.columnProps ?? {}),
+      },
+      {
+        default: (expandScope: Recordable) =>
+          slots.expand ? slots.expand({ row: expandScope.row, index: expandScope.$index }) : null,
+      },
+    )
+  }
+
+  if (col.type === 'selection' || col.type === 'index') {
+    return h(ElTableColumn, {
+      key: col._key,
+      type: col.type,
+      label: col.label,
+      width: col.width,
+      fixed: col.fixed,
+      align: col.align ?? 'center',
+      reserveSelection: col.type === 'selection' ? resolvedReserveSelection.value : undefined,
+      ...(col.columnProps ?? {}),
+    })
+  }
+
+  const headerSlotName = col.headerSlot ?? (col.prop ? `header-${col.prop}` : '')
+  const needsHeaderSlot = (isTopLevel && props.columnDraggable) || Boolean(headerSlotName && slots[headerSlotName])
+
+  // Multi-level grouped header column
+  if (col._children && col._children.length > 0) {
+    const groupSlots: Record<string, any> = {
+      default: () => col._children!.map((child) => renderColumnVNode(child, false)),
+    }
+    if (needsHeaderSlot) {
+      groupSlots.header = (headerScope: Recordable) => renderColumnHeader(col, isTopLevel, headerScope)
+    }
+    return h(
+      ElTableColumn,
+      {
+        key: col._key,
+        columnKey: col._key,
+        label: col.label,
+        fixed: col.fixed,
+        align: col.align ?? 'center',
+        headerAlign: col.headerAlign ?? 'center',
+        ...(col.columnProps ?? {}),
+      },
+      groupSlots,
+    )
+  }
+
+  const cellSlotName = col.slot ?? (col.prop ? `cell-${col.prop}` : '')
+  const leafSlots: Record<string, any> = {
+    default: (scope: Recordable) => {
+      const rowKeyStr = resolveRowKey(scope.row, scope.$index)
+      if (
+        col.prop &&
+        isEditing(scope.row, scope.$index) &&
+        isColumnEditable(col, editingMap[rowKeyStr], scope.$index)
+      ) {
+        const errMsg = cellErrorMap[rowKeyStr]?.[col.prop]
+        return h(
+          'div',
+          { class: [ns.e('edit-cell'), ns.is('error', Boolean(errMsg))] },
+          [
+            h(ProFormField, {
+              schema: buildEditFieldSchema(col),
+              model: editingMap[rowKeyStr],
+              modelValue: getByPath(editingMap[rowKeyStr], col.prop),
+              disabled: Boolean(savingMap[rowKeyStr]),
+              'onUpdate:modelValue': (val: any) => updateEditCell(scope.row, scope.$index, col.prop!, val),
+              onEnter: () => void saveEdit(scope.row, scope.$index),
+            }),
+            errMsg ? h('div', { class: ns.e('edit-error') }, errMsg) : null,
+          ],
+        )
+      }
+
+      if (cellSlotName && slots[cellSlotName]) {
+        return slots[cellSlotName]!({
+          row: scope.row,
+          index: scope.$index,
+          value: getCellValue(scope.row, col, scope.$index),
+          column: col,
+          editing: isEditing(scope.row, scope.$index),
+        })
+      }
+
+      if (col.render) {
+        return col.render({
+          row: scope.row,
+          index: scope.$index,
+          value: getCellValue(scope.row, col, scope.$index),
+          column: col,
+        })
+      }
+
+      if (col.valueType === 'action' || col.actions) {
+        return h(ProActionBar, {
+          actions: resolveRowActions(col, scope.row, scope.$index),
+          row: scope.row,
+          index: scope.$index,
+          maxVisible: col.actionMaxVisible ?? 3,
+        })
+      }
+
+      return h(ProValueDisplay, {
+        value: getCellValue(scope.row, col, scope.$index),
+        valueType: col.valueType && col.valueType !== 'custom' ? col.valueType : 'text',
+        dictType: col.dictType,
+        dictOptions: col.dictOptions,
+        dictMode: col.dictMode,
+        dateFormat: col.dateFormat,
+        moneyOptions: col.moneyOptions,
+        percentOptions: col.percentOptions,
+        tagType: col.tagType,
+        copyable: col.copyable,
+        desensitize: col.desensitize,
+        desensitizeToggleable: col.desensitizeToggleable,
+        emptyText: col.emptyText ?? globalConfig.value.emptyText,
+        onLinkClick: col.onLinkClick
+          ? () => col.onLinkClick!(scope.row, getCellValue(scope.row, col, scope.$index), scope.$index)
+          : undefined,
+      })
+    },
+  }
+
+  if (needsHeaderSlot) {
+    leafSlots.header = (headerScope: Recordable) => renderColumnHeader(col, isTopLevel, headerScope)
+  }
+
+  return h(
+    ElTableColumn,
+    {
+      key: col._key,
+      type: col.type ?? 'default',
+      columnKey: col._key,
+      prop: col.prop,
+      label: col.label,
+      width: col.width,
+      minWidth: col.minWidth,
+      resizable: col.resizable ?? (props.columnResizable || props.border),
+      fixed: col.fixed,
+      align: col.align,
+      headerAlign: col.headerAlign,
+      sortable: col.sortable,
+      showOverflowTooltip:
+        col.showOverflowTooltip ??
+        (!col.editable &&
+          col.valueType !== 'action' &&
+          col.valueType !== 'dict' &&
+          !col.copyable &&
+          !col.desensitize),
+      ...(col.columnProps ?? {}),
+    },
+    leafSlots,
+  )
+}
+
+const RenderTableColumns = () => visibleColumns.value.map((col) => renderColumnVNode(col, true))
+
 const paginationLayout = 'total, sizes, prev, pager, next, jumper'
 
 defineExpose({
@@ -1117,6 +1444,8 @@ defineExpose({
   saveEdit,
   isEditing,
   exportData,
+  reorderColumns,
+  resetColumnSettings: resetColumnStates,
   tableRef,
   searchRef,
   data: tableData,
@@ -1283,7 +1612,17 @@ defineExpose({
                   <div
                     v-for="(item, idx) in configurableColumns"
                     :key="item.state.key"
-                    :class="ns.e('column-item')"
+                    :class="[
+                      ns.e('column-item'),
+                      ns.is('dragging', draggingColKey === item.state.key),
+                      ns.is('drag-over', dragOverColKey === item.state.key && draggingColKey !== item.state.key),
+                    ]"
+                    draggable="true"
+                    :data-column-setting-key="item.state.key"
+                    @dragstart="handleColumnDragStart(item.state.key, $event)"
+                    @dragover="handleColumnDragOver(item.state.key, $event)"
+                    @drop="handleColumnDrop(item.state.key, $event)"
+                    @dragend="handleColumnDragEnd"
                   >
                     <ElCheckbox
                       :model-value="item.state.visible"
@@ -1439,154 +1778,7 @@ defineExpose({
           :fixed="hasLeftFixedColumn ? 'left' : undefined"
         />
 
-        <template v-for="col in visibleColumns" :key="col._key">
-          <ElTableColumn
-            v-if="col.type === 'expand'"
-            type="expand"
-            :width="col.width ?? 44"
-            :fixed="col.fixed"
-            v-bind="col.columnProps"
-          >
-            <template #default="expandScope">
-              <slot name="expand" :row="expandScope.row" :index="expandScope.$index" />
-            </template>
-          </ElTableColumn>
-
-          <ElTableColumn
-            v-else-if="col.type === 'selection' || col.type === 'index'"
-            :type="col.type"
-            :label="col.label"
-            :width="col.width"
-            :fixed="col.fixed"
-            :align="col.align ?? 'center'"
-            :reserve-selection="col.type === 'selection' ? resolvedReserveSelection : undefined"
-            v-bind="col.columnProps"
-          />
-
-          <ElTableColumn
-            v-else
-            :type="col.type ?? 'default'"
-            :column-key="col._key"
-            :prop="col.prop"
-            :label="col.label"
-            :width="col.width"
-            :min-width="col.minWidth"
-            :resizable="col.resizable ?? (props.columnResizable || props.border)"
-            :fixed="col.fixed"
-            :align="col.align"
-            :header-align="col.headerAlign"
-            :sortable="col.sortable"
-            :show-overflow-tooltip="
-              col.showOverflowTooltip ??
-              (!col.editable &&
-                col.valueType !== 'action' &&
-                col.valueType !== 'dict' &&
-                !col.copyable &&
-                !col.desensitize)
-            "
-            v-bind="col.columnProps"
-          >
-            <template
-              v-if="col.headerSlot || (col.prop && $slots[`header-${col.prop}`])"
-              #header="headerScope"
-            >
-              <slot
-                :name="col.headerSlot ?? `header-${col.prop}`"
-                v-bind="headerScope"
-                :column-schema="col"
-              />
-            </template>
-
-            <template #default="scope">
-              <div
-                v-if="
-                  col.prop &&
-                  isEditing(scope.row, scope.$index) &&
-                  isColumnEditable(col, editingMap[resolveRowKey(scope.row, scope.$index)], scope.$index)
-                "
-                :class="[
-                  ns.e('edit-cell'),
-                  ns.is('error', Boolean(cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop])),
-                ]"
-              >
-                <ProFormField
-                  :schema="buildEditFieldSchema(col)"
-                  :model="editingMap[resolveRowKey(scope.row, scope.$index)]"
-                  :model-value="getByPath(editingMap[resolveRowKey(scope.row, scope.$index)], col.prop)"
-                  :disabled="Boolean(savingMap[resolveRowKey(scope.row, scope.$index)])"
-                  @update:model-value="(val) => updateEditCell(scope.row, scope.$index, col.prop!, val)"
-                  @enter="saveEdit(scope.row, scope.$index)"
-                />
-                <div
-                  v-if="cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop]"
-                  :class="ns.e('edit-error')"
-                >
-                  {{ cellErrorMap[resolveRowKey(scope.row, scope.$index)]?.[col.prop] }}
-                </div>
-              </div>
-
-              <slot
-                v-else-if="col.slot || (col.prop && $slots[`cell-${col.prop}`])"
-                :name="col.slot ?? `cell-${col.prop}`"
-                :row="scope.row"
-                :index="scope.$index"
-                :value="getCellValue(scope.row, col, scope.$index)"
-                :column="col"
-                :editing="isEditing(scope.row, scope.$index)"
-              />
-
-              <RenderVNode
-                v-else-if="col.render"
-                :render="
-                  () =>
-                    col.render!({
-                      row: scope.row,
-                      index: scope.$index,
-                      value: getCellValue(scope.row, col, scope.$index),
-                      column: col,
-                    })
-                "
-              />
-
-              <ProActionBar
-                v-else-if="col.valueType === 'action' || col.actions"
-                :actions="resolveRowActions(col, scope.row, scope.$index)"
-                :row="scope.row"
-                :index="scope.$index"
-                :max-visible="col.actionMaxVisible ?? 3"
-              />
-
-              <ProValueDisplay
-                v-else
-                :value="getCellValue(scope.row, col, scope.$index)"
-                :value-type="
-                  col.valueType && col.valueType !== 'custom' ? col.valueType : 'text'
-                "
-                :dict-type="col.dictType"
-                :dict-options="col.dictOptions"
-                :dict-mode="col.dictMode"
-                :date-format="col.dateFormat"
-                :money-options="col.moneyOptions"
-                :percent-options="col.percentOptions"
-                :tag-type="col.tagType"
-                :copyable="col.copyable"
-                :desensitize="col.desensitize"
-                :desensitize-toggleable="col.desensitizeToggleable"
-                :empty-text="col.emptyText ?? globalConfig.emptyText"
-                :on-link-click="
-                  col.onLinkClick
-                    ? () =>
-                        col.onLinkClick!(
-                          scope.row,
-                          getCellValue(scope.row, col, scope.$index),
-                          scope.$index,
-                        )
-                    : undefined
-                "
-              />
-            </template>
-          </ElTableColumn>
-        </template>
+        <RenderTableColumns />
 
         <template v-if="$slots.empty" #empty>
           <slot name="empty" />

@@ -13,6 +13,7 @@ import {
   ProFormList,
   ProImport,
   ProPageLayout,
+  ProQueryBuilder,
   ProSearch,
   ProSelect,
   ProSplitLayout,
@@ -64,6 +65,7 @@ const components: Plugin[] = [
   ProDrawer,
   ProTimeline,
   ProDiff,
+  ProQueryBuilder,
 ]
 
 const installedApps = new WeakSet<App>()

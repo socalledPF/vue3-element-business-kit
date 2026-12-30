@@ -26,7 +26,7 @@
 |                                                                              |
 |   核心套件 (3 包):                                                             |
 |   @vebk/ui (主包)               @vebk/charts (可选)       @vebk/screen (可选) |
-|   |- . (20 组件 + 10 Hooks)     |- ProStatCard            |- 15 Screen* 组件  |
+|   |- . (21 组件 + 10 Hooks)     |- ProStatCard            |- 15 Screen* 组件  |
 |   |- ./utils (5 大业务工具集)    |- ProChart (echarts?)    |- ScreenRenderer   |
 |   |- ./resolver (3大 Resolver)  |- ./global               |- 6 大屏运行时/导出|
 |   |- ./locale/* & ./theme/*                               |- ./global        |
@@ -205,10 +205,10 @@ ProTable
 
 | 产物 | gzip 预算上限 | 设计意图 |
 | --- | --- | --- |
-| `@vebk/ui/es/index.mjs` | `≤ 75 kB` | 保障按需与主入口轻量 |
+| `@vebk/ui/es/index.mjs` | `≤ 85 kB` | 保障 21 个核心 `Pro*` 组件按需与主入口轻量 |
 | `@vebk/ui/es/utils/index.mjs` | `≤ 10 kB` | 严控业务工具子路径克制边界 |
-| `@vebk/ui/dist/index.full.mjs` | `≤ 60 kB` | 防止重依赖意外渗入全量包 |
-| `@vebk/ui/dist/index.full.umd.js` | `≤ 55 kB` | 保障 CDN 场景首屏加载 |
+| `@vebk/ui/dist/index.full.mjs` | `≤ 66 kB` | 防止重依赖意外渗入全量包 |
+| `@vebk/ui/dist/index.full.umd.js` | `≤ 66 kB` | 保障 CDN 场景首屏加载 |
 | `@vebk/ui/dist/index.css` | `≤ 10 kB` | 复用 Element Plus Token，避免样式冗余 |
 | `@vebk/charts/es/index.mjs` | `≤ 15 kB` | `echarts` 仅作为可选 peerDependency |
 | `@vebk/charts/dist/index.css` | `≤ 4 kB` | 轻量看板卡片样式 |

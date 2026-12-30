@@ -1,0 +1,157 @@
+@use '../mixins/bem' as *;
+
+@include b(pro-query-builder) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+
+  @include when(card) {
+    padding: var(--vebk-spacing-md);
+    background-color: var(--vebk-bg-color);
+    border: 1px solid var(--vebk-border-color);
+    border-radius: var(--vebk-radius-base);
+    box-shadow: var(--vebk-shadow-sm);
+  }
+
+  @include e(group) {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--vebk-border-color);
+    border-radius: var(--vebk-radius-sm);
+    background-color: var(--vebk-surface-muted);
+
+    &.is-nested {
+      border-left: 3px solid var(--vebk-color-primary);
+      background-color: var(--vebk-bg-color);
+    }
+
+    &.is-not {
+      border-color: var(--vebk-color-warning);
+    }
+  }
+
+  @include e(group-header) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  @include e(combinator) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  @include e(comb-btn) {
+    padding: 3px 10px;
+    border: 1px solid var(--vebk-border-color);
+    border-radius: var(--vebk-radius-sm);
+    background-color: var(--vebk-bg-color);
+    color: var(--vebk-text-regular);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--vebk-color-primary);
+      color: var(--vebk-color-primary);
+    }
+
+    &.is-active {
+      border-color: var(--vebk-color-primary);
+      background-color: var(--vebk-color-primary);
+      color: #fff;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  @include e(not-btn) {
+    &.is-active {
+      border-color: var(--vebk-color-warning);
+      background-color: var(--vebk-color-warning);
+      color: #fff;
+    }
+  }
+
+  @include e(group-actions) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @include e(rules) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  @include e(empty) {
+    padding: 8px 4px;
+    font-size: 13px;
+    color: var(--vebk-text-secondary);
+  }
+
+  @include e(rule) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  @include e(field-select) {
+    width: 160px;
+    max-width: 100%;
+    flex: 0 1 160px;
+  }
+
+  @include e(op-select) {
+    width: 126px;
+    max-width: 100%;
+    flex: 0 1 126px;
+  }
+
+  @include e(value-wrap) {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 180px;
+    min-width: 0;
+
+    .el-input,
+    .el-select,
+    .el-input-number,
+    .el-date-editor {
+      flex: 1 1 140px;
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+
+  @include e(range-sep) {
+    color: var(--vebk-text-secondary);
+    font-size: 12px;
+  }
+
+  @include e(footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--vebk-border-color);
+  }
+}

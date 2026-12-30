@@ -177,10 +177,38 @@
     justify-content: space-between;
     gap: 8px;
     padding: 4px 6px;
+    border: 1px dashed transparent;
     border-radius: var(--vebk-radius-sm);
+    cursor: grab;
 
     &:hover {
       background-color: var(--vebk-surface-muted);
+    }
+
+    &.is-dragging {
+      opacity: 0.45;
+    }
+
+    &.is-drag-over {
+      border-color: var(--vebk-color-primary);
+      background-color: var(--vebk-color-primary-light-9);
+    }
+  }
+
+  @include e(drag-header) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: grab;
+    user-select: none;
+
+    &.is-dragging {
+      opacity: 0.45;
+    }
+
+    &.is-drag-over {
+      color: var(--vebk-color-primary);
+      text-decoration: underline;
     }
   }
 

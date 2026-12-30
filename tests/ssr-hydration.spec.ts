@@ -9,6 +9,7 @@ import VebkUI, {
   ProFilterViews,
   ProForm,
   ProPageLayout,
+  ProQueryBuilder,
   ProTable,
   useTheme,
 } from '@vebk/ui'
@@ -91,11 +92,23 @@ describe('SSR -> Client Hydration zero-mismatch verification', () => {
                   h(ProTable, {
                     rowKey: 'id',
                     persistenceKey: 'hydration-table',
+                    columnDraggable: true,
                     columns: [
                       { prop: 'name', label: '姓名' },
                       { prop: 'amount', label: '金额', valueType: 'money' },
                     ],
                     data: [{ id: 1, name: '林婉清', amount: 8800 }],
+                  }),
+                  h(ProQueryBuilder, {
+                    fields: [
+                      { prop: 'name', label: '姓名', type: 'text' },
+                      { prop: 'amount', label: '金额', type: 'number' },
+                    ],
+                    modelValue: {
+                      id: 'hyd-qb-root',
+                      combinator: 'and',
+                      rules: [{ id: 'hyd-r1', field: 'name', operator: 'eq', value: '林婉清' }],
+                    },
                   }),
                   h(ProStatCard, { title: '水合 KPI', value: 1200 }),
                   h(ScreenHeader, { title: '水合大屏顶栏', variant: 'cyber-wing', showClock: true }),

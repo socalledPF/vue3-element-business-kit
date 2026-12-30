@@ -18,7 +18,7 @@ pro-table/advanced
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| `columns` | 列配置（支持统一配置表格、搜索、`editable` 与 `summary`） | `ProTableColumn[]` | `[]` |
+| `columns` | 列配置（支持统一配置表格、搜索、`editable`、`summary` 及嵌套 `children` 多级分组表头） | `ProTableColumn[]` | `[]` |
 | `request` | 远程分页请求函数 | `(params) => Promise<any>` | - |
 | `data` | 静态数据源（无 `request` 时生效） | `TRow[]` | - |
 | `rowKey` | 行数据唯一键 | `string \| ((row) => string)` | - |
@@ -34,7 +34,8 @@ pro-table/advanced
 | `virtual` | 开启万级大数据虚拟滚动模式（底层基于 `ElAutoResizer` + `ElTableV2`） | `boolean` | `false` |
 | `virtualHeight` / `rowHeight` | 虚拟表格容器高度（px）与单行行高（px） | `number` | `480` / `48` |
 | `persistenceKey` | 列显隐/顺序/固定与拖拽列宽的本地持久化键 | `string` | - |
-| `columnResizable` | 开启列宽拖拽调整（配合 `persistenceKey` 自动持久化并随「重置列」复原） | `boolean` | `false` |
+| `columnResizable` | 开启列宽拖拽调整（支持普通列与多级分组子列，配合 `persistenceKey` 自动持久化并随「重置列」复原） | `boolean` | `false` |
+| `columnDraggable` | 开启表头与列设置面板的拖拽列排序（自动与显隐、固定态、列宽统一写入 `persistenceKey`） | `boolean` | `false` |
 | `syncUrl` | 联动 `parseQuery` / `stringifyQuery` 双向同步查询参数、分页与排序至 URL Query（保留无关参数与 Hash，SSR 安全） | `boolean \| ProTableSyncUrlConfig` | `false` |
 
 ## Expose
@@ -47,3 +48,4 @@ pro-table/advanced
 | `getSelectionRows()` / `clearSelection()` | 获取或清空当前已选行数组 |
 | `startEdit(row, idx)` / `saveEdit(row, idx)` / `cancelEdit(row, idx)` / `isEditing(row, idx)` | 控制行内编辑生命周期 |
 | `exportData()` | 手动触发数据导出 |
+| `reorderColumns(fromKey, toKey)` / `resetColumnSettings()` | 程序化重排列顺序或一键重置列持久化配置 |

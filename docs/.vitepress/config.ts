@@ -68,6 +68,7 @@ export default defineConfig({
           items: [
             { text: 'ProPageLayout / SplitLayout 页面框架', link: '/components/pro-page-layout' },
             { text: 'ProSearch 查询栏', link: '/components/pro-search' },
+            { text: 'ProQueryBuilder 嵌套规则筛选器', link: '/components/pro-query-builder' },
             { text: 'ProFilterViews 筛选视图', link: '/components/pro-filter-views' },
           ],
         },

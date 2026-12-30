@@ -40,6 +40,7 @@ const FROZEN_UI_COMPONENTS = [
   'ProDrawer',
   'ProTimeline',
   'ProDiff',
+  'ProQueryBuilder',
   'SchemaForm',
 ] as const
 
@@ -62,6 +63,11 @@ const FROZEN_UI_UTILS = [
   'applyTheme',
   'resolveMountTarget',
   'computeStructuredDiff',
+  'createQueryGroup',
+  'createQueryRule',
+  'evaluateQueryGroup',
+  'flattenQueryGroupToParams',
+  'normalizeQueryGroup',
   'mixHexColor',
   'VEBK_THEME_PRESETS',
   'formatMoney',

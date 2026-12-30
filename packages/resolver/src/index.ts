@@ -40,6 +40,7 @@ export const VEBK_COMPONENT_STYLE_MAP: Record<string, string> = {
   ProDrawer: 'pro-drawer',
   ProTimeline: 'pro-timeline',
   ProDiff: 'pro-diff',
+  ProQueryBuilder: 'pro-query-builder',
 }
 
 export const VEBK_COMPONENT_STYLE_DEPS: Record<string, string[]> = {

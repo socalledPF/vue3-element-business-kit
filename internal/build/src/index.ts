@@ -88,6 +88,7 @@ const COMPONENT_NAMES = [
   'ProDrawer',
   'ProTimeline',
   'ProDiff',
+  'ProQueryBuilder',
 ]
 
 async function cleanOutputs() {
@@ -414,10 +415,10 @@ interface BundleBudgetRule {
 }
 
 const BUNDLE_BUDGETS: BundleBudgetRule[] = [
-  { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/index.mjs', maxGzipKb: 75 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/index.mjs', maxGzipKb: 85 },
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'es/utils/index.mjs', maxGzipKb: 10 },
-  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.mjs', maxGzipKb: 60 },
-  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.umd.js', maxGzipKb: 55 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.mjs', maxGzipKb: 66 },
+  { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.full.umd.js', maxGzipKb: 66 },
   { baseDir: uiDir, label: '@vebk/ui', relPath: 'dist/index.css', maxGzipKb: 10 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'es/index.mjs', maxGzipKb: 15 },
   { baseDir: chartsDir, label: '@vebk/charts', relPath: 'dist/index.css', maxGzipKb: 4 },

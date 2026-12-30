@@ -19,6 +19,7 @@ import VebkUI, {
   ProFormList,
   ProImport,
   ProPageLayout,
+  ProQueryBuilder,
   ProSearch,
   ProSelect,
   ProSplitLayout,
@@ -171,6 +172,17 @@ describe('True Node.js SSR safety (no window / no document)', () => {
                     title: 'SSR 差异对比',
                     before: { quota: 10 },
                     after: { quota: 20 },
+                  }),
+                  h(ProQueryBuilder, {
+                    fields: [
+                      { prop: 'name', label: '客户', type: 'text' },
+                      { prop: 'amount', label: '金额', type: 'number' },
+                    ],
+                    modelValue: {
+                      id: 'ssr-qb-root',
+                      combinator: 'and',
+                      rules: [{ id: 'ssr-r1', field: 'name', operator: 'contains', value: '星辰' }],
+                    },
                   }),
                   h(ProDialog, { modelValue: false, title: 'SSR 弹窗' }),
                   h(ProDrawer, { modelValue: false, title: 'SSR 抽屉' }),

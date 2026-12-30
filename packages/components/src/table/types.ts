@@ -105,6 +105,10 @@ export interface ProTableColumn<TRow = any> {
    * Exclude column from built-in CSV export
    */
   hideInExport?: boolean
+  /**
+   * Nested child columns for multi-level grouped table headers
+   */
+  children?: ProTableColumn<TRow>[]
   columnProps?: Recordable
 }
 
@@ -163,6 +167,10 @@ export interface ProTableProps<TRow = any> {
    */
   columnResizable?: boolean
   /**
+   * Enable drag-and-drop header column reordering (auto-persisted when `persistenceKey` is set)
+   */
+  columnDraggable?: boolean
+  /**
    * Sync search params, pagination, and sorting with URL query string via parseQuery/stringifyQuery
    */
   syncUrl?: boolean | ProTableSyncUrlConfig
@@ -187,6 +195,8 @@ export interface ProTableExpose<TRow = any> {
   saveEdit: (row: TRow, index?: number) => Promise<boolean>
   isEditing: (row: TRow, index?: number) => boolean
   exportData: () => Promise<void>
+  reorderColumns: (fromKey: string, toKey: string) => boolean
+  resetColumnSettings: () => void
   tableRef: TableInstance | undefined
   searchRef: any
   data: { value: TRow[] }

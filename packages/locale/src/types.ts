@@ -173,4 +173,36 @@ export interface VebkLocale {
     noDiff: string
     copyJson: string
   }
+  proQueryBuilder: {
+    and: string
+    or: string
+    not: string
+    addRule: string
+    addGroup: string
+    removeGroup: string
+    removeRule: string
+    fieldPlaceholder: string
+    operatorPlaceholder: string
+    valuePlaceholder: string
+    rangeStart: string
+    rangeEnd: string
+    empty: string
+    apply: string
+    reset: string
+    opEq: string
+    opNe: string
+    opContains: string
+    opNotContains: string
+    opStartsWith: string
+    opEndsWith: string
+    opGt: string
+    opGte: string
+    opLt: string
+    opLte: string
+    opBetween: string
+    opIn: string
+    opNotIn: string
+    opIsEmpty: string
+    opIsNotEmpty: string
+  }
 }
