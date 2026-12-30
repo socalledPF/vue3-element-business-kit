@@ -39,10 +39,10 @@
 
 ## 下一阶段里程碑规划
 
-### Phase 4A（Next Up）— `@vebk/screen-designer@1.2.0` 编排生产力、Vue 出码与主题工坊
+### Phase 4A（✅ 已完成）— `@vebk/screen-designer` 编排生产力、Vue 出码与主题工坊
 
-::: info 下一优先启动项
-承接 `@vebk/screen@1.1.0` 与 `@vebk/screen-designer@1.1.0` 矢量边框升级，进一步打通从在线编排到源码落地的最后一公里（可先前往 [在线编排工作台 (/screen-studio)](/screen-studio) 体验当前版本）。
+::: tip 已落地交付
+已完整交付并上线至 [在线编排工作台 (/screen-studio)](/screen-studio)，全面打通从可视化编排、主题定制到 Vue 3 SFC 源码落地的最后一公里。
 :::
 
 - **画布编排生产力**：支持自由画布框选多选、成组/解组、图层锁定（`locked` / `groupId`）、多节点批量对齐、`Ctrl+C/V` 复制粘贴、像素标尺与快捷键速查浮层。
@@ -50,7 +50,7 @@
 - **联动与数据源可视化绑定**：右侧属性面板支持可视化配置 `linkageDimension`、`dataSourceKey` 与演示 Mock 数据切换，免手写 Props JSON。
 - **本地草稿恢复与 Screen Theme Studio**：支持 `draftKey` 本地草稿防抖保存与刷新恢复；在 `/screen-studio` 内置可视化主题工坊，实时调配 `--vebk-screen-*` 全部大屏令牌、联调预览 9 款标题/面板矢量边框与 `ScreenDecoration` 并一键导出主题 JSON / CSS。
 
-### Phase 4B — `@vebk/screen@1.2.0` 高级业务舞台、告警与行业整屏模板
+### Phase 4B（Next Up）— `@vebk/screen@1.2.0` 高级业务舞台、告警与行业整屏模板
 
 - **多屏轮播与页签舞台**：新增 `ScreenCarousel` / `ScreenTabStage`，支持定时轮播、息屏与悬停自动暂停、键盘与大屏遥控器切换。
 - **实时告警与可控播报**：新增 `useScreenAlert()`，托管分级告警浮层队列、静默防抖与默认关闭的可选 Web Speech 语音播报开关。

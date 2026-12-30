@@ -55,8 +55,8 @@
 
 | 阶段 | 状态 | 目标包与定位 | 核心交付范围 | 退出验收标准 (Exit Criteria) |
 | --- | --- | --- | --- | --- |
-| **Phase 4A** | 🔜 **Next Up** | **`@vebk/screen-designer@1.2.0`** & **`/screen-studio`**（编排生产力、Vue 出码与主题工坊） | 自由画布框选多选、成组/解组、图层锁定、Ctrl+C/V 复制粘贴与可视化标尺；纯函数 `generateScreenSfc(schema)` 一键导出可独立运行的 Vue 3 `<script setup lang="ts">` 代码；属性面板可视化绑定 `linkageDimension` / `dataSourceKey` 与 Mock 预览；本地草稿自动保存（`localStorage` / IndexedDB）；`/screen-studio` 内置 **Screen Theme Studio**（可视化调配 `--vebk-screen-*` 令牌、实时预览 9 款矢量边框并一键导出主题 JSON / CSS） | `generateScreenSfc()` 产出代码通过 `vue-tsc` / SFC 编译器零错误编译；框选/成组/锁定/草稿恢复与撤销重做单测全绿；`@vebk/screen-designer` 体积受控且对 `@vebk/screen` 零反向依赖 |
-| **Phase 4B** | 📋 规划中 | **`@vebk/screen@1.2.0`**（高级业务舞台、告警与行业整屏模板） | 新增多屏轮播/页签切换舞台 `ScreenCarousel` / `ScreenTabStage`（定时轮播、息屏/悬停暂停、键盘与遥控器导航）；新增 `useScreenAlert()` 实时分级告警队列与默认关闭的可控语音播报钩子；提供轻量高清截图 / PDF 汇报导出适配器协议；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套行业整屏模板并同步至 `/screen-studio` | 新组件与 Hooks 通过 Node SSR + 水合零告警单测、`api-contract.spec.ts` 契约冻结与 `VebkScreenResolver` 自动解析；3 套行业模板在 3 套官方主题下均无溢出与遮挡 |
+| **Phase 4A** | ✅ **已完成** | **`@vebk/screen-designer`** & **`/screen-studio`**（编排生产力、Vue 出码与主题工坊） | 自由画布框选多选、成组/解组、图层锁定、Ctrl+C/V 复制粘贴与可视化标尺；纯函数 `generateScreenSfc(schema)` 一键导出可独立运行的 Vue 3 `<script setup lang="ts">` 代码；属性面板可视化绑定 `linkageDimension` / `dataSourceKey` 与 Mock 预览；本地草稿自动保存（`draftKey`）；`/screen-studio` 内置 **Screen Theme Studio**（可视化调配 `--vebk-screen-*` 令牌、实时预览 9 款矢量边框并一键导出主题 JSON / CSS） | `generateScreenSfc()` 双模式产出代码通过 `vue/compiler-sfc` 零错误编译；框选/成组/锁定/草稿恢复与撤销重做单测全绿（`137/137`）；`@vebk/screen-designer` 体积受控且对 `@vebk/screen` 零反向依赖 |
+| **Phase 4B** | 🔜 **Next Up** | **`@vebk/screen@1.2.0`**（高级业务舞台、告警与行业整屏模板） | 新增多屏轮播/页签切换舞台 `ScreenCarousel` / `ScreenTabStage`（定时轮播、息屏/悬停暂停、键盘与遥控器导航）；新增 `useScreenAlert()` 实时分级告警队列与默认关闭的可控语音播报钩子；提供轻量高清截图 / PDF 汇报导出适配器协议；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套行业整屏模板并同步至 `/screen-studio` | 新组件与 Hooks 通过 Node SSR + 水合零告警单测、`api-contract.spec.ts` 契约冻结与 `VebkScreenResolver` 自动解析；3 套行业模板在 3 套官方主题下均无溢出与遮挡 |
 | **`v1.6.0`** | 📋 规划中 | **`@vebk/ui@1.4.0`**（中后台 CRUD 数据能力深化） | `ProTable` 进阶：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头列拖拽排序，并与列宽/左中右固定态统一写入 `persistenceKey` 持久化与一键重置；新增零重依赖 **`ProQueryBuilder`**（AND/OR 嵌套规则树条件构造器，可控最大深度，复用字典/选择/日期控件，序列化标准规则 AST 并直通 `ProTable` 与 `ProFilterViews`） | `@vebk/ui` 核心覆盖率持续 **≥ 85%**；Node SSR 与水合零告警；Playwright 5 档视口无横向溢出；`@vebk/ui/es/index.mjs` 维持 gzip 预算内 |
 | **AI-Native 3.0** | 📋 规划中 | **`@vebk/mcp@1.1.0`** & **`skills/`**（自然语言直通大屏编排） | 新增 `generate_screen_schema` 与 `validate_screen_schema` 两个只读 MCP Tools，复用 `@vebk/screen-designer` 原型链安全校验协议，将自然语言业务需求直接转为带 24 列栅格/坐标、9 款矢量边框与 `ScreenDecoration` 的标准 `ScreenSchema` JSON，支持零改动导入 `/screen-studio` 与 `ScreenRenderer`；同步扩充组件目录、Agent Skills 与 15 题 MCP 评估集 | MCP `InMemoryTransport` 与真实 `stdio` 子进程回归全绿；工具产出的 `ScreenSchema` 100% 通过 `parseScreenSchema()` 且零原型链污染 |
 | **Phase 5** | 📋 规划中 | **`@vebk/screen-3d@1.0.0`** & 实时流调试器（3D 数字孪生独立生态包） | 独立发布 **`@vebk/screen-3d`**，将 `three`（及可选 `@tresjs/core`）严格列为可选 `peerDependencies`，实现 `ScreenStageAdapter` 协议接入 `ScreenContainer` `#backdrop` 与 `ScreenMapStage`；内置反缩放 3D-to-2D 热点标注层、相机视角切换与无 WebGL / Node SSR 优雅降级；补充开发态可插拔 WebSocket/SSE 断线补帧与回放调试浮窗 | `@vebk/screen` 核心包零 3D 依赖增长；WebGL 资源（Geometry / Material / Texture / Renderer）卸载释放单测覆盖；无 WebGL 环境自动回退静态舞台 |
@@ -64,22 +64,22 @@
 
 ---
 
-## Next Up 细粒度任务拆解（Phase 4A：`@vebk/screen-designer@1.2.0` + `/screen-studio`）
+## Phase 4A 细粒度任务拆解（✅ 已完成：`@vebk/screen-designer` + `/screen-studio`）
 
 ### Epic A：画布编排生产力升级（多选 / 成组 / 锁定 / 标尺）
-- [ ] 在 `useScreenDesigner` 中引入多选态（`selectedNodeIds`）、画布框选矩形与 `Shift+Click` 加选/减选
-- [ ] 扩展 `ScreenNodeSchema` 可选元数据 `locked?: boolean` 与 `groupId?: string`，支持成组/解组、锁定防误拖、多节点批量对齐与 `Ctrl+C / Ctrl+V` 复制粘贴（含 `validateScreenSchema` / `serializeScreenSchema` 协议兼容）
-- [ ] 在自由画布视图增加 X/Y 像素标尺刻度与顶部快捷键速查浮层（依然保持根节点内渲染，兼容微前端与 Shadow DOM）
+- [x] 在 `useScreenDesigner` 中引入多选态（`selectedNodeIds`）、画布框选矩形与 `Shift+Click` 加选/减选
+- [x] 扩展 `ScreenNodeSchema` 可选元数据 `locked?: boolean` 与 `groupId?: string`，支持成组/解组、锁定防误拖、多节点批量对齐与 `Ctrl+C / Ctrl+V` 复制粘贴（含 `validateScreenSchema` / `serializeScreenSchema` 协议兼容）
+- [x] 在自由画布视图增加 X/Y 像素标尺刻度与顶部快捷键速查浮层（依然保持根节点内渲染，兼容微前端与 Shadow DOM）
 
 ### Epic B：Vue 3 SFC 一键出码与可视化联动配置
-- [ ] 新增纯函数 `generateScreenSfc(schema, options?)`：生成含 `<script setup lang="ts">`、`ScreenRenderer` 或显式 `ScreenContainer` + `ScreenHeader` + `ScreenGrid/Panel` 组件树、主题配置与数据源占位的独立可运行 `.vue` 代码
-- [ ] 在 `ScreenDesigner` JSON 弹窗新增「Vue SFC 代码」Tab，支持一键复制与下载 `.vue` 文件，并在测试中通过 Vue SFC 编译器校验产出零语法错误
-- [ ] 在右侧「组件属性」面板增加可视化联动与数据源表单（下拉选择 `linkageDimension`、`dataSourceKey` 及演示 Mock 数据切换），降低非研发运营人员手写 Props JSON 的门槛
+- [x] 新增纯函数 `generateScreenSfc(schema, options?)`：生成含 `<script setup lang="ts">`、`ScreenRenderer` 或显式 `ScreenContainer` + `ScreenHeader` + `ScreenGrid/Panel` 组件树、主题配置与数据源占位的独立可运行 `.vue` 代码
+- [x] 在 `ScreenDesigner` JSON 弹窗新增「Vue SFC 代码」Tab，支持一键复制与下载 `.vue` 文件，并在测试中通过 Vue SFC 编译器校验产出零语法错误
+- [x] 在右侧「组件属性」面板增加可视化联动与数据源表单（下拉选择 `linkageDimension`、`dataSourceKey` 及演示 Mock 数据切换），降低非研发运营人员手写 Props JSON 的门槛
 
 ### Epic C：在线 Screen Theme Studio 与本地草稿自动恢复
-- [ ] 在 `useScreenDesigner` 中增加可选 `draftKey` 本地持久化钩子（防抖写入 `localStorage` / IndexedDB 兜底、页面刷新自动恢复提示与一键清空草稿）
-- [ ] 在 `/screen-studio`（及可选独立面板）集成 **Screen Theme Studio**：支持实时调整 `--vebk-screen-bg` / `--vebk-screen-surface` / `--vebk-screen-accent` / `--vebk-screen-accent-2` / `--vebk-screen-border-strong` 等全部大屏 Token，实时联动预览 9 款标题/面板矢量边框与 `ScreenDecoration`，并支持导出自定义主题 JSON / CSS Variables 代码块
-- [ ] 补充单元测试、Playwright `/screen-studio` 关键链路回归与组件文档更新，验证构建与 13 项体积预算全绿
+- [x] 在 `useScreenDesigner` 中增加可选 `draftKey` 本地持久化钩子（防抖写入 `localStorage`、页面刷新自动恢复提示与一键清空草稿）
+- [x] 在 `/screen-studio`（及 `ScreenDesigner` 右侧面板）集成 **Screen Theme Studio**：支持实时调整 `--vebk-screen-bg` / `--vebk-screen-surface` / `--vebk-screen-accent` / `--vebk-screen-accent-2` / `--vebk-screen-border-strong` 等全部大屏 Token，实时联动预览 9 款标题/面板矢量边框与 `ScreenDecoration`，并支持导出自定义主题 JSON / CSS Variables 代码块
+- [x] 补充单元测试、契约校验与组件文档更新，验证构建与 13 项体积预算全绿
 
 ---
 

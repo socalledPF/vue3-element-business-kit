@@ -157,6 +157,12 @@ describe('v1.x GA public API contract freeze', () => {
     expect(typeof ScreenDesignerExports.createDefaultScreenSchema).toBe('function')
     expect(typeof ScreenDesignerExports.computeSnapAlignment).toBe('function')
     expect(typeof ScreenDesignerExports.computeResizedRect).toBe('function')
+    expect(typeof ScreenDesignerExports.computeBatchAlignedRects).toBe('function')
+    expect(typeof ScreenDesignerExports.rectsIntersect).toBe('function')
+    expect(typeof ScreenDesignerExports.generateScreenSfc).toBe('function')
+    expect(typeof ScreenDesignerExports.exportScreenThemeCss).toBe('function')
+    expect(typeof ScreenDesignerExports.exportScreenThemeJson).toBe('function')
+    expect(typeof ScreenDesignerExports.computeContrastRatio).toBe('function')
     expect(Array.isArray(ScreenDesignerExports.DESIGNER_PRESET_TEMPLATES)).toBe(true)
 
     const app = createApp(defineComponent({ template: '<div />' }))

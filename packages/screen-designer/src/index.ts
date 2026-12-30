@@ -13,6 +13,8 @@ export { ScreenDesigner, version }
 export * from './types'
 export * from './geometry'
 export * from './schema-protocol'
+export * from './sfc-codegen'
+export * from './theme-studio'
 export * from './use-screen-designer'
 
 const installedApps = new WeakSet<App>()

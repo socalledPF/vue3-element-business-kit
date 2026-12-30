@@ -139,6 +139,7 @@ function handleResetSchema() {
         ref="designerRef"
         v-model="schema"
         :echarts="echarts"
+        draft-key="vebk:screen-studio:draft"
         height="100%"
       />
     </div>

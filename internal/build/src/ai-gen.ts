@@ -197,8 +197,8 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     name: 'ScreenContainer',
     package: '@vebk/screen',
     category: 'BigScreen',
-    summary: 'Dual-mode big-screen stage (fit/fill/scroll-y/responsive) providing scale, theme, linkage context and unscaled #backdrop/#overlay layers for GIS/3D.',
-    keyProps: ['designWidth', 'designHeight', 'mode', 'theme', 'initialFilters', 'demoMode', 'height'],
+    summary: 'Dual-mode big-screen stage (fit/fill/scroll-y/responsive) providing scale, theme, custom themeTokens overrides, linkage context and unscaled #backdrop/#overlay layers for GIS/3D.',
+    keyProps: ['designWidth', 'designHeight', 'mode', 'theme', 'themeTokens', 'initialFilters', 'demoMode', 'height'],
     keySlots: ['backdrop', 'default', 'overlay'],
     keyExpose: ['toggleFullscreen', 'isFullscreen', 'scale', 'theme', 'linkage'],
   },
@@ -294,9 +294,9 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     name: 'ScreenDesigner',
     package: '@vebk/screen-designer',
     category: 'BigScreen Studio',
-    summary: 'Zero-heavy-dep visual low-code big-screen studio supporting grid/free-canvas drag & resize with magnetic snap guides, reactive registerScreenWidget() palette, layer tree, property & props JSON inspector, live ScreenRenderer preview, and zero-edit ScreenSchema JSON export.',
-    keyProps: ['modelValue', 'height', 'templates', 'echarts', 'gridSnap', 'maxHistory', 'demoMode', 'readonly'],
-    keyExpose: ['schema', 'selectedNodeId', 'addWidget', 'removeNode', 'undo', 'redo', 'exportJson', 'importJson', 'applyTemplate', 'togglePreview'],
+    summary: 'Zero-heavy-dep visual low-code big-screen studio supporting grid/free-canvas drag, marquee multi-select, grouping, locking, pixel rulers, shortcuts, visual linkage/dataSource config, Screen Theme Studio, draftKey recovery, Vue 3 SFC codegen, and zero-edit ScreenSchema JSON round-trip.',
+    keyProps: ['modelValue', 'height', 'templates', 'echarts', 'gridSnap', 'maxHistory', 'draftKey', 'demoMode', 'readonly'],
+    keyExpose: ['getSchema', 'exportJson', 'importJson', 'generateSfc', 'exportThemeCss', 'addWidget', 'removeNode', 'groupSelectedNodes', 'ungroupSelectedNodes', 'toggleNodeLock', 'copySelectedNodes', 'pasteNodes', 'restoreDraft', 'clearDraft', 'undo', 'redo', 'togglePreview'],
   },
 ]
 
@@ -359,8 +359,8 @@ export const UTILS_CATALOG = [
   },
   {
     package: '@vebk/screen-designer' as const,
-    name: 'schema protocol & geometry (validateScreenSchema / parseScreenSchema / serializeScreenSchema / createDefaultScreenSchema / computeSnapAlignment / computeResizedRect)',
-    summary: 'Prototype-safe ScreenSchema JSON validation/serialization protocol and magnetic grid/canvas geometry helpers for visual big-screen editors.',
+    name: 'schema protocol, SFC codegen & Theme Studio (validateScreenSchema / parseScreenSchema / serializeScreenSchema / generateScreenSfc / exportScreenThemeCss / computeContrastRatio / computeBatchAlignedRects)',
+    summary: 'Prototype-safe ScreenSchema JSON validation/serialization, compilable Vue 3 SFC code generator (renderer & Pro-Code modes), WCAG Screen Theme Studio token utilities, and magnetic grid/canvas geometry helpers.',
   },
 ]
 

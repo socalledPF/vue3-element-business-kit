@@ -204,6 +204,65 @@ export function computeAlignedRect(
   return next
 }
 
+export function rectsIntersect(a: DesignerRect, b: DesignerRect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+}
+
+export function computeBatchAlignedRects(
+  entries: Array<{ id: string; rect: DesignerRect }>,
+  action: DesignerAlignAction,
+  canvasWidth: number,
+  canvasHeight: number,
+): Record<string, DesignerRect> {
+  const out: Record<string, DesignerRect> = {}
+  if (entries.length === 0) return out
+  if (entries.length === 1) {
+    out[entries[0].id] = computeAlignedRect(entries[0].rect, action, canvasWidth, canvasHeight)
+    return out
+  }
+
+  let minX = Infinity
+  let minY = Infinity
+  let maxRight = -Infinity
+  let maxBottom = -Infinity
+  for (const { rect } of entries) {
+    minX = Math.min(minX, rect.x)
+    minY = Math.min(minY, rect.y)
+    maxRight = Math.max(maxRight, rect.x + rect.w)
+    maxBottom = Math.max(maxBottom, rect.y + rect.h)
+  }
+  const centerX = (minX + maxRight) / 2
+  const centerY = (minY + maxBottom) / 2
+
+  for (const { id, rect } of entries) {
+    const next: DesignerRect = { ...rect }
+    const maxX = Math.max(0, canvasWidth - rect.w)
+    const maxY = Math.max(0, canvasHeight - rect.h)
+    switch (action) {
+      case 'left':
+        next.x = clampNumber(Math.round(minX), 0, maxX)
+        break
+      case 'center-x':
+        next.x = clampNumber(Math.round(centerX - rect.w / 2), 0, maxX)
+        break
+      case 'right':
+        next.x = clampNumber(Math.round(maxRight - rect.w), 0, maxX)
+        break
+      case 'top':
+        next.y = clampNumber(Math.round(minY), 0, maxY)
+        break
+      case 'center-y':
+        next.y = clampNumber(Math.round(centerY - rect.h / 2), 0, maxY)
+        break
+      case 'bottom':
+        next.y = clampNumber(Math.round(maxBottom - rect.h), 0, maxY)
+        break
+    }
+    out[id] = next
+  }
+  return out
+}
+
 export function convertGridToCanvasRects(
   nodes: ScreenNodeSchema[],
   designWidth = 1920,

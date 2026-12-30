@@ -43,6 +43,10 @@ export interface ScreenNodeSchema {
   panelVariant?: ScreenPanelVariant
   /** Named slot override (`#widget-<id>` or explicit `slot`) for hybrid Pro-Code escape hatch */
   slot?: string
+  /** Optional lock flag preventing accidental drag/resize/delete in visual designers */
+  locked?: boolean
+  /** Optional group identifier for multi-node grouping in visual designers */
+  groupId?: string
 }
 
 export interface ScreenSchema {
@@ -53,6 +57,8 @@ export interface ScreenSchema {
   designHeight?: number
   scaleMode?: ScreenScaleMode
   theme?: ScreenThemeKey
+  /** Optional `--vebk-screen-*` custom CSS variable overrides from Screen Theme Studio */
+  themeTokens?: Record<string, string>
   headerVariant?: ScreenHeaderVariant
   /** Default ScreenPanel / ScreenChartCard frame variant for the whole screen */
   panelVariant?: ScreenPanelVariant

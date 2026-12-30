@@ -711,6 +711,10 @@ describe('@vebk/screen runtime & components', () => {
           headerVariant: 'mecha-bracket',
           panelVariant: 'title-notch',
           animated: true,
+          themeTokens: {
+            '--vebk-screen-accent': '#f97316',
+            'background-image': 'url(javascript:alert(1))',
+          },
           nodes: [
             {
               id: 'dec-1',
@@ -748,6 +752,9 @@ describe('@vebk/screen runtime & components', () => {
     expect(renderer.find('.vebk-screen-panel--title-notch.is-animated').exists()).toBe(true)
     expect(renderer.find('.vebk-screen-panel--chamfer-hud.is-animated').exists()).toBe(true)
     expect(renderer.find('.vebk-screen-panel--scan-beam.is-animated').exists()).toBe(true)
+    const containerStyle = renderer.find('.vebk-screen-container').attributes('style') ?? ''
+    expect(containerStyle).toContain('--vebk-screen-accent: #f97316')
+    expect(containerStyle).not.toContain('javascript:')
     renderer.unmount()
   })
 })

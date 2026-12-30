@@ -60,6 +60,8 @@ export interface ScreenContainerProps {
   designHeight?: number
   mode?: ScreenScaleMode
   theme?: ScreenThemeKey
+  /** Custom `--vebk-screen-*` CSS variable overrides merged atop the active theme preset */
+  themeTokens?: Record<string, string>
   initialFilters?: Recordable
   demoMode?: boolean
   /** Optional explicit container height for embedded previews (e.g. '680px') */

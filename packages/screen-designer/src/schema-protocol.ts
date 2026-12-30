@@ -484,6 +484,25 @@ export const DESIGNER_PRESET_TEMPLATES: DesignerPresetTemplate[] = [
   },
 ]
 
+export function sanitizeThemeTokens(
+  input: unknown,
+  warnings?: string[],
+): Record<string, string> | undefined {
+  if (!isRecord(input)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, val] of Object.entries(input)) {
+    if (UNSAFE_OBJECT_KEYS.has(key)) continue
+    if (!key.startsWith('--vebk-screen-')) {
+      warnings?.push(`已忽略非大屏令牌键名：${key}（仅允许 --vebk-screen-*）`)
+      continue
+    }
+    if (typeof val === 'string' && val.trim()) {
+      out[key] = val.trim()
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 function sanitizeNodeForJson(node: ScreenNodeSchema): ScreenNodeSchema {
   const clean: ScreenNodeSchema = {
     id: node.id,
@@ -517,10 +536,15 @@ function sanitizeNodeForJson(node: ScreenNodeSchema): ScreenNodeSchema {
   if (node.panel !== undefined) clean.panel = node.panel
   if (node.panelVariant) clean.panelVariant = node.panelVariant
   if (node.slot) clean.slot = node.slot
+  if (node.locked) clean.locked = true
+  if (typeof node.groupId === 'string' && node.groupId.trim()) {
+    clean.groupId = node.groupId.trim()
+  }
   return clean
 }
 
 export function serializeScreenSchema(schema: ScreenSchema, pretty = true): string {
+  const cleanTokens = sanitizeThemeTokens(schema.themeTokens)
   const normalized: ScreenSchema = {
     id: schema.id || 'vebk-screen',
     title: schema.title || '未命名大屏',
@@ -529,6 +553,7 @@ export function serializeScreenSchema(schema: ScreenSchema, pretty = true): stri
     designHeight: schema.designHeight ?? 1080,
     scaleMode: schema.scaleMode ?? 'responsive',
     theme: schema.theme ?? 'cyber-dark',
+    ...(cleanTokens ? { themeTokens: cleanTokens } : {}),
     headerVariant: schema.headerVariant ?? 'tech',
     ...(schema.panelVariant ? { panelVariant: schema.panelVariant } : {}),
     ...(schema.animated !== undefined ? { animated: schema.animated } : {}),
@@ -571,6 +596,9 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
 
   if (input.theme !== undefined && !VALID_THEMES.includes(input.theme as ScreenThemeKey)) {
     errors.push(`theme 值无效：${String(input.theme)}，可选值为 ${VALID_THEMES.join(' / ')}`)
+  }
+  if (input.themeTokens !== undefined && !isRecord(input.themeTokens)) {
+    errors.push('themeTokens 必须是包含 --vebk-screen-* 键值对的对象')
   }
   if (
     input.scaleMode !== undefined &&
@@ -680,6 +708,12 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
           `nodes[${index}].panelVariant 值无效：${String(rawNode.panelVariant)}，可选值为 ${VALID_PANEL_VARIANTS.join(' / ')}`,
         )
       }
+      if (rawNode.locked !== undefined && typeof rawNode.locked !== 'boolean') {
+        errors.push(`nodes[${index}].locked 必须是布尔值`)
+      }
+      if (rawNode.groupId !== undefined && typeof rawNode.groupId !== 'string') {
+        errors.push(`nodes[${index}].groupId 必须是字符串`)
+      }
 
       normalizedNodes.push(sanitizeNodeForJson(rawNode as ScreenNodeSchema))
     })
@@ -689,6 +723,7 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
     return { valid: false, errors, warnings }
   }
 
+  const cleanTokens = sanitizeThemeTokens(input.themeTokens, warnings)
   const schema: ScreenSchema = {
     id: (input.id as string).trim(),
     title: (input.title as string).trim(),
@@ -697,6 +732,7 @@ export function validateScreenSchema(input: unknown): SchemaValidationResult {
     designHeight: (input.designHeight as number | undefined) ?? 1080,
     scaleMode: (input.scaleMode as ScreenScaleMode | undefined) ?? 'responsive',
     theme: (input.theme as ScreenThemeKey | undefined) ?? 'cyber-dark',
+    ...(cleanTokens ? { themeTokens: cleanTokens } : {}),
     headerVariant: (input.headerVariant as ScreenHeaderVariant | undefined) ?? 'tech',
     ...(input.panelVariant ? { panelVariant: input.panelVariant as ScreenPanelVariant } : {}),
     ...(typeof input.animated === 'boolean' ? { animated: input.animated } : {}),

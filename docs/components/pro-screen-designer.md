@@ -12,6 +12,9 @@
 - **实时响应宿主自定义物料**：内部订阅 `@vebk/screen` 的 `listScreenWidgets()` 响应式注册表，宿主在任意时机调用 `registerScreenWidget()` 注册业务组件后，新组件会实时出现在左侧物料库并支持拖入与导出。
 - **双模式布局编排**：同时支持 **24 列响应式栅格模式（`grid`）** 与 **1:1 绝对坐标自由画布模式（`canvas`）**；自由画布模式内置反缩放拖拽、角/边缩放手柄、栅格步长吸附与兄弟组件磁吸参考线。
 - **图层树、属性面板与撤销重做**：支持图层上下移动、复制/删除、6 向画布快捷对齐、组件 Props JSON 校验编辑以及最多 50 步撤销/重做与键盘快捷键（`Ctrl+Z` / `Ctrl+Y` / `Delete` / 方向键微调）。
+- **画布编排生产力升级（Phase 4A）**：支持自由画布框选多选与 `Shift+Click` 加选、多节点成组/解组（`groupId`）、节点锁定防误拖（`locked`）、`Ctrl+C/V` 复制粘贴、多选包围盒批量对齐、X/Y 像素标尺与 `?` 快捷键速查浮层。
+- **Vue 3 SFC 一键出码与可视化联动**：在 `JSON / 出码` 弹窗内置 `generateScreenSfc(schema)`，支持「`ScreenRenderer` 声明式」与「显式 Pro-Code 组件树」两种可运行 `.vue` 代码一键复制/下载；右侧属性面板提供 `linkageDimension` 与 `dataSourceKey` 可视化配置，免手写 Props JSON。
+- **在线 Screen Theme Studio 与本地草稿恢复**：右侧新增「主题工坊」Tab，支持实时调配 `--vebk-screen-*` 全部令牌、自动计算 WCAG 对比度、一键导出 CSS Variables / JSON 并通过 `schema.themeTokens` 零改动直通 `ScreenRenderer`；传入 `draftKey` 即可开启防抖本地草稿保存与刷新恢复提示。
 - **9 款标题边框、9 款容器边框与 HUD 装饰同步编排**：画布设置与节点属性面板原生支持 `ScreenHeader` 全部 9 款矢量边框、`ScreenPanel` 全部 9 款容器边框（画布默认 + 单节点覆写）、`装饰与 HUD` 物料分类（`ScreenDecoration` 6 类元素快捷配置）以及默认关闭、按需开启的 `animated` 流光动效开关，并内置 3 套预置模板（含「星舰 HUD 矢量边框指挥舱」）。
 - **三套主题实时预览与 `ScreenRenderer` 一键还原**：顶栏可一键切换 `cyber-dark` / `ops-graphite` / `executive-light` 并即时预览，点击「实时预览」直接挂载 `@vebk/screen` 的 `ScreenRenderer` 验证生产级渲染效果。
 - **零重依赖与微前端安全**：内置 Schema JSON 校验导入/导出弹窗渲染在设计器根节点内部，无 `body` 级浮层逃逸，天然兼容 `qiankun` / `Wujie` / Shadow DOM 与 Node SSR。
@@ -135,6 +138,7 @@ const exported = designer.exportJson()
 | `gridSnap` | `number` | `16` | 自由画布模式下的栅格对齐步长（px） |
 | `maxHistory` | `number` | `50` | 撤销/重做历史栈最大深度 |
 | `templates` | `DesignerPresetTemplate[]` | 3 套预置模板 | 自定义预置模板列表 |
+| `draftKey` | `string` | `-` | 可选 `localStorage` 草稿键名，开启自动保存与刷新恢复提示 |
 | `demoMode` | `boolean` | `true` | 是否以演示态传递给 `ScreenRenderer` 实时预览 |
 | `readonly` | `boolean` | `false` | 只读审阅模式（禁用增删改与拖拽） |
 
@@ -155,6 +159,12 @@ const exported = designer.exportJson()
 | `getSchema` | `() => ScreenSchema` | 返回当前 Schema 的深拷贝快照 |
 | `exportJson` | `(pretty?: boolean) => string` | 导出零改动直通 `ScreenRenderer` 的标准 JSON |
 | `importJson` | `(jsonText: string) => SchemaValidationResult` | 校验并导入 JSON，返回错误与提示 |
+| `generateSfc` | `(options?: GenerateScreenSfcOptions) => string` | 生成可独立运行的 Vue 3 SFC 源码（`renderer` / `components` 模式） |
+| `exportThemeCss` | `(selector?: string) => string` | 导出当前自定义大屏主题 CSS Variables 代码块 |
+| `groupSelectedNodes` / `ungroupSelectedNodes` | `() => string \| null` / `() => boolean` | 对多选节点执行成组 / 解组 |
+| `toggleNodeLock` | `(id: string, nextLocked?: boolean) => boolean` | 锁定或解锁指定节点 |
+| `copySelectedNodes` / `pasteNodes` | `() => number` / `() => ScreenNodeSchema[]` | 复制 / 粘贴选中节点 |
+| `restoreDraft` / `clearDraft` | `() => boolean` / `() => void` | 恢复或清除本地 `draftKey` 编排草稿 |
 | `addWidget` | `(type: string, options?: AddWidgetOptions) => ScreenNodeSchema \| null` | 向画布添加指定已注册物料 |
 | `removeNode` | `(id: string) => boolean` | 删除指定节点 |
 | `duplicateNode` | `(id: string) => ScreenNodeSchema \| null` | 复制指定节点 |

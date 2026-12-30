@@ -140,6 +140,13 @@ const rootStyle = computed(() => {
   const base: Record<string, string> = {
     ...themeCtx.cssVars.value,
   }
+  if (props.themeTokens) {
+    for (const [k, v] of Object.entries(props.themeTokens)) {
+      if (k.startsWith('--vebk-screen-') && typeof v === 'string') {
+        base[k] = v
+      }
+    }
+  }
   if (isFullscreen.value) {
     base.width = '100vw'
     base.height = '100vh'

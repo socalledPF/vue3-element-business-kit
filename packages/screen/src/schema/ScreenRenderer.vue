@@ -134,6 +134,7 @@ defineExpose({
     :design-height="props.schema.designHeight ?? 1080"
     :mode="props.schema.scaleMode ?? 'responsive'"
     :theme="props.schema.theme ?? 'cyber-dark'"
+    :theme-tokens="props.schema.themeTokens"
     :initial-filters="props.schema.initialFilters"
     :demo-mode="props.demoMode"
     :height="props.height"

@@ -216,7 +216,7 @@ ProTable
 | `@vebk/screen/dist/index.css` | `≤ 6 kB` | 精简大屏主题与边框视觉层 |
 | `@vebk/screen-geo/es/index.mjs` | `≤ 8 kB` | 轻量地图适配壳，GIS SDK 均为可选 peerDependency |
 | `@vebk/screen-video/es/index.mjs` | `≤ 8 kB` | 轻量视频流适配壳，流媒体 SDK 均为可选 peerDependency |
-| `@vebk/screen-designer/es/index.mjs` | `≤ 32 kB` | 零外部拖拽框架的三栏低代码编排器（含 9 款页眉/面板边框、HUD 装饰面板与 3 套预置模板） |
+| `@vebk/screen-designer/es/index.mjs` | `≤ 45 kB` | 零外部拖拽框架的三栏低代码编排器（含多选成组锁定、像素标尺、Vue SFC 出码、Screen Theme Studio 与草稿持久化） |
 | `@vebk/screen-designer/dist/index.css` | `≤ 6 kB` | 精简编排器舞台与面板样式 |
 
 ---

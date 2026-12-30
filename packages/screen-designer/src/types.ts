@@ -84,6 +84,8 @@ export interface UseScreenDesignerOptions {
   gridSnap?: number
   maxHistory?: number
   templates?: DesignerPresetTemplate[]
+  /** Optional localStorage key enabling debounced local draft autosave & recovery */
+  draftKey?: string
   onChange?: (schema: ScreenSchema) => void
 }
 
@@ -95,18 +97,46 @@ export interface ScreenDesignerProps {
   gridSnap?: number
   maxHistory?: number
   templates?: DesignerPresetTemplate[]
+  /** Optional localStorage key enabling debounced local draft autosave & recovery */
+  draftKey?: string
   demoMode?: boolean
   readonly?: boolean
+}
+
+export type SfcCodegenMode = 'renderer' | 'components'
+
+export interface GenerateScreenSfcOptions {
+  /** 'renderer' wraps <ScreenRenderer>; 'components' emits explicit <ScreenContainer>/<Screen*> Pro-Code tree */
+  mode?: SfcCodegenMode
+  /** Include '@vebk/screen/dist/index.css' (and '@vebk/charts/dist/index.css' when charts exist) imports */
+  includeCssImports?: boolean
+  /** Emit typed mock dataSource stubs for referenced node.dataSourceKey entries */
+  includeMockDataSources?: boolean
+}
+
+export interface DesignerThemeTokenField {
+  key: string
+  label: string
 }
 
 export interface ScreenDesignerExpose {
   getSchema: () => ScreenSchema
   exportJson: (pretty?: boolean) => string
   importJson: (jsonText: string) => SchemaValidationResult
+  generateSfc: (options?: GenerateScreenSfcOptions) => string
+  exportThemeCss: (selector?: string) => string
   addWidget: (type: string, options?: AddWidgetOptions) => ScreenNodeSchema | null
   removeNode: (id: string) => boolean
   duplicateNode: (id: string) => ScreenNodeSchema | null
   selectNode: (id: string | null) => void
+  selectNodes: (ids: string[]) => void
+  groupSelectedNodes: () => string | null
+  ungroupSelectedNodes: () => boolean
+  toggleNodeLock: (id: string, nextLocked?: boolean) => boolean
+  copySelectedNodes: () => number
+  pasteNodes: () => ScreenNodeSchema[]
+  restoreDraft: () => boolean
+  clearDraft: () => void
   undo: () => boolean
   redo: () => boolean
   togglePreview: (next?: boolean) => void

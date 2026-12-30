@@ -425,7 +425,7 @@ const BUNDLE_BUDGETS: BundleBudgetRule[] = [
   { baseDir: screenDir, label: '@vebk/screen', relPath: 'dist/index.css', maxGzipKb: 6 },
   { baseDir: screenGeoDir, label: '@vebk/screen-geo', relPath: 'es/index.mjs', maxGzipKb: 8 },
   { baseDir: screenVideoDir, label: '@vebk/screen-video', relPath: 'es/index.mjs', maxGzipKb: 8 },
-  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 32 },
+  { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'es/index.mjs', maxGzipKb: 45 },
   { baseDir: screenDesignerDir, label: '@vebk/screen-designer', relPath: 'dist/index.css', maxGzipKb: 6 },
 ]
 

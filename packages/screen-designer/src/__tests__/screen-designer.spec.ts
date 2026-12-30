@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createApp, createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { compileScript, compileTemplate, parse as parseSfc } from 'vue/compiler-sfc'
 import {
   ScreenRenderer,
   registerScreenWidget,
@@ -12,15 +13,23 @@ import VebkScreenDesigner, {
   ScreenDesigner,
   clampNumber,
   computeAlignedRect,
+  computeBatchAlignedRects,
+  computeContrastRatio,
   computeResizedRect,
   computeSnapAlignment,
   convertCanvasToGridSpans,
   convertGridToCanvasRects,
   createDefaultNodeProps,
   createDefaultScreenSchema,
+  exportScreenThemeCss,
+  exportScreenThemeJson,
+  generateScreenSfc,
+  parseCssColorToRgb,
   parseScreenSchema,
+  rectsIntersect,
   serializeScreenSchema,
   snapToGrid,
+  toHexColorInput,
   useScreenDesigner,
   validateScreenSchema,
 } from '../index'
@@ -544,5 +553,248 @@ describe('@vebk/screen-designer composable & studio component', () => {
     expect(renderer.find('.vebk-screen-decoration--kpi-pedestal').exists()).toBe(true)
     renderer.unmount()
     wrapper.unmount()
+  })
+
+  it('Phase 4A: supports multi-select, marquee geometry, grouping, locking, copy/paste, batch alignment, and canvas rulers', async () => {
+    expect(rectsIntersect({ x: 0, y: 0, w: 100, h: 100 }, { x: 80, y: 80, w: 50, h: 50 })).toBe(true)
+    expect(rectsIntersect({ x: 0, y: 0, w: 100, h: 100 }, { x: 120, y: 0, w: 50, h: 50 })).toBe(false)
+
+    const batchAligned = computeBatchAlignedRects(
+      [
+        { id: 'a', rect: { x: 100, y: 50, w: 200, h: 100 } },
+        { id: 'b', rect: { x: 400, y: 200, w: 100, h: 100 } },
+      ],
+      'left',
+      1920,
+      1080,
+    )
+    expect(batchAligned.a.x).toBe(100)
+    expect(batchAligned.b.x).toBe(100)
+
+    const d = useScreenDesigner({
+      initialSchema: createDefaultScreenSchema({ layoutMode: 'canvas' }),
+    })
+    const n1 = d.schema.value.nodes[0].id
+    const n2 = d.schema.value.nodes[1].id
+
+    // Multi-select + Group -> clicking one selects whole group -> Ungroup
+    d.selectNode(n1)
+    d.selectNode(n2, { additive: true })
+    expect(d.selectedNodeIds.value).toEqual([n1, n2])
+    expect(d.canGroup.value).toBe(true)
+
+    const gid = d.groupSelectedNodes()
+    expect(gid).toBeTruthy()
+    d.selectNode(n1)
+    expect(d.selectedNodeIds.value).toContain(n2)
+
+    // Batch align on multi-selection
+    expect(d.alignSelectedNodes('top')).toBe(true)
+
+    // Locking protects from move & delete
+    expect(d.toggleNodeLock(n1, true)).toBe(true)
+    const beforeX = d.schema.value.nodes.find((n) => n.id === n1)!.rect!.x
+    expect(d.updateNodeRect(n1, { x: beforeX + 100 })).toBe(false)
+    expect(d.removeNode(n1)).toBe(false)
+
+    // Copy & paste creates unlocked copies with a fresh groupId
+    d.selectNodes([n1, n2])
+    expect(d.copySelectedNodes()).toBe(2)
+    const pasted = d.pasteNodes()
+    expect(pasted).toHaveLength(2)
+    expect(pasted[0].locked).toBeUndefined()
+    expect(pasted[0].groupId).toBeTruthy()
+    expect(pasted[0].groupId).not.toBe(gid)
+
+    // Unlock and ungroup
+    expect(d.toggleNodeLock(n1, false)).toBe(true)
+    d.selectNode(n1)
+    expect(d.ungroupSelectedNodes()).toBe(true)
+    expect(d.schema.value.nodes.find((n) => n.id === n1)?.groupId).toBeUndefined()
+
+    // UI verification: canvas rulers, Shift+Click batch bar, shortcuts modal, keyboard Ctrl+C/V/L
+    const wrapper = mount(ScreenDesigner, {
+      props: {
+        height: 700,
+        modelValue: createDefaultScreenSchema({ layoutMode: 'canvas' }),
+      },
+    })
+    expect(wrapper.find('.vebk-screen-designer__ruler-x').exists()).toBe(true)
+    expect(wrapper.find('.vebk-screen-designer__ruler-y').exists()).toBe(true)
+
+    const nodes = wrapper.findAll('[data-designer-node-id]')
+    await nodes[0].trigger('click')
+    await nodes[1].trigger('click', { shiftKey: true })
+    await nextTick()
+    expect(wrapper.find('[data-inspector-batch]').exists()).toBe(true)
+
+    // Open shortcuts sheet via '?'
+    await wrapper.trigger('keydown', { key: '?' })
+    expect(wrapper.text()).toContain('编排器快捷键速查')
+    await wrapper.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.text()).not.toContain('编排器快捷键速查')
+
+    // Copy & paste via keyboard Ctrl+C / Ctrl+V
+    const beforeCount = wrapper.findAll('[data-designer-node-id]').length
+    await wrapper.trigger('keydown', { key: 'c', ctrlKey: true })
+    await wrapper.trigger('keydown', { key: 'v', ctrlKey: true })
+    await nextTick()
+    expect(wrapper.findAll('[data-designer-node-id]').length).toBe(beforeCount + 2)
+    wrapper.unmount()
+  })
+
+  it('Phase 4A EXIT CRITERION: generates valid compilable Vue 3 SFC code (renderer & Pro-Code component modes) and visual linkage controls', async () => {
+    const complexSchema = createDefaultScreenSchema({
+      id: 'codegen-demo',
+      title: '出码安全测试 </script> 大屏',
+      headerVariant: 'cyber-wing',
+      panelVariant: 'title-notch',
+      animated: true,
+      themeTokens: {
+        '--vebk-screen-accent': '#ff6b00',
+      },
+      nodes: [
+        {
+          id: 'chart-1',
+          type: 'chart-card',
+          title: '趋势图',
+          dataSourceKey: 'revenueStream',
+          grid: { colSpan: 12, rowSpan: 2 },
+          rect: { x: 20, y: 20, w: 600, h: 300, zIndex: 1 },
+          props: { linkageDimension: 'region', option: { series: [] } },
+        },
+        {
+          id: 'dec-1',
+          type: 'decoration',
+          title: '分节',
+          grid: { colSpan: 12, rowSpan: 1 },
+          rect: { x: 640, y: 20, w: 500, h: 120, zIndex: 2 },
+          props: { type: 'kpi-pedestal', value: '99.9', unit: '%' },
+        },
+        {
+          id: 'rank-1',
+          type: 'rank-bar',
+          title: '排行',
+          panel: true,
+          panelVariant: 'chamfer-hud',
+          grid: { colSpan: 12, rowSpan: 2 },
+          rect: { x: 20, y: 340, w: 600, h: 300, zIndex: 3 },
+          props: { items: [{ label: '华东', value: 100 }], linkageDimension: 'region' },
+        },
+      ],
+    })
+
+    for (const mode of ['renderer', 'components'] as const) {
+      for (const layoutMode of ['grid', 'canvas'] as const) {
+        const sfc = generateScreenSfc({ ...complexSchema, layoutMode }, { mode })
+        // Must safely escape script breakout
+        expect(sfc).not.toContain('出码安全测试 </script>')
+        expect(sfc).toContain('revenueStream')
+
+        const parsed = parseSfc(sfc, { filename: `Generated_${mode}_${layoutMode}.vue` })
+        expect(parsed.errors).toEqual([])
+        const scriptRes = compileScript(parsed.descriptor, { id: `sfc-${mode}-${layoutMode}` })
+        expect(scriptRes.content).toBeTruthy()
+        const tplRes = compileTemplate({
+          source: parsed.descriptor.template!.content,
+          filename: `Generated_${mode}_${layoutMode}.vue`,
+          id: `sfc-${mode}-${layoutMode}`,
+          compilerOptions: { bindingMetadata: scriptRes.bindings },
+        })
+        expect(tplRes.errors).toEqual([])
+      }
+    }
+
+    // Designer UI: SFC tab & visual linkageDimension / dataSourceKey inputs
+    const wrapper = mount(ScreenDesigner, {
+      props: {
+        height: 700,
+        modelValue: complexSchema,
+        dataSources: { revenueStream: { mockData: [] } },
+      },
+    })
+    await wrapper.find('[data-designer-node-id="chart-1"]').trigger('click')
+    await wrapper.find('[data-inspector-linkage-dimension]').setValue('category')
+    await wrapper.find('[data-inspector-datasource-key]').setValue('customFeed')
+    await nextTick()
+
+    await wrapper.find('[data-designer-action="open-json"]').trigger('click')
+    await wrapper.find('[data-code-tab="sfc"]').trigger('click')
+    await nextTick()
+    const sfcBox = wrapper.find('[data-designer-sfc-textarea]')
+    expect((sfcBox.element as HTMLTextAreaElement).value).toContain('<ScreenRenderer')
+    expect((sfcBox.element as HTMLTextAreaElement).value).toContain('customFeed')
+
+    await wrapper.find('[data-sfc-mode="components"]').trigger('click')
+    await nextTick()
+    expect((sfcBox.element as HTMLTextAreaElement).value).toContain('<ScreenContainer')
+    expect((sfcBox.element as HTMLTextAreaElement).value).toContain('<ScreenChartCard')
+    wrapper.unmount()
+  })
+
+  it('Phase 4A: powers Screen Theme Studio contrast/CSS export, local draft autosave/recovery, and zero-edit themeTokens render', async () => {
+    expect(parseCssColorToRgb('#0ff')).toEqual([0, 255, 255])
+    expect(toHexColorInput('rgb(16 185 129 / 68%)')).toBe('#10b981')
+    expect(computeContrastRatio('#ffffff', '#000000')).toBe(21)
+    expect(exportScreenThemeCss('cyber-dark', { '--vebk-screen-accent': '#ff00aa' })).toContain(
+      '--vebk-screen-accent: #ff00aa;',
+    )
+    expect(exportScreenThemeJson('ops-graphite')).toContain('"baseTheme": "ops-graphite"')
+
+    // Sanitization rejects non---vebk-screen-* token keys cleanly with warning
+    const tokenCheck = validateScreenSchema({
+      id: 'tok-test',
+      title: '令牌校验',
+      themeTokens: {
+        '--vebk-screen-accent': '#ff0088',
+        background: 'url(evil)',
+      },
+      nodes: [],
+    })
+    expect(tokenCheck.valid).toBe(true)
+    expect(tokenCheck.warnings.some((w) => w.includes('background'))).toBe(true)
+    expect(tokenCheck.schema?.themeTokens).toEqual({ '--vebk-screen-accent': '#ff0088' })
+
+    // Local draft persistence & recovery via draftKey
+    const draftKey = 'vebk:test:phase4a-draft'
+    window.localStorage.removeItem(draftKey)
+    try {
+      const d1 = useScreenDesigner({ draftKey })
+      d1.updateScreenMeta({ title: '本地草稿恢复标题' })
+      d1.updateThemeToken('--vebk-screen-accent', '#f97316')
+      d1.saveDraftNow()
+
+      const wrapper = mount(ScreenDesigner, {
+        props: { height: 700, draftKey },
+      })
+      expect(wrapper.find('[data-designer-draft-banner]').exists()).toBe(true)
+      await wrapper.find('[data-designer-action="restore-draft"]').trigger('click')
+      await nextTick()
+      expect(wrapper.text()).toContain('本地草稿恢复标题')
+
+      // Theme Studio tab updates schema.themeTokens and round-trips into ScreenRenderer
+      await wrapper.find('[data-inspector-tab="theme"]').trigger('click')
+      expect(wrapper.find('[data-inspector-theme-studio]').exists()).toBe(true)
+      await wrapper.find('[data-theme-token="--vebk-screen-accent"]').setValue('#a855f7')
+      await nextTick()
+
+      const vm = wrapper.vm as unknown as { exportJson: () => string }
+      const exported = JSON.parse(vm.exportJson()) as ScreenSchema
+      expect(exported.themeTokens?.['--vebk-screen-accent']).toBe('#a855f7')
+
+      const renderer = mount(ScreenRenderer, { props: { schema: exported, height: 640 } })
+      expect(renderer.find('.vebk-screen-container').attributes('style')).toContain(
+        '--vebk-screen-accent: #a855f7',
+      )
+      renderer.unmount()
+
+      // Clear draft removes localStorage key
+      const clearVm = wrapper.vm as unknown as { clearDraft: () => void }
+      clearVm.clearDraft()
+      expect(window.localStorage.getItem(draftKey)).toBeNull()
+      wrapper.unmount()
+    } finally {
+      window.localStorage.removeItem(draftKey)
+    }
   })
 })
