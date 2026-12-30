@@ -797,4 +797,38 @@ describe('@vebk/screen-designer composable & studio component', () => {
       window.localStorage.removeItem(draftKey)
     }
   })
+
+  it('Phase 4B: exposes all 3 industry templates in Studio presets with zero validation errors and compilable SFC output', async () => {
+    const industryIds = ['smart-energy', 'smart-manufacturing', 'financial-risk']
+    expect(DESIGNER_PRESET_TEMPLATES.length).toBeGreaterThanOrEqual(6)
+
+    for (const id of industryIds) {
+      const preset = DESIGNER_PRESET_TEMPLATES.find((tpl) => tpl.id === id)
+      expect(preset, `Missing industry preset ${id}`).toBeDefined()
+
+      const checked = validateScreenSchema(preset!.schema)
+      expect(checked.valid).toBe(true)
+      expect(checked.errors).toEqual([])
+      expect(checked.warnings).toEqual([])
+
+      const sfc = generateScreenSfc(checked.schema!, { mode: 'components' })
+      const parsed = parseSfc(sfc, { filename: `${id}.vue` })
+      expect(parsed.errors).toEqual([])
+      const compiledScript = compileScript(parsed.descriptor, { id: `tpl-${id}` })
+      const compiledTpl = compileTemplate({
+        id: `tpl-${id}`,
+        filename: `${id}.vue`,
+        source: parsed.descriptor.template!.content,
+        compilerOptions: { bindingMetadata: compiledScript.bindings },
+      })
+      expect(compiledTpl.errors).toEqual([])
+    }
+
+    // Selecting an industry template inside ScreenDesigner updates stage immediately
+    const wrapper = mount(ScreenDesigner, { props: { height: 700 } })
+    await wrapper.find('[data-designer-action="template-select"]').setValue('financial-risk')
+    await nextTick()
+    expect(wrapper.text()).toContain('金融风控与反欺诈实时监控大厅')
+    wrapper.unmount()
+  })
 })

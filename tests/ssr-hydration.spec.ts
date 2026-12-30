@@ -13,7 +13,16 @@ import VebkUI, {
   useTheme,
 } from '@vebk/ui'
 import VebkCharts, { ProStatCard } from '@vebk/charts'
-import VebkScreen, { ScreenDecoration, ScreenHeader, ScreenMapStage, ScreenPanel } from '@vebk/screen'
+import VebkScreen, {
+  SCREEN_INDUSTRY_TEMPLATES,
+  ScreenCarousel,
+  ScreenDecoration,
+  ScreenHeader,
+  ScreenMapStage,
+  ScreenPanel,
+  ScreenTabStage,
+  useScreenAlert,
+} from '@vebk/screen'
 
 afterEach(() => {
   window.localStorage.clear()
@@ -55,6 +64,8 @@ describe('SSR -> Client Hydration zero-mismatch verification', () => {
             persistenceKey: 'hydration-theme',
             ssrSafe: true,
           })
+          const alertState = useScreenAlert({ dedupeWindowMs: 1000 })
+          alertState.push({ id: 'h-1', title: '水合告警', level: 'warning', timestamp: 1700000000000 })
 
           return () =>
             h(ProConfigProvider, {}, () =>
@@ -102,6 +113,34 @@ describe('SSR -> Client Hydration zero-mismatch verification', () => {
                   h(ScreenMapStage, {
                     title: '水合地理舞台',
                     points: [{ id: 'p1', label: '华东节点', x: 52, y: 48 }],
+                  }),
+                  h(ScreenCarousel, {
+                    autoplay: true,
+                    slides: [
+                      {
+                        id: 'hyd-energy',
+                        label: '能源大屏',
+                        code: '01',
+                        schema: SCREEN_INDUSTRY_TEMPLATES[0].schema,
+                      },
+                      {
+                        id: 'hyd-mfg',
+                        label: '制造大屏',
+                        code: '02',
+                        schema: SCREEN_INDUSTRY_TEMPLATES[1].schema,
+                      },
+                    ],
+                  }),
+                  h(ScreenTabStage, {
+                    title: '水合页签舞台',
+                    slides: [
+                      {
+                        id: 'hyd-fin',
+                        label: '金融风控',
+                        badge: alertState.unreadCount.value,
+                        schema: SCREEN_INDUSTRY_TEMPLATES[2].schema,
+                      },
+                    ],
                   }),
                 ],
               ),

@@ -291,6 +291,24 @@ export const COMPONENT_CATALOG: ComponentSchemaCatalogEntry[] = [
     keyProps: ['schema', 'dataSources', 'echarts', 'height', 'demoMode', 'showHeader'],
   },
   {
+    name: 'ScreenCarousel',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Multi-screen timed rotation stage supporting autoplay, hover/visibility auto-pause, keyboard & remote navigation (arrows/Home/End/Space/1-9), keepAlive, and automatic ScreenRenderer schema slides.',
+    keyProps: ['slides', 'modelValue', 'autoplay', 'interval', 'loop', 'pauseOnHover', 'pauseWhenHidden', 'keyboard', 'globalKeyboard', 'keepAlive', 'showControls', 'showIndicators', 'showProgress', 'height', 'dataSources', 'echarts', 'demoMode'],
+    keySlots: ['default', 'slide-<id>', 'controls'],
+    keyExpose: ['activeIndex', 'activeSlide', 'isPaused', 'isPlaying', 'next', 'prev', 'goTo', 'pause', 'resume', 'togglePlay'],
+  },
+  {
+    name: 'ScreenTabStage',
+    package: '@vebk/screen',
+    category: 'BigScreen',
+    summary: 'Accessible multi-screen tab switcher stage (tech/pills/underline variants, top/bottom tab bar) with optional timed cruise rotation, keyboard/remote shortcuts, #extra action slot, and ScreenRenderer schema slides.',
+    keyProps: ['slides', 'modelValue', 'title', 'variant', 'tabPosition', 'autoplay', 'interval', 'loop', 'pauseOnHover', 'pauseWhenHidden', 'keyboard', 'globalKeyboard', 'keepAlive', 'showPlayToggle', 'height', 'dataSources', 'echarts', 'demoMode'],
+    keySlots: ['prefix', 'extra', 'default', 'slide-<id>'],
+    keyExpose: ['activeIndex', 'activeSlide', 'isPaused', 'isPlaying', 'next', 'prev', 'goTo', 'pause', 'resume', 'togglePlay'],
+  },
+  {
     name: 'ScreenDesigner',
     package: '@vebk/screen-designer',
     category: 'BigScreen Studio',
@@ -313,6 +331,8 @@ export const HOOKS_CATALOG = [
   { package: '@vebk/ui' as const, name: 'useLocale / useNamespace', summary: 'Reactive i18n translator (zhCn/en) and BEM class helper.' },
   { package: '@vebk/screen' as const, name: 'useScreenScale / useScreenTheme', summary: 'Big-screen dual-mode scaling (with anti-scale toCanvasPoint) and 3-preset enterprise screen theme tokens.' },
   { package: '@vebk/screen' as const, name: 'useScreenData / useScreenLinkage', summary: '7x24 big-screen realtime polling/WS/SSE runtime with stale-data preservation, demo fallback, and cross-widget drill linkage.' },
+  { package: '@vebk/screen' as const, name: 'useScreenAlert', summary: 'Priority-aware 7x24 alert queue with deduplication window, optional auto-dismiss, sticky critical retention, and default-muted opt-in Web Speech broadcast.' },
+  { package: '@vebk/screen' as const, name: 'useScreenExport / exportScreenReport', summary: 'Zero-heavy-dep HD screenshot & PDF report export adapter protocol (createDomCanvasExportAdapter / createPdfExportAdapter / createNativeSvgExportAdapter).' },
   { package: '@vebk/screen-designer' as const, name: 'useScreenDesigner', summary: 'Headless state engine for visual big-screen orchestration: undo/redo history, widget CRUD, magnetic alignment, layer ordering, grid/canvas conversion, and validated JSON import/export.' },
 ]
 
@@ -346,6 +366,11 @@ export const UTILS_CATALOG = [
     package: '@vebk/ui' as const,
     name: 'diff (computeStructuredDiff)',
     summary: 'Structured schema-driven & recursive object diff engine with DAG/cycle safety, money/dict/date formatting, PII desensitization, and change statistics.',
+  },
+  {
+    package: '@vebk/screen' as const,
+    name: 'industry templates & export adapters (SCREEN_INDUSTRY_TEMPLATES / createIndustryScreenSchema / createDomCanvasExportAdapter / createPdfExportAdapter)',
+    summary: '3 production full-screen templates (smart-energy, smart-manufacturing, financial-risk) with dual grid/canvas coordinates and zero-heavy-dep screenshot/PDF export adapters.',
   },
   {
     package: '@vebk/screen-geo' as const,
@@ -388,7 +413,7 @@ function buildLlmsTxt(): string {
     '> Enterprise Vue 3 + TypeScript + Element Plus mid-office & 7x24 big-screen visualization ecosystem (8 published npm packages).',
     '> Core package: `@vebk/ui` (20 Pro* components, 10 headless hook families, computeStructuredDiff, v-permission directive, VebkResolver, @vebk/ui/utils).',
     '> Optional analytics package: `@vebk/charts` (ProStatCard + ProChart with optional `echarts` peerDependency).',
-    '> Optional big-screen package: `@vebk/screen` (13 Screen* components including 9-variant ScreenHeader/ScreenPanel, ScreenDecoration, ScreenRenderer JSON engine + 4 realtime/scale/linkage/theme hooks).',
+    '> Optional big-screen package: `@vebk/screen` (15 Screen* components including 9-variant ScreenHeader/ScreenPanel, ScreenDecoration, ScreenCarousel, ScreenTabStage, ScreenRenderer JSON engine, 3 industry templates + 6 realtime/scale/linkage/theme/alert/export hooks).',
     '> Optional IOC adapters & low-code studio: `@vebk/screen-geo` (ECharts Geo / MapLibre / AMap / Offline SVG), `@vebk/screen-video` (HLS / FLV / WebRTC / Auto router), `@vebk/screen-designer` (ScreenDesigner + useScreenDesigner + ScreenSchema protocol).',
     '> Engineering tooling: `@vebk/create` (`pnpm create @vebk`) & `@vebk/mcp` (`npx -y @vebk/mcp`).',
     '',

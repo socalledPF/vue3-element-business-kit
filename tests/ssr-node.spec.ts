@@ -40,6 +40,8 @@ import {
 } from '@vebk/ui/utils'
 import VebkCharts, { ProChart, ProStatCard } from '@vebk/charts'
 import VebkScreen, {
+  SCREEN_INDUSTRY_TEMPLATES,
+  ScreenCarousel,
   ScreenContainer,
   ScreenDecoration,
   ScreenGrid,
@@ -51,8 +53,11 @@ import VebkScreen, {
   ScreenRankBar,
   ScreenRenderer,
   ScreenScrollBoard,
+  ScreenTabStage,
   ScreenVideoWall,
+  useScreenAlert,
   useScreenData,
+  useScreenExport,
 } from '@vebk/screen'
 
 describe('True Node.js SSR safety (no window / no document)', () => {
@@ -77,6 +82,12 @@ describe('True Node.js SSR safety (no window / no document)', () => {
           pollInterval: 1000,
           immediate: true,
         })
+        const screenAlert = useScreenAlert({
+          dedupeWindowMs: 3000,
+          autoDismissMs: 5000,
+        })
+        screenAlert.push({ title: 'SSR 告警队列验证', level: 'warning' })
+        const screenExport = useScreenExport({ value: null } as any)
 
         return () =>
           h(
@@ -204,7 +215,40 @@ describe('True Node.js SSR safety (no window / no document)', () => {
                       ],
                     },
                   }),
-                  h('span', { class: 'ssr-screen-status' }, screenData.status.value),
+                  h(ScreenCarousel, {
+                    autoplay: true,
+                    slides: [
+                      {
+                        id: 'ssr-energy',
+                        label: '智慧能源',
+                        code: '01',
+                        schema: SCREEN_INDUSTRY_TEMPLATES[0].schema,
+                      },
+                      {
+                        id: 'ssr-mfg',
+                        label: '智能制造',
+                        code: '02',
+                        schema: SCREEN_INDUSTRY_TEMPLATES[1].schema,
+                      },
+                    ],
+                  }),
+                  h(ScreenTabStage, {
+                    title: 'SSR 多屏切换',
+                    slides: [
+                      {
+                        id: 'ssr-fin',
+                        label: '金融风控',
+                        code: '03',
+                        badge: 2,
+                        schema: SCREEN_INDUSTRY_TEMPLATES[2].schema,
+                      },
+                    ],
+                  }),
+                  h(
+                    'span',
+                    { class: 'ssr-screen-status' },
+                    `${screenData.status.value}:${screenAlert.unreadCount.value}:${String(screenExport.exporting.value)}`,
+                  ),
                 ],
               ),
             ],

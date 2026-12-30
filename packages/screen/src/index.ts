@@ -16,11 +16,13 @@ import {
   ScreenVideoWall,
 } from './components'
 import { ScreenRenderer } from './schema'
+import { ScreenCarousel, ScreenTabStage } from './stage'
 import { version } from './version'
 
 export * from './runtime'
 export * from './components'
 export * from './schema'
+export * from './stage'
 export { version }
 
 export interface VebkScreenInstallOptions {
@@ -41,6 +43,8 @@ const components: Plugin[] = [
   ScreenVideoWall,
   ScreenDecoration,
   ScreenRenderer,
+  ScreenCarousel,
+  ScreenTabStage,
 ]
 
 const installedApps = new WeakSet<App>()

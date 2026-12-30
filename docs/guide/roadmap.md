@@ -5,7 +5,7 @@
 ::: tip 架构与多包边界原则
 - **核心包保持轻量**：`@vebk/ui` 严禁直接耦合 `echarts`、`xlsx`、GIS 地图、3D 引擎或视频播放器；图表、大屏与垂直适配器均独立分包并严格将重型引擎列为可选 `peerDependencies`。
 - **容器级响应式优先**：复杂布局组件基于 `ResizeObserver` + CSS Grid 适配实际容器宽度，确保在侧边栏、左树右表、抽屉与弹窗内嵌场景下排版稳定。
-- **五层质量与 `v1.x` 零破坏契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `24` 文件、`134/134` 用例全绿），配合 5 档视口 Playwright E2E + 视觉回归、Nuxt 3 SSR 零水合冒烟、13 项 gzip 体积预算与公开 API 契约冻结；下一周期坚持 **`v1.x` 零破坏演进**，`v2.0` 仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发。
+- **五层质量与 `v1.x` 零破坏契约**：核心包单元测试覆盖率强门禁 **≥ 85%**（当前 `24` 文件、`143/143` 用例全绿），配合 5 档视口 Playwright E2E + 视觉回归、Nuxt 3 SSR 零水合冒烟、13 项 gzip 体积预算与公开 API 契约冻结；下一周期坚持 **`v1.x` 零破坏演进**，`v2.0` 仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发。
 - **动效默认静音**：`@vebk/screen` 全部矢量边框与 `ScreenDecoration` 装饰动效默认关闭（`animated = false`），按需开启并遵循 `prefers-reduced-motion`。
 :::
 
@@ -23,12 +23,12 @@
   @vebk/screen-video@1.0.1 | @vebk/screen-designer@1.1.0 | @vebk/create@1.0.2 | @vebk/mcp@1.0.4
        │
        ├──▶ [优先副轨：大屏与可视化低代码 (Phase 4 -> Phase 5)]
-       │      Phase 4A (Next Up): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
-       │        ──▶ Phase 4B: Screen 1.2 (ScreenCarousel / 告警播报 / 截图汇报导出 / 行业整屏模板)
+       │      Phase 4A (已完成): ScreenDesigner 1.2 编排生产力 + Vue SFC 出码 + Screen Theme Studio
+       │        ──▶ Phase 4B (已完成): Screen 1.2 (ScreenCarousel / ScreenTabStage / 告警播报 / 截图汇报导出 / 3 套行业整屏模板)
        │        ──▶ Phase 5:  @vebk/screen-3d 1.0 (Three.js 3D 数字孪生舞台 + 热点标注 + 流调试器)
        │
        ├──▶ [核心主轨：中后台高阶能力 (v1.x 精简聚焦)]
-       │      v1.6.0 (@vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
+       │      v1.6.0 (Next Up | @vebk/ui 1.4.0): ProTable 多级表头/列拖拽排序持久化 + ProQueryBuilder 嵌套规则筛选
        │        ──▶ [条件触发地平线] v2.0 (仅随 Vue 3.6 Vapor Mode / Element Plus v3 触发)
        │
        └──▶ [横切赋能轨：AI-Native 3.0]
@@ -50,13 +50,13 @@
 - **联动与数据源可视化绑定**：右侧属性面板支持可视化配置 `linkageDimension`、`dataSourceKey` 与演示 Mock 数据切换，免手写 Props JSON。
 - **本地草稿恢复与 Screen Theme Studio**：支持 `draftKey` 本地草稿防抖保存与刷新恢复；在 `/screen-studio` 内置可视化主题工坊，实时调配 `--vebk-screen-*` 全部大屏令牌、联调预览 9 款标题/面板矢量边框与 `ScreenDecoration` 并一键导出主题 JSON / CSS。
 
-### Phase 4B（Next Up）— `@vebk/screen@1.2.0` 高级业务舞台、告警与行业整屏模板
+### Phase 4B（✅ 已完成）— `@vebk/screen` 高级业务舞台、告警与行业整屏模板
 
-- **多屏轮播与页签舞台**：新增 `ScreenCarousel` / `ScreenTabStage`，支持定时轮播、息屏与悬停自动暂停、键盘与大屏遥控器切换。
-- **实时告警与可控播报**：新增 `useScreenAlert()`，托管分级告警浮层队列、静默防抖与默认关闭的可选 Web Speech 语音播报开关。
-- **汇报导出与行业模板**：提供轻量高清截图 / PDF 汇报导出适配器协议；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套高完成度行业整屏模板并同步至 `/screen-studio`。
+- **多屏轮播与页签舞台**：新增 `ScreenCarousel` / `ScreenTabStage`，支持定时轮播、息屏与悬停自动暂停、键盘与大屏遥控器切换、无泄漏卸载与 `ScreenRenderer` 直连。
+- **实时告警与可控播报**：新增 `useScreenAlert()`，托管分级告警队列、去重防抖与默认静音的可选 Web Speech 语音播报开关。
+- **汇报导出与行业模板**：提供零重依赖高清截图 / PDF 汇报导出适配器协议（`exportScreenReport` / `useScreenExport`）；沉淀 **智慧能源 / 智能制造 / 金融风控** 3 套全铺行业整屏模板并同步至 `/screen-studio`。
 
-### `v1.6.0`（`@vebk/ui@1.4.0`）— 中后台 CRUD 数据能力深化
+### `v1.6.0`（Next Up — `@vebk/ui@1.4.0`）— 中后台 CRUD 数据能力深化
 
 - **`ProTable` 进阶**：支持嵌套 `children` 多级分组表头、`columnDraggable` 表头列拖拽排序，并与列宽、左中右固定态统一写入 `persistenceKey` 持久化与一键重置。
 - **新增 `ProQueryBuilder`**：零重依赖可视化 AND/OR 嵌套规则树条件构造器（可控最大嵌套深度，复用 `ProForm` / `ProSelect` / 字典与日期控件），输出标准规则 AST 并直通 `ProTable` 查询参数与 `ProFilterViews` 视图持久化。

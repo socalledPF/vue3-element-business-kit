@@ -143,8 +143,8 @@ describe('@vebk/mcp protocol integration (InMemoryTransport)', () => {
       arguments: { section: 'all', response_format: 'json' },
     })
     const hooksData = JSON.parse((hooksRes.content as Array<{ text: string }>)[0].text)
-    expect(hooksData.hooksCount).toBeGreaterThanOrEqual(13)
-    expect(hooksData.utilsCount).toBe(9)
+    expect(hooksData.hooksCount).toBeGreaterThanOrEqual(15)
+    expect(hooksData.utilsCount).toBe(10)
 
     const diffSearch = await client.callTool({
       name: 'vebk_search_catalog',

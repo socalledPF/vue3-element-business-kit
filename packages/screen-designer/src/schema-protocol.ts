@@ -1,4 +1,4 @@
-import { getScreenWidget } from '@vebk/screen'
+import { getScreenWidget, SCREEN_INDUSTRY_TEMPLATES } from '@vebk/screen'
 import type {
   DesignerLayoutMode,
   DesignerPresetTemplate,
@@ -482,6 +482,12 @@ export const DESIGNER_PRESET_TEMPLATES: DesignerPresetTemplate[] = [
       ],
     },
   },
+  ...SCREEN_INDUSTRY_TEMPLATES.map((tpl) => ({
+    id: tpl.id,
+    name: `${tpl.industry} | ${tpl.name}`,
+    description: tpl.description,
+    schema: tpl.schema,
+  })),
 ]
 
 export function sanitizeThemeTokens(

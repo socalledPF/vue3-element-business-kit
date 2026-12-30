@@ -103,6 +103,8 @@ const FROZEN_SCREEN_COMPONENTS = [
   'ScreenVideoWall',
   'ScreenDecoration',
   'ScreenRenderer',
+  'ScreenCarousel',
+  'ScreenTabStage',
 ] as const
 
 const FROZEN_SCREEN_RUNTIME = [
@@ -110,7 +112,17 @@ const FROZEN_SCREEN_RUNTIME = [
   'useScreenData',
   'useScreenLinkage',
   'useScreenTheme',
+  'useScreenAlert',
+  'useScreenExport',
+  'exportScreenReport',
+  'createDomCanvasExportAdapter',
+  'createPdfExportAdapter',
+  'createNativeSvgExportAdapter',
+  'sanitizeExportFilename',
   'VEBK_SCREEN_THEMES',
+  'SCREEN_INDUSTRY_TEMPLATES',
+  'getScreenIndustryTemplate',
+  'createIndustryScreenSchema',
   'registerScreenWidget',
   'getScreenWidget',
   'listScreenWidgets',

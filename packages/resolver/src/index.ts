@@ -156,9 +156,16 @@ export const VEBK_SCREEN_COMPONENTS = new Set([
   'ScreenVideoWall',
   'ScreenDecoration',
   'ScreenRenderer',
+  'ScreenCarousel',
+  'ScreenTabStage',
 ])
 
-const VEBK_SCREEN_CHART_DEPENDENT = new Set(['ScreenChartCard', 'ScreenRenderer'])
+const VEBK_SCREEN_CHART_DEPENDENT = new Set([
+  'ScreenChartCard',
+  'ScreenRenderer',
+  'ScreenCarousel',
+  'ScreenTabStage',
+])
 
 export function VebkScreenResolver(
   options: Pick<VebkResolverOptions, 'importStyle' | 'packageName'> & { chartsPackageName?: string } = {},

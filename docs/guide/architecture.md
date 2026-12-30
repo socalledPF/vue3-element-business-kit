@@ -26,9 +26,9 @@
 |                                                                              |
 |   核心套件 (3 包):                                                             |
 |   @vebk/ui (主包)               @vebk/charts (可选)       @vebk/screen (可选) |
-|   |- . (20 组件 + 10 Hooks)     |- ProStatCard            |- 12 Screen* 组件  |
+|   |- . (20 组件 + 10 Hooks)     |- ProStatCard            |- 15 Screen* 组件  |
 |   |- ./utils (5 大业务工具集)    |- ProChart (echarts?)    |- ScreenRenderer   |
-|   |- ./resolver (3大 Resolver)  |- ./global               |- 4 大屏运行时     |
+|   |- ./resolver (3大 Resolver)  |- ./global               |- 6 大屏运行时/导出|
 |   |- ./locale/* & ./theme/*                               |- ./global        |
 |   |- ./llms.txt & schema.json                                                |
 |                                                                              |
@@ -212,8 +212,8 @@ ProTable
 | `@vebk/ui/dist/index.css` | `≤ 10 kB` | 复用 Element Plus Token，避免样式冗余 |
 | `@vebk/charts/es/index.mjs` | `≤ 15 kB` | `echarts` 仅作为可选 peerDependency |
 | `@vebk/charts/dist/index.css` | `≤ 4 kB` | 轻量看板卡片样式 |
-| `@vebk/screen/es/index.mjs` | `≤ 32 kB` | 含 13 个组件（9 款标题/面板矢量边框 + `ScreenDecoration`），隔离 GIS / 3D / 视频等重型引擎 |
-| `@vebk/screen/dist/index.css` | `≤ 6 kB` | 精简大屏主题与边框视觉层 |
+| `@vebk/screen/es/index.mjs` | `≤ 48 kB` | 含 15 个组件（9 款标题/面板矢量边框、`ScreenDecoration`、`ScreenCarousel`、`ScreenTabStage`）、告警/导出运行时与 3 套行业整屏模板，隔离 GIS / 3D / 视频 / PDF 等重型引擎 |
+| `@vebk/screen/dist/index.css` | `≤ 8 kB` | 精简大屏主题、矢量边框与多屏切换舞台样式 |
 | `@vebk/screen-geo/es/index.mjs` | `≤ 8 kB` | 轻量地图适配壳，GIS SDK 均为可选 peerDependency |
 | `@vebk/screen-video/es/index.mjs` | `≤ 8 kB` | 轻量视频流适配壳，流媒体 SDK 均为可选 peerDependency |
 | `@vebk/screen-designer/es/index.mjs` | `≤ 45 kB` | 零外部拖拽框架的三栏低代码编排器（含多选成组锁定、像素标尺、Vue SFC 出码、Screen Theme Studio 与草稿持久化） |

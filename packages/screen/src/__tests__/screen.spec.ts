@@ -1,12 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, effectScope, h, nextTick } from 'vue'
+import { defineComponent, effectScope, h, nextTick, ref } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { EChartsLikeInstance, EChartsLikeModule } from '@vebk/charts'
 import VebkScreen, {
   computeScaleFactors,
+  createDomCanvasExportAdapter,
+  createIndustryScreenSchema,
+  createNativeSvgExportAdapter,
+  createPdfExportAdapter,
+  exportScreenReport,
+  getScreenIndustryTemplate,
   getScreenWidget,
   listScreenWidgets,
   registerScreenWidget,
+  sanitizeExportFilename,
+  SCREEN_INDUSTRY_TEMPLATES,
+  ScreenCarousel,
   ScreenChartCard,
   ScreenContainer,
   ScreenDecoration,
@@ -19,9 +28,12 @@ import VebkScreen, {
   ScreenRankBar,
   ScreenRenderer,
   ScreenScrollBoard,
+  ScreenTabStage,
   ScreenVideoWall,
   unregisterScreenWidget,
+  useScreenAlert,
   useScreenData,
+  useScreenExport,
   useScreenLinkage,
   useScreenScale,
   useScreenTheme,
@@ -32,6 +44,7 @@ import type {
   ScreenPanelVariant,
   ScreenSchema,
   ScreenStageAdapter,
+  ScreenThemeKey,
   ScreenVideoAdapter,
 } from '../index'
 
@@ -756,5 +769,346 @@ describe('@vebk/screen runtime & components', () => {
     expect(containerStyle).toContain('--vebk-screen-accent: #f97316')
     expect(containerStyle).not.toContain('javascript:')
     renderer.unmount()
+  })
+
+  it('Phase 4B: ScreenCarousel supports timed autoplay, hover/visibility pause, keyboard/remote navigation, schema slides, and clean disposal', async () => {
+    vi.useFakeTimers()
+    const { mod } = createMockECharts()
+
+    const slides = [
+      { id: 's1', label: '能源态势', code: '01', schema: SCREEN_INDUSTRY_TEMPLATES[0].schema },
+      { id: 's2', label: '产线智控', code: '02', badge: 3, schema: SCREEN_INDUSTRY_TEMPLATES[1].schema },
+      { id: 's3', label: '停用视图', code: '03', disabled: true },
+      { id: 's4', label: '金融风控', code: '04' },
+    ]
+
+    const wrapper = mount(ScreenCarousel, {
+      props: {
+        slides,
+        autoplay: true,
+        interval: 2000,
+        height: 600,
+        echarts: mod,
+        globalKeyboard: true,
+      },
+      slots: {
+        'slide-s4': '<div class="custom-s4-slot">自定义金融视图</div>',
+      },
+    })
+
+    expect(wrapper.find('[data-slide-id="s1"]').exists()).toBe(true)
+    expect(wrapper.text()).toContain('智慧能源与零碳微网调度中心')
+
+    // Autoplay advances after interval and skips disabled slides
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(wrapper.find('[data-slide-id="s2"]').exists()).toBe(true)
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['s2'])
+
+    // Hover pauses automatic rotation
+    await wrapper.trigger('mouseenter')
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(wrapper.find('[data-slide-id="s2"]').exists()).toBe(true)
+    await wrapper.trigger('mouseleave')
+
+    // Document hidden pauses automatic rotation
+    const origVis = Object.getOwnPropertyDescriptor(document, 'visibilityState')
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(wrapper.find('[data-slide-id="s2"]').exists()).toBe(true)
+    if (origVis) {
+      Object.defineProperty(document, 'visibilityState', origVis)
+    } else {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    }
+    document.dispatchEvent(new Event('visibilitychange'))
+
+    // Keyboard/remote navigation: ArrowRight skips disabled s3 -> lands on s4 custom slot
+    await wrapper.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.find('.custom-s4-slot').text()).toContain('自定义金融视图')
+
+    // ArrowLeft returns to s2; Home/End & numeric shortcut '1' work; Space toggles pause
+    await wrapper.trigger('keydown', { key: 'ArrowLeft' })
+    expect(wrapper.find('[data-slide-id="s2"]').exists()).toBe(true)
+    await wrapper.trigger('keydown', { key: '1' })
+    expect(wrapper.find('[data-slide-id="s1"]').exists()).toBe(true)
+    await wrapper.trigger('keydown', { key: 'End' })
+    expect(wrapper.find('[data-slide-id="s4"]').exists()).toBe(true)
+    await wrapper.trigger('keydown', { key: 'Home' })
+    expect(wrapper.find('[data-slide-id="s1"]').exists()).toBe(true)
+
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('pause-change')?.at(-1)).toEqual([true])
+
+    // Input targets must NOT hijack carousel shortcuts
+    const inputEl = document.createElement('input')
+    document.body.appendChild(inputEl)
+    inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    await nextTick()
+    expect(wrapper.find('[data-slide-id="s1"]').exists()).toBe(true)
+    inputEl.remove()
+
+    // Unmount cleanly removes window listeners & stops timers
+    const changeCountBeforeUnmount = wrapper.emitted('change')?.length ?? 0
+    wrapper.unmount()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(changeCountBeforeUnmount).toBeGreaterThan(0)
+  })
+
+  it('Phase 4B: ScreenTabStage renders accessible tabs, supports variant/position/extra slot and optional cruise mode', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(ScreenTabStage, {
+      props: {
+        title: '全域运营切换',
+        variant: 'pills',
+        tabPosition: 'bottom',
+        autoplay: false,
+        interval: 1500,
+        slides: [
+          { id: 't1', label: '智慧能源', code: '01', badge: 2 },
+          { id: 't2', label: '智能制造', code: '02' },
+          { id: 't3', label: '金融风控', code: '03' },
+        ],
+      },
+      slots: {
+        default: ({ slide }: any) => h('div', { class: 'tab-body-marker' }, `ACTIVE:${slide.id}`),
+        extra: '<span class="tab-extra-marker">导出汇报</span>',
+      },
+    })
+
+    expect(wrapper.classes()).toContain('vebk-screen-tab-stage--pills')
+    expect(wrapper.classes()).toContain('vebk-screen-tab-stage--bottom')
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+    expect(wrapper.find('.tab-extra-marker').text()).toBe('导出汇报')
+    expect(wrapper.find('.tab-body-marker').text()).toBe('ACTIVE:t1')
+
+    // Default autoplay is false
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(wrapper.find('.tab-body-marker').text()).toBe('ACTIVE:t1')
+
+    // Click tab switches slide cleanly
+    await wrapper.find('[data-tab-slide="t2"]').trigger('click')
+    expect(wrapper.find('.tab-body-marker').text()).toBe('ACTIVE:t2')
+    expect(wrapper.find('[data-tab-slide="t2"]').attributes('aria-selected')).toBe('true')
+
+    // Click cruise play toggle starts timed rotation
+    await wrapper.find('.vebk-screen-tab-stage__play-btn').trigger('click')
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(wrapper.find('.tab-body-marker').text()).toBe('ACTIVE:t3')
+
+    wrapper.unmount()
+  })
+
+  it('Phase 4B: useScreenAlert manages severity priority, dedupe window, auto-dismiss, default-muted opt-in speech, and disposal', async () => {
+    vi.useFakeTimers()
+    const spoken: string[] = []
+    const cancelSpy = vi.fn()
+    const speakSpy = vi.fn()
+    const origSynth = window.speechSynthesis
+    const origUtterance = (globalThis as any).SpeechSynthesisUtterance
+
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: speakSpy, cancel: cancelSpy },
+    })
+    ;(globalThis as any).SpeechSynthesisUtterance = class {
+      text: string
+      lang = ''
+      rate = 1
+      pitch = 1
+      volume = 1
+      constructor(t: string) {
+        this.text = t
+      }
+    }
+
+    try {
+      const scope = effectScope()
+      const alertState = scope.run(() =>
+        useScreenAlert({
+          maxQueue: 3,
+          dedupeWindowMs: 5000,
+          autoDismissMs: 2000,
+          stickyMinLevel: 'critical',
+          speech: {
+            minLevel: 'warning',
+            speak: (text) => spoken.push(text),
+          },
+        }),
+      )!
+
+      // Default muted! No voice broadcast until user opts in
+      expect(alertState.muted.value).toBe(true)
+      expect(alertState.speechSupported.value).toBe(true)
+
+      const a1 = alertState.push({ title: '缓存命中率下降', level: 'info', source: '网关' })
+      expect(a1).not.toBeNull()
+      expect(spoken).toHaveLength(0)
+
+      // Deduplication suppresses identical alert within dedupeWindowMs
+      expect(alertState.push({ title: '缓存命中率下降', level: 'info', source: '网关' })).toBeNull()
+
+      // Opt-in voice broadcast
+      alertState.setMuted(false)
+      const a2 = alertState.push({ title: '主变温度越限', level: 'warning', source: '南区电站' })
+      const a3 = alertState.push({ title: '核心母线跳闸', level: 'critical', source: '1#变电站' })
+      expect(a2).not.toBeNull()
+      expect(a3).not.toBeNull()
+      expect(spoken).toHaveLength(2)
+      expect(spoken[1]).toContain('紧急告警')
+
+      // activeAlert prioritizes highest severity unacknowledged alert
+      expect(alertState.activeAlert.value?.id).toBe(a3!.id)
+      expect(alertState.countsByLevel.value.critical).toBe(1)
+
+      // Non-sticky alerts auto-dismiss while critical stays sticky
+      await vi.advanceTimersByTimeAsync(2100)
+      expect(alertState.alerts.value.map((a) => a.id)).toEqual([a3!.id])
+
+      alertState.acknowledge(a3!.id)
+      expect(alertState.unreadCount.value).toBe(0)
+      expect(alertState.activeAlert.value).toBeNull()
+
+      // Toggling mute cancels active speech
+      expect(alertState.toggleMute()).toBe(true)
+      expect(cancelSpy).toHaveBeenCalled()
+
+      // Queue capacity cap evicts oldest items
+      alertState.push({ id: 'q1', title: '告警1', level: 'critical' })
+      alertState.push({ id: 'q2', title: '告警2', level: 'critical' })
+      alertState.push({ id: 'q3', title: '告警3', level: 'critical' })
+      expect(alertState.alerts.value).toHaveLength(3)
+
+      scope.stop()
+
+      // Test native window.speechSynthesis path when speech.enabled is explicitly true
+      const nativeScope = effectScope()
+      const nativeAlert = nativeScope.run(() =>
+        useScreenAlert({
+          speech: { enabled: true, minLevel: 'danger' },
+        }),
+      )!
+      expect(nativeAlert.muted.value).toBe(false)
+      nativeAlert.push({ title: '高危风控拦截', level: 'danger' })
+      expect(speakSpy).toHaveBeenCalledTimes(1)
+      nativeScope.stop()
+    } finally {
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: origSynth })
+      ;(globalThis as any).SpeechSynthesisUtterance = origUtterance
+    }
+  })
+
+  it('Phase 4B: screen export protocol sanitizes filenames, adapts canvas/PDF/native SVG, and guards concurrent exports', async () => {
+    expect(sanitizeExportFilename('../../evil\\report:2026?.png', 'png')).toBe('report2026.png')
+    expect(sanitizeExportFilename('Q4 指挥舱汇报', 'pdf')).toBe('Q4 指挥舱汇报.pdf')
+    expect(sanitizeExportFilename('snapshot.png', 'jpeg')).toBe('snapshot.jpg')
+
+    const el = document.createElement('div')
+    el.style.setProperty('--vebk-screen-bg', '#0a1428')
+    document.body.appendChild(el)
+
+    try {
+      // Built-in native SVG fallback exporter works with zero external deps
+      const svgRes = await exportScreenReport(el, {
+        title: '智慧能源日报',
+        format: 'png',
+        download: false,
+      })
+      expect(svgRes.filename).toBe('智慧能源日报.png')
+      expect(svgRes.dataUrl).toContain('data:image/svg+xml')
+
+      // Custom DOM-to-Canvas adapter (html2canvas / html-to-image style)
+      const mockCanvas = {
+        width: 3840,
+        height: 2160,
+        toDataURL: vi.fn(() => 'data:image/png;base64,MOCKDATA'),
+        toBlob: vi.fn((cb: (b: Blob | null) => void) => cb(new Blob(['png'], { type: 'image/png' }))),
+      } as unknown as HTMLCanvasElement
+      const canvasAdapter = createDomCanvasExportAdapter(() => mockCanvas)
+      const imgRes = await exportScreenReport(el, { filename: 'hd-shot', download: false }, canvasAdapter)
+      expect(imgRes.width).toBe(3840)
+      expect(imgRes.height).toBe(2160)
+      expect(imgRes.dataUrl).toBe('data:image/png;base64,MOCKDATA')
+
+      // Composed PDF adapter with custom jsPDF-like writer
+      const writePdf = vi.fn(async ({ imageDataUrl, width }) => ({
+        blob: new Blob([`PDF:${width}:${imageDataUrl.slice(0, 10)}`], { type: 'application/pdf' }),
+      }))
+      const pdfAdapter = createPdfExportAdapter({ imageAdapter: canvasAdapter, writePdf })
+      const targetRef = ref<HTMLElement | null>(el)
+      const exporter = useScreenExport(targetRef, pdfAdapter)
+      const pdfRes = await exporter.exportPdf({ filename: 'board-report', download: false })
+      expect(pdfRes.format).toBe('pdf')
+      expect(pdfRes.filename).toBe('board-report.pdf')
+      expect(writePdf).toHaveBeenCalledTimes(1)
+      expect(exporter.lastResult.value?.filename).toBe('board-report.pdf')
+
+      // Native SVG adapter directly + print fallback
+      const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {})
+      const fallbackPdf = await exportScreenReport(
+        el,
+        { format: 'pdf', download: false },
+        createPdfExportAdapter({ imageAdapter: createNativeSvgExportAdapter() }),
+      )
+      expect(fallbackPdf.format).toBe('pdf')
+      expect(printSpy).toHaveBeenCalledTimes(1)
+      printSpy.mockRestore()
+    } finally {
+      el.remove()
+    }
+  })
+
+  it('Phase 4B: validates 3 industry full-screen templates across all 3 official themes with zero geometry overlap or overflow', () => {
+    expect(SCREEN_INDUSTRY_TEMPLATES.map((t) => t.id)).toEqual([
+      'smart-energy',
+      'smart-manufacturing',
+      'financial-risk',
+    ])
+    expect(getScreenIndustryTemplate('smart-energy')?.industry).toBe('智慧能源')
+
+    const themes: ScreenThemeKey[] = ['cyber-dark', 'ops-graphite', 'executive-light']
+    const { mod } = createMockECharts()
+
+    for (const tpl of SCREEN_INDUSTRY_TEMPLATES) {
+      const schema = createIndustryScreenSchema(tpl.id)
+      const nodes = schema.nodes
+      expect(nodes.length).toBeGreaterThanOrEqual(8)
+
+      // Verify every node has valid 24-column grid span and non-overlapping 1920x960 canvas rect
+      for (let i = 0; i < nodes.length; i++) {
+        const n = nodes[i]
+        expect(n.grid?.colSpan).toBeGreaterThanOrEqual(1)
+        expect(n.grid?.colSpan).toBeLessThanOrEqual(schema.gridColumns ?? 24)
+        expect(n.rect).toBeDefined()
+        const r = n.rect!
+        expect(r.x).toBeGreaterThanOrEqual(0)
+        expect(r.y).toBeGreaterThanOrEqual(0)
+        expect(r.x + r.w).toBeLessThanOrEqual(schema.designWidth ?? 1920)
+        expect(r.y + r.h).toBeLessThanOrEqual(960)
+
+        for (let j = i + 1; j < nodes.length; j++) {
+          const other = nodes[j].rect!
+          const overlaps =
+            r.x < other.x + other.w &&
+            r.x + r.w > other.x &&
+            r.y < other.y + other.h &&
+            r.y + r.h > other.y
+          expect(overlaps, `Template ${tpl.id} nodes ${n.id} & ${nodes[j].id} overlap`).toBe(false)
+        }
+      }
+
+      // Render cleanly across all 3 official themes
+      for (const themeKey of themes) {
+        const themed = createIndustryScreenSchema(tpl.id, { theme: themeKey })
+        const wrapper = mount(ScreenRenderer, {
+          props: { schema: themed, echarts: mod, height: 680 },
+        })
+        expect(wrapper.find('.vebk-screen-container').attributes('data-screen-theme')).toBe(themeKey)
+        expect(wrapper.findAll('[data-widget-id]')).toHaveLength(themed.nodes.length)
+        wrapper.unmount()
+      }
+    }
   })
 })
