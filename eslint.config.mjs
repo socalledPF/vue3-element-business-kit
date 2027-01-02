@@ -37,6 +37,7 @@ export default tseslint.config(
       'docs/.vitepress/cache/**',
       'docs/.vitepress/dist/**',
       'examples/admin-demo/components.d.ts',
+      'examples/vending-ops/components.d.ts',
       'examples/nuxt-ssr-smoke/.nuxt/**',
       'examples/nuxt-ssr-smoke/.output/**',
       'coverage/**',

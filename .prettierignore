@@ -36,6 +36,7 @@ docs/public/llms.txt
 docs/.vitepress/cache
 docs/.vitepress/dist
 playground/dist
+examples/vending-ops/components.d.ts
 playwright-report
 test-results
 *.local

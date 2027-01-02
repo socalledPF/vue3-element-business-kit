@@ -1,0 +1,12 @@
+packages: []
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true
+minimumReleaseAgeExclude:
+  - '@vebk/ui'
+  - '@vebk/charts'
+  - '@vebk/screen'
+  - '@vebk/screen-geo'
+  - '@vebk/screen-video'
+  - '@vebk/screen-3d'
+  - '@vebk/screen-designer'
