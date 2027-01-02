@@ -1,7 +1,7 @@
 import type { GeneratedFile, ScaffoldOptions } from './types'
 
 const PUBLISHED_VERSIONS = {
-  vebkUi: '^1.4.0',
+  vebkUi: '^1.4.1',
   vebkCharts: '^1.1.0',
   vebkScreen: '^1.2.0',
   echarts: '^5.6.0',

@@ -1,5 +1,11 @@
 # @vebk/ui
 
+## 1.4.1
+
+### Patch Changes
+
+- Propagate host SFC `scopeId` to custom `render()` / imperative `content` VNodes across `ProFormField`, `ProTable`, `ProDescriptions`, `useProDialog`, and `useProDrawer`, and scope form control `width: 100%` rules in `ProSearch`/`ProForm` to direct children of `.el-form-item__content` with higher Element Plus date-editor specificity.
+
 ## 1.4.0
 
 ### Minor Changes
