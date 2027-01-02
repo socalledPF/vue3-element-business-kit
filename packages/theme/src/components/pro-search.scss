@@ -24,14 +24,17 @@
 
     .el-form-item__content {
       min-width: 0;
-    }
 
-    .el-input,
-    .el-select,
-    .el-date-editor,
-    .el-cascader,
-    .el-input-number {
-      width: 100%;
+      > .el-input,
+      > .el-select,
+      > .el-date-editor,
+      > .el-date-editor.el-input,
+      > .el-date-editor.el-input__wrapper,
+      > .el-cascader,
+      > .el-tree-select,
+      > .el-input-number {
+        width: 100%;
+      }
     }
   }
 

@@ -6,6 +6,7 @@ import { useGlobalConfig, useNamespace } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { getByPath } from '@vebk/utils'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
+import { renderWithHostScope, resolveHostScope } from '../shared/render-scope'
 import type { ProDescriptionItem, ProDescriptionsProps } from './types'
 
 defineOptions({
@@ -36,6 +37,20 @@ const props = withDefaults(defineProps<ProDescriptionsProps>(), {
 
 const ns = useNamespace('pro-descriptions')
 const globalConfig = useGlobalConfig()
+const hostScope = resolveHostScope()
+
+function renderCustomItem(item: ProDescriptionItem<Recordable>): VNodeChild {
+  if (!item.render) return null
+  return renderWithHostScope(
+    () =>
+      item.render!({
+        value: getItemValue(item),
+        data: props.data ?? {},
+        item,
+      }),
+    hostScope,
+  )
+}
 
 const visibleItems = computed(() =>
   props.items.filter((item) => {
@@ -93,7 +108,7 @@ function getItemValue(item: ProDescriptionItem<Recordable>): any {
 
           <RenderVNode
             v-else-if="item.render"
-            :render="() => item.render!({ value: getItemValue(item), data: props.data ?? {}, item })"
+            :render="() => renderCustomItem(item)"
           />
 
           <ProValueDisplay

@@ -1,4 +1,4 @@
-import type { AppContext } from 'vue'
+import type { AppContext, ComponentInternalInstance, ComputedRef } from 'vue'
 import {
   cloneVNode,
   defineComponent,
@@ -7,10 +7,10 @@ import {
   h,
   isVNode,
   onScopeDispose,
+  provide,
   ref,
   render,
 } from 'vue'
-import type { ComputedRef } from 'vue'
 import {
   getDefaultGlobalConfig,
   resolveMountTarget,
@@ -19,6 +19,13 @@ import {
 import type { VebkGlobalConfig, VebkMountTarget } from '@vebk/hooks'
 import type { Recordable } from '@vebk/utils'
 import { getInstalledAppContext } from '@vebk/utils'
+import {
+  applyScopeIdToVNode,
+  renderWithHostScope,
+  resolveHostScope,
+  VEBK_HOST_SCOPE_KEY,
+} from '../shared/render-scope'
+import type { HostScopeContext } from '../shared/render-scope'
 import ProDrawer from './ProDrawer.vue'
 import type { OpenProDrawerOptions, ProDrawerResult } from './types'
 
@@ -70,6 +77,7 @@ function mountProDrawer<TResult = any>(
   options: OpenProDrawerOptions<TResult>,
   inheritedProvides?: Record<PropertyKey, any>,
   callerNode?: Node | null,
+  callerHostScope?: HostScopeContext,
 ): InternalDrawerHandle<TResult> {
   if (typeof document === 'undefined') {
     return {
@@ -127,9 +135,32 @@ function mountProDrawer<TResult = any>(
       ? (drawerProps.appendToBody ?? false)
       : drawerProps.appendToBody
 
+    const resolvedHostScope: HostScopeContext = callerHostScope?.scopeId
+      ? callerHostScope
+      : ((inheritedProvides?.[VEBK_HOST_SCOPE_KEY as symbol] as HostScopeContext | undefined) ?? {
+          scopeId: null,
+          instance: null,
+        })
+
+    const scopedFnContent =
+      typeof content === 'function' && resolvedHostScope.scopeId
+        ? Object.assign(
+            (fnProps: Recordable, fnCtx: any) =>
+              renderWithHostScope(
+                () => (content as (...args: any[]) => any)(fnProps, fnCtx),
+                resolvedHostScope,
+              ),
+            content,
+          )
+        : content
+
     const Wrapper = defineComponent({
       name: 'ProDrawerImperativeHost',
       setup() {
+        if (resolvedHostScope.scopeId) {
+          provide(VEBK_HOST_SCOPE_KEY, resolvedHostScope)
+        }
+
         const visible = ref(true)
 
         const handleConfirm = async (values?: Recordable) => {
@@ -161,9 +192,19 @@ function mountProDrawer<TResult = any>(
             content
               ? {
                   default: () => {
-                    if (typeof content === 'string') return h('div', content)
-                    if (isVNode(content)) return cloneVNode(content, contentProps ?? {})
-                    return h(content, contentProps ?? {})
+                    if (typeof content === 'string') {
+                      return renderWithHostScope(() => h('div', content), resolvedHostScope)
+                    }
+                    if (isVNode(content)) {
+                      return applyScopeIdToVNode(
+                        cloneVNode(content, contentProps ?? {}),
+                        resolvedHostScope.scopeId,
+                      )
+                    }
+                    return renderWithHostScope(
+                      () => h(scopedFnContent as any, contentProps ?? {}),
+                      resolvedHostScope,
+                    )
                   },
                 }
               : undefined,
@@ -193,13 +234,17 @@ export function openProDrawer<TResult = any>(
   options: OpenProDrawerOptions<TResult>,
   inheritedProvides?: Record<PropertyKey, any>,
 ): Promise<ProDrawerResult<TResult>> {
-  return mountProDrawer(options, inheritedProvides).promise
+  const resolvedScope =
+    (inheritedProvides?.[VEBK_HOST_SCOPE_KEY as symbol] as HostScopeContext | undefined) ??
+    resolveHostScope(getCurrentInstance())
+  return mountProDrawer(options, inheritedProvides, null, resolvedScope).promise
 }
 
 export function useProDrawer() {
   const instance = getCurrentInstance() as
-    | ({ appContext: AppContext; provides?: Record<PropertyKey, any> } & Recordable)
+    | (ComponentInternalInstance & { provides?: Record<PropertyKey, any> })
     | null
+  const callerHostScope = resolveHostScope(instance)
   const activeDisposers = new Set<() => void>()
 
   if (getCurrentScope()) {
@@ -222,6 +267,7 @@ export function useProDrawer() {
       },
       options.appContext ? undefined : instance?.provides,
       callerNode,
+      callerHostScope,
     )
     activeDisposers.add(handle.dispose)
     handle.promise.finally(() => {

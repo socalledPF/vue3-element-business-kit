@@ -23,6 +23,7 @@ import type { Recordable } from '@vebk/utils'
 import { getByPath, isEmptyValue } from '@vebk/utils'
 import { ProSelect } from '../select'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
+import { renderWithHostScope, resolveHostScope } from '../shared/render-scope'
 import { ProUpload } from '../upload'
 import type { ProFormOption, ProFormSchema } from './types'
 
@@ -58,6 +59,20 @@ const emit = defineEmits<{
 
 const { t } = useLocale()
 const globalConfig = useGlobalConfig()
+const hostScope = resolveHostScope()
+
+function renderCustomField(): VNodeChild {
+  if (!props.schema.render) return null
+  return renderWithHostScope(
+    () =>
+      props.schema.render!({
+        model: props.model,
+        value: props.modelValue,
+        schema: props.schema,
+      }),
+    hostScope,
+  )
+}
 
 const valueType = computed(() => props.schema.valueType ?? 'input')
 
@@ -204,10 +219,7 @@ const readonlyText = computed(() => {
 </script>
 
 <template>
-  <RenderVNode
-    v-if="props.schema.render"
-    :render="() => props.schema.render!({ model: props.model, value: props.modelValue, schema: props.schema })"
-  />
+  <RenderVNode v-if="props.schema.render" :render="renderCustomField" />
 
   <template v-else-if="props.readonly">
     <ProUpload

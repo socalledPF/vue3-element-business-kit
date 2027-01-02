@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref, triggerRef, useSlots, watch } from 'vue'
+import { computed, h, onMounted, provide, reactive, ref, triggerRef, useSlots, watch } from 'vue'
 import type { VNode } from 'vue'
 import type { TableInstance } from 'element-plus'
 import {
@@ -52,6 +52,7 @@ import ProFormField from '../form/ProFormField.vue'
 import type { ProFormSchema, ProFormValueType } from '../form/types'
 import { ProSearch } from '../search'
 import ProValueDisplay from '../shared/ProValueDisplay.vue'
+import { renderWithHostScope, resolveHostScope, VEBK_HOST_SCOPE_KEY } from '../shared/render-scope'
 import type {
   ProTableColumn,
   ProTableEditableConfig,
@@ -114,6 +115,10 @@ const ns = useNamespace('pro-table')
 const slots = useSlots()
 const { t } = useLocale()
 const globalConfig = useGlobalConfig()
+const hostScope = resolveHostScope()
+if (hostScope.scopeId) {
+  provide(VEBK_HOST_SCOPE_KEY, hostScope)
+}
 
 const draggingColKey = ref<string | null>(null)
 const dragOverColKey = ref<string | null>(null)
@@ -928,7 +933,10 @@ const virtualColumns = computed(() =>
         }
         const val = getCellValue(rowData, col, rowIndex)
         if (col.render) {
-          return col.render({ row: rowData, value: val, index: rowIndex, column: col })
+          return renderWithHostScope(
+            () => col.render!({ row: rowData, value: val, index: rowIndex, column: col }),
+            hostScope,
+          )
         }
         if (col.valueType === 'action' || col.actions) {
           return h(ProActionBar, {
@@ -1352,12 +1360,16 @@ function renderColumnVNode(col: ResolvedTableColumn, isTopLevel: boolean): VNode
       }
 
       if (col.render) {
-        return col.render({
-          row: scope.row,
-          index: scope.$index,
-          value: getCellValue(scope.row, col, scope.$index),
-          column: col,
-        })
+        return renderWithHostScope(
+          () =>
+            col.render!({
+              row: scope.row,
+              index: scope.$index,
+              value: getCellValue(scope.row, col, scope.$index),
+              column: col,
+            }),
+          hostScope,
+        )
       }
 
       if (col.valueType === 'action' || col.actions) {
